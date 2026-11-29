@@ -83,6 +83,16 @@ soundflow は JSON の「指示書」を読み、numpy だけで音を合成し�
 | `heartbeat` | 心音(1打点でドクンの2拍) | `gap`, `cutoff` |
 | `knock` | 木のドアを叩く音 | `body`(胴鳴りの周波数) |
 | `impact` | ドーンという衝撃音 | `length`, `crack` |
+| `crawl` | 何かが床を這う音(長さ=音符の長さ。音名は体の大きさの目安で、低いほど大きい) | `speed`(1秒あたりの動き 0.5〜3), `drag`(引きずる音), `clicks`(爪のカチカチ), `wet`(湿った音 0〜1), `irregular`(ぎこちなさ 0〜1) |
+
+### UI・機械の効果音向け
+
+| 名前 | 音 | 主な params |
+|---|---|---|
+| `tone` | シンプルな電子音(UIの決定・キャンセル・通知など) | `wave`(sine / triangle / square / saw), `slide`(半音)と `slide_time`・`slide_curve`, `vibrato`, `attack`, `decay`(秒。書くと減衰する音), `sustain`, `release`, `cutoff` |
+| `hiss` | 蒸気・空気が抜ける音(長さ=音符の長さ) | `lo`, `hi`(帯域), `attack`, `release`, `flutter`(揺れ) |
+| `click` | 短いクリック(打楽器扱い) | `tone`(音の高さ Hz), `length`(秒) |
+| `clank` | 金属がぶつかる短い音(打楽器扱い。歯車・レバー・工具) | `size`(大きいほど低く長い) |
 
 ### チップチューン(ファミコン / ゲームボーイ風)
 
@@ -114,6 +124,11 @@ soundflow は JSON の「指示書」を読み、numpy だけで音を合成し�
 - `wind` … 隙間風(`centers`: 鳴らす帯域の配列, `gust`: 強弱の激しさ)
 - `static` … 壊れたラジオの砂嵐(`noise`, `hum`: 50Hzのハム)
 - `rumble` … 建物がうなるような低い響き(`hi`)
+- `machine` … 工場の機械。電源のうなり(`hum_hz` 50/60)+ 回転のガタつき(`rpm`)+ モーター音(`motor_hz`)。`hum` `clatter` `motor` で各要素の量
+- `conveyor` … ベルトコンベア。ローラーのカタカタ(`rate` 回/秒)とベルトの音(`rattle` `belt`)
+- `steam` … 配管から漏れ続ける蒸気(`lo` `hi`)
+
+周期のある環境音(machine・conveyor)は、ループ長で割り切れる速さに自動で丸めるので、継ぎ目で途切れない。
 
 ## 効果音(SE)の指示書
 
@@ -162,6 +177,25 @@ soundflow は JSON の「指示書」を読み、numpy だけで音を合成し�
 - 「どこかにある」音は pan を ±0.8 前後、width を 0〜0.2 にする。±1 にすると片耳だけで鳴って不自然になりやすい
 - 物の音(テレビ・窓)のリバーブは少なめ、部屋全体の音は多めにすると、手前と奥ができる
 - 確認は `--stems` で書き出したパートを聴くか、`soundflow analyze` の「左右の相関」を見る
+
+## 動かす(位置・距離・音量の時間変化)
+
+トラック・環境音・効果音のイベントに「経路」を書くと、時間とともに動く。何かが這いずり回る、近づいてくる、遠ざかる、などに使う(見本 `horror_crawl_01` / `sfx_horror_crawl_pass` / `sfx_horror_drag`)。
+
+```json
+{"name": "crawler", "instrument": "crawl", "notes": [[1, 12, "A2", 0.85], [17, 12, "A2", 0.8]],
+ "params": {"speed": 1.6, "wet": 0.35},
+ "pan_path":      [[1, -0.9], [13, 0.7], [17, 0.9], [29, -0.2]],
+ "distance_path": [[1, 1.0], [7, 0.45], [13, 0.85], [17, 0.9], [25, 0.15], [29, 0.5]],
+ "reverb": 0.05}
+```
+
+- 点は `[時刻, 値]`。時刻はループ曲では **拍**(曲頭から通し)、効果音では **秒**。間は直線でつなぐ
+- `pan_path` … 左右の位置(-1〜1)
+- `distance_path` … 距離(0=すぐそば 〜 1=遠く)。遠いほど小さく(-10dB、`distance_db` で変更)、こもり(`far_cutoff`)、響きが少し増える
+- `gain_path` … 音量の変化(dB)。フェードイン・アウトや、だんだん大きくなる音に
+- ループ曲では、最後の点から最初の点へ回り込んでつながるので、継ぎ目で位置が飛ばない
+- 動きを聞かせたい音は `reverb` を少なめに(0〜0.1)。リバーブは中央から鳴るので、多いと位置が分かりにくくなる
 
 ## ホラーのコツ
 
@@ -232,6 +266,41 @@ soundflow analyze 曲.json --json          # 機械で読みやすい形
 | 強拍の非和声音 | 拍の頭で長く鳴る、コードにない音 | 狙った響きなら残す。濁るならコードの構成音へ |
 
 提案はあくまで目安。曲の狙い(ホラーなら低音多め・こもり気味でよい等)と照らして、直すかどうか決める。
+
+## バリエーション(雰囲気違いの版を作る)
+
+```
+soundflow variant 曲.json --preset night            # 曲_night.json を作る
+soundflow variant 曲.json --preset tense --render   # 作ってそのまま書き出す
+soundflow variant 曲.json --transpose -3 --tempo 0.9 -o 曲_low.json
+soundflow variant --list                            # プリセット一覧
+```
+
+| プリセット | 変わること |
+|---|---|
+| `night` | 少し遅く(×0.88)・暗く・響きを多く。打楽器 -6dB、メロディ -2dB |
+| `tense` | 速く(×1.15)・半音上げ・明るく鋭く。打楽器 +2dB |
+| `calm` | 打楽器を抜き、少し遅く、響きを多く |
+| `chip` | 音色をファミコン風に置き換え(和音→矩形波アルペジオ、メロディ→矩形波、ベース→三角波、打楽器→ノイズ。環境音などは外す) |
+| `title` | 少しゆったり、メロディを前に |
+
+- 作られるのは **指示書** なので、そのあと普通に手直しできる。seed とトラック名は元のまま
+- `master.gain_db` は外れる(音量は書き出し時に決め直し)。曲どうしの音量を揃えたいなら `master.target_lufs` を使う
+
+## 効果音パック
+
+```
+soundflow pack --list                         # パックと中身
+soundflow pack ui --out audio/sfx             # UI音をまとめて書き出す(一覧 pack.json つき)
+soundflow pack industrial --format ogg,wav    # 工場・機械の音
+soundflow pack horror                         # ホラーの効果音
+```
+
+- `ui` … クリック・カーソル・決定・キャンセル・エラー・コイン・レベルアップ・通知・購入
+- `industrial` … プレス・蒸気・金属音・歯車・警報・生産完了・ドリル + 工場/機械室の環境音ループ
+- `horror` … ジャンプスケア・ノック・横切る音・金属音・這って横切る音・引きずって近づく音
+- UI と工場の効果音は -16 LUFS に揃えてある(`master.target_lufs`)。とても短い音はピークで止まるので少し小さめ
+- 音を変えたいときは `soundflow example --from sfx_ui_coin` でコピーして直す
 
 ## 依頼テンプレート
 

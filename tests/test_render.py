@@ -98,7 +98,10 @@ def test_sfx_validate():
         validate_sfx({"type": "sfx", "duration": 1, "events": [{"instrument": "metal"}]})
 
 
-@pytest.mark.parametrize("name", ["chill_ambient_01", "horror_ambient_01", "horror_layers_01", "horror_room_01", "chip_field_01", "sfx_jumpscare", "sfx_door_knock", "sfx_whoosh", "sfx_metal_hit"])
+from soundflow import list_examples as _list_examples
+
+
+@pytest.mark.parametrize("name", _list_examples())
 def test_all_examples_valid(name):
     from soundflow.engine import validate_sfx
     from soundflow import list_examples
@@ -292,3 +295,94 @@ def test_texture_pan():
     lowR = circ_filter(r["stems"]["r"][:, 1], hi=60)
     bal = (lowR ** 2).sum() / ((lowL ** 2).sum() + (lowR ** 2).sum())
     assert 0.35 < bal < 0.65  # 低音はほぼ中央のまま(高めの音は右に寄っている)
+
+
+# ---------------------------------------------------------------- 動き・這う音
+def test_path_curve_wraps_in_loop():
+    from soundflow.engine import path_curve
+    c = path_curve([[0, -1], [2, 1], [3, 0]], 100, 400, offset=0, loop=(0, 400))
+    assert c[0] == -1 and abs(c[200] - 1) < 1e-9 and abs(c[300]) < 1e-9
+    assert abs(c[399] - (-1)) < 0.02  # 最後の点から最初の点へ回り込む
+
+
+def test_moving_source_and_seam():
+    from soundflow.engine import render_full
+    s = tiny_spec()
+    s["tracks"] = [{"name": "crawler", "instrument": "crawl", "volume": 0.6, "reverb": 0.0,
+                    "notes": [[0, 8, "A2", 0.9]], "params": {"speed": 3},
+                    "pan_path": [[0, -0.9], [7.5, 0.9]], "distance_path": [[0, 0.0], [7.5, 0.0]]}]
+    s["textures"] = []
+    s["reverb"] = {"level": 0}
+    r = render_full(s, stems=True)
+    v = r["stems"]["crawler"]
+    q = len(v) // 4
+
+    def right(seg):
+        eL, eR = (seg ** 2).sum(0)
+        return eR / (eL + eR)
+    assert right(v[:q]) < 0.3 and right(v[-q:]) > 0.7
+    a = r["audio"]
+    d = np.abs(np.diff(np.concatenate([a, a[:1]]), axis=0)).max(1)
+    assert d[-1] < np.percentile(d, 99.9) * 1.5
+
+
+def test_new_instruments_and_textures():
+    from soundflow.engine import inst_crawl, inst_tone, inst_hiss, inst_click, inst_clank, TEXTURE
+    r = np.random.default_rng(0)
+    for y in [inst_crawl(110, 2.0, 0.8, r, {"wet": 0.5}), inst_tone(880, 0.1, 1, r, {"wave": "square", "slide": 12}),
+              inst_tone(440, 0.2, 1, r, {"wave": "saw"}), inst_hiss(0, 0.5, 1, r, {}), inst_click(1, r, {}), inst_clank(1, r, {"size": 1.5})]:
+        assert len(y) > 0 and not np.isnan(y).any()
+    for k in ("machine", "conveyor", "steam"):
+        x = TEXTURE[k](SR * 2, r, {})
+        assert not np.isnan(x).any() and np.abs(x).max() > 0
+
+
+def test_sfx_motion():
+    spec = {"type": "sfx", "duration": 2.0, "master": {"drive": 0},
+            "events": [{"instrument": "crawl", "at": 0, "length": 1.8, "pitch": "A2", "params": {"speed": 3},
+                        "pan_path": [[0, -1], [1.8, 1]], "reverb": 0}], "reverb": {"level": 0}}
+    a = render_spec(spec)
+    h = len(a) // 2
+    assert (a[:h, 0] ** 2).sum() > (a[:h, 1] ** 2).sum()
+    assert (a[h:, 1] ** 2).sum() > (a[h:, 0] ** 2).sum()
+
+
+def test_lufs_peak_cap():
+    from soundflow.engine import render_sfx
+    spec = {"type": "sfx", "duration": 0.15, "events": [{"instrument": "click", "at": 0}], "master": {"target_lufs": -6, "drive": 0}}
+    a = render_sfx(spec)
+    assert np.abs(a).max() <= 0.9
+    assert spec["_render_info"]["gain_mode"] == "lufs_peak_capped"
+
+
+# ---------------------------------------------------------------- バリエーション・パック
+@pytest.mark.parametrize("preset", ["night", "tense", "calm", "chip", "title"])
+def test_variants_valid(preset):
+    from soundflow.variant import make_variant
+    base = load_spec(example_path("chill_ambient_01"))
+    v, log = make_variant(base, preset)
+    validate(v)
+    assert log and v["seed"] == base["seed"]
+    assert [t["name"] for t in v["tracks"]] == [t["name"] for t in base["tracks"]]
+
+
+def test_variant_transpose_and_chip_render():
+    from soundflow.variant import make_variant
+    base = tiny_spec()
+    v, _ = make_variant(base, None, semitones=2)
+    assert v["progression"][0]["notes"][0] == "D4"
+    assert v["tracks"][2]["notes"][0][2] == "F#5"
+    c, _ = make_variant(base, "chip")
+    a = render_spec(c)
+    assert not np.isnan(a).any()
+
+
+def test_pack(tmp_path):
+    import json
+    from soundflow.io import pack_members, render_pack
+    ui = pack_members("ui")
+    assert "sfx_ui_click" in ui and all(n.startswith("sfx_ui_") for n in ui)
+    files, index = render_pack("ui", str(tmp_path), ["wav"])
+    assert len(index) == len(ui)
+    data = json.loads((tmp_path / "ui" / "pack.json").read_text(encoding="utf-8"))
+    assert data["pack"] == "ui"

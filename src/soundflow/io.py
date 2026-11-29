@@ -186,6 +186,44 @@ def render_file(spec_path, out_dir="out", formats=("wav", "ogg"), loops=0, solo=
     return files, len(audio) / SR, info
 
 
+PACKS = {
+    "ui": ("UI(クリック・決定・キャンセル・エラー・コイン・レベルアップ・通知・購入)", lambda n: n.startswith("sfx_ui_")),
+    "industrial": ("工場・機械(プレス・蒸気・金属音・歯車・警報・生産完了・ドリル + 環境音ループ)",
+                   lambda n: n.startswith("sfx_ind_") or n.startswith("ind_")),
+    "horror": ("ホラー(ジャンプスケア・ノック・横切る音・金属音・這う音・引きずる音)",
+               lambda n: n.startswith("sfx_horror_") or n in ("sfx_jumpscare", "sfx_door_knock", "sfx_whoosh", "sfx_metal_hit")),
+    "bgm": ("BGMの見本(チル・ホラー・ファミコン風)",
+            lambda n: not n.startswith("sfx_") and not n.startswith("ind_")),
+}
+
+
+def pack_members(pack):
+    if pack == "all":
+        return list_examples()
+    if pack not in PACKS:
+        raise ValueError(f"パックは {list(PACKS) + ['all']} のどれかです: {pack}")
+    return [n for n in list_examples() if PACKS[pack][1](n)]
+
+
+def render_pack(pack, out_dir="out", formats=("ogg",)):
+    """パックの見本をまとめて書き出し、一覧(pack.json)を作る"""
+    d = os.path.join(out_dir, pack)
+    os.makedirs(d, exist_ok=True)
+    index = []
+    files = []
+    for name in pack_members(pack):
+        spec = load_spec(example_path(name))
+        fs, sec, info = render_file(example_path(name), d, list(formats))
+        files += fs
+        index.append({"name": name, "title": spec.get("title", name), "type": "sfx" if spec.get("type") == "sfx" else "loop",
+                      "seconds": round(sec, 3), "files": [os.path.basename(f) for f in fs],
+                      **({"loop_start_samples": info.get("loop_start", 0), "loop_length_samples": info.get("loop_length")}
+                         if spec.get("type") != "sfx" else {})})
+    with open(os.path.join(d, "pack.json"), "w", encoding="utf-8") as f:
+        json.dump({"pack": pack, "sample_rate": SR, "items": index}, f, ensure_ascii=False, indent=2)
+    return files + [os.path.join(d, "pack.json")], index
+
+
 def example_path(name="chill_ambient_01"):
     return str(resources.files("soundflow") / "examples" / f"{name}.json")
 

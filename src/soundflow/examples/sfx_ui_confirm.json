@@ -1,0 +1,45 @@
+{
+  "type": "sfx",
+  "title": "UI: 決定",
+  "duration": 0.45,
+  "seed": 1,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "length": 0.07,
+      "pitch": "E6",
+      "vel": 0.8,
+      "volume": 0.6,
+      "reverb": 0.2,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.08
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.07,
+      "length": 0.14,
+      "pitch": "B6",
+      "vel": 0.9,
+      "volume": 0.6,
+      "reverb": 0.2,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.16
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.6,
+    "damp": 7000,
+    "level": 0.25
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}

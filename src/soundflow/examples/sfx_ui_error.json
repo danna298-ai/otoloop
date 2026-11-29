@@ -1,0 +1,47 @@
+{
+  "type": "sfx",
+  "title": "UI: エラー・できない操作",
+  "duration": 0.5,
+  "seed": 1,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "length": 0.12,
+      "pitch": "C4",
+      "vel": 0.9,
+      "volume": 0.6,
+      "reverb": 0,
+      "params": {
+        "wave": "square",
+        "cutoff": 2500,
+        "sustain": 0.8
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.17,
+      "length": 0.18,
+      "pitch": "C4",
+      "vel": 0.9,
+      "volume": 0.6,
+      "reverb": 0,
+      "params": {
+        "wave": "square",
+        "cutoff": 2500,
+        "sustain": 0.8
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.6,
+    "damp": 7000,
+    "level": 0.0
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}

@@ -1,0 +1,16 @@
+{
+  "title": "Industrial: 機械室(環境音ループ)",
+  "mood": "大きな機械がゆっくり回る部屋。低いうなりと重い回転、漏れる蒸気",
+  "bpm": 60,
+  "beats_per_bar": 4,
+  "bars": 4,
+  "seed": 8,
+  "tracks": [],
+  "textures": [
+    {"name": "big_machine", "type": "machine", "volume": 0.1, "width": 0.6, "reverb": 0.15, "params": {"hum_hz": 60, "rpm": 90, "clatter": 1.0, "motor_hz": 120}},
+    {"name": "steam_leak", "type": "steam", "volume": 0.02, "pan": -0.6, "width": 0.3, "params": {"lo": 2500}},
+    {"name": "room", "type": "rumble", "volume": 0.05}
+  ],
+  "reverb": {"seconds": 2.5, "damp": 4000, "level": 0.6},
+  "master": {"low_cut": 25, "high_cut": 13000, "drive": 0, "peak": 0.89, "target_lufs": -22}
+}

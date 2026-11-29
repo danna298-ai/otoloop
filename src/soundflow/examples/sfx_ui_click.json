@@ -1,0 +1,30 @@
+{
+  "type": "sfx",
+  "title": "UI: クリック",
+  "duration": 0.15,
+  "seed": 1,
+  "events": [
+    {
+      "instrument": "click",
+      "at": 0.0,
+      "vel": 0.9,
+      "volume": 0.8,
+      "reverb": 0,
+      "params": {
+        "tone": 2800,
+        "length": 0.03
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.6,
+    "damp": 7000,
+    "level": 0.0
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}

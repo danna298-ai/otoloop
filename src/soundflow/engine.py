@@ -306,6 +306,172 @@ def inst_impact(vel, rng, p):
     return x * vel
 
 
+def inst_crawl(f, gate, vel, rng, p):
+    """何かが床を這う音(長さ=音符の長さ)。体を引きずる摩擦音 + 床に手をつく鈍い音 + 爪のカチカチ。
+    f は体の大きさの目安(低いほど大きい)。speed: 1秒あたりの動き / drag / clicks / wet(湿った音) / irregular(ぎこちなさ)"""
+    n = int((gate + 0.4) * SR)
+    out = np.zeros(n)
+    speed = p.get("speed", 1.4)
+    irregular = p.get("irregular", 0.4)
+    t0 = rng.uniform(0, 0.15)
+    strokes = []
+    while t0 < gate:
+        strokes.append(t0)
+        t0 += (1 / speed) * (1 + irregular * rng.uniform(-1, 1))
+    for ts in strokes:
+        T = min((1 / speed) * rng.uniform(0.6, 1.0), gate - ts + 0.3)
+        m = int(T * SR)
+        s0 = int(ts * SR)
+        if m <= 10 or s0 >= n:
+            continue
+        tt = np.arange(m) / SR
+        # 引きずる摩擦: ざらついたノイズを、ゆっくり立ち上がってすっと消える形に
+        env = np.sin(np.pi * np.clip(tt / T, 0, 1)) ** 1.5
+        rough = np.abs(lp(rng.normal(0, 1, m), 35, 1)) * 25
+        lo_f = rng.uniform(250, 600)
+        drag = bp(rng.normal(0, 1, m), lo_f, lo_f * rng.uniform(4, 8)) * env * (0.4 + rough) * p.get("drag", 1.0)
+        # 手(体)をつく鈍い音
+        th = int(0.12 * SR)
+        thump = np.sin(2 * np.pi * f * rng.uniform(0.8, 1.2) * np.arange(th) / SR) * np.exp(-np.arange(th) / SR * 35)
+        thump = lp(thump + 0.3 * rng.normal(0, 1, th) * np.exp(-np.arange(th) / SR * 60), 900) * rng.uniform(0.6, 1.0)
+        seg = drag * 0.6
+        seg[:th] += thump * 0.9 if th <= m else 0
+        # 爪のカチカチ
+        for _ in range(rng.poisson(p.get("clicks", 1.5))):
+            c0 = int(rng.uniform(0, max(T - 0.05, 0.01)) * SR)
+            cl = int(0.006 * SR)
+            if c0 + cl < m:
+                seg[c0:c0 + cl] += bp(rng.normal(0, 1, cl), 2500, 7000) * np.exp(-np.arange(cl) / (cl / 4)) * rng.uniform(0.4, 1.0)
+        # 湿った音(ぬちゃっ)
+        if p.get("wet", 0) > 0:
+            w = int(0.09 * SR)
+            ww = np.arange(w) / SR
+            sweep = np.sin(2 * np.pi * np.cumsum(300 + 900 * ww / 0.09) / SR) * np.exp(-ww * 30)
+            sq = bp(rng.normal(0, 1, w), 300, 1500) * np.exp(-ww * 25)
+            k0 = int(rng.uniform(0.1, 0.6) * m)
+            if k0 + w < m:
+                seg[k0:k0 + w] += (sweep * 0.4 + sq) * p["wet"]
+        end = min(n, s0 + m)
+        out[s0:end] += seg[: end - s0]
+    return out * vel * 0.8
+
+
+# ---------------------------------------------------------------- UI・機械の効果音向け
+def inst_tone(f, gate, vel, rng, p):
+    """シンプルな電子音。UIの音(決定・キャンセル・通知など)向け。
+    wave: sine / triangle / square / saw、slide(半音)と slide_time で音程を滑らせる、vibrato、attack、decay(秒)、release"""
+    rel = p.get("release", 0.05)
+    n = int((gate + rel + 0.01) * SR)
+    t = np.arange(n) / SR
+    fr = np.full(n, float(f))
+    if p.get("slide"):
+        fr = fr * 2 ** (p["slide"] * np.clip(t / max(p.get("slide_time", gate), 1e-3), 0, 1) ** p.get("slide_curve", 1.0) / 12)
+    if p.get("vibrato"):
+        fr = fr * 2 ** (p["vibrato"] * np.sin(2 * np.pi * p.get("vibrato_rate", 7) * t) / 12)
+    ph = np.cumsum(fr / SR) % 1.0
+    w = p.get("wave", "sine")
+    if w == "sine":
+        y = np.sin(2 * np.pi * ph)
+    elif w == "triangle":
+        y = 1 - 4 * np.abs(ph - 0.5)
+    else:
+        nh = int(min(40, (SR * 0.45) // max(np.max(fr), 1)))
+        y = np.zeros(n)
+        for h in range(1, nh + 1):
+            if w == "square" and h % 2 == 0:
+                continue
+            y += np.sin(2 * np.pi * h * np.cumsum(fr / SR)) / h
+        y *= 0.8 if w == "square" else 0.6
+    env = env_adsr(n, p.get("attack", 0.003), p.get("decay", gate), p.get("sustain", 0.0 if "decay" in p else 1.0), rel, gate)
+    return lp(y * env, p.get("cutoff", 12000)) * vel * 0.6
+
+
+def inst_hiss(f, gate, vel, rng, p):
+    """蒸気・空気が抜ける音(長さ=音符の長さ)。lo/hi で帯域、attack/release で立ち上がりと消え方"""
+    rel = p.get("release", 0.3)
+    n = int((gate + rel) * SR)
+    x = bp(rng.normal(0, 1, n), p.get("lo", 1500), p.get("hi", 9000))
+    t = np.arange(n) / SR
+    flutter = 1 + p.get("flutter", 0.2) * lp(rng.normal(0, 1, n), 20, 1) * 20
+    env = env_adsr(n, p.get("attack", 0.01), 0.1, 1.0, rel, gate)
+    return x * env * flutter * vel * 0.7
+
+
+def inst_click(vel, rng, p):
+    """短いクリック音(ボタン・スイッチ)。tone で音の高さ、length(秒)"""
+    length = p.get("length", 0.03)
+    n = int(length * SR)
+    t = np.arange(n) / SR
+    tone = p.get("tone", 2500)
+    body = np.sin(2 * np.pi * tone * t) * np.exp(-t * 400 / max(length / 0.03, 0.2))
+    tick = bp(rng.normal(0, 1, n), tone * 0.8, min(tone * 3, 16000)) * np.exp(-t * 900)
+    return (body * 0.6 + tick) * vel * 0.8
+
+
+def inst_clank(vel, rng, p):
+    """金属がぶつかる短い音(歯車・レバー・工具)。size が大きいほど低く長い"""
+    size = p.get("size", 1.0)
+    ring = 0.35 * size
+    n = int((ring + 0.05) * SR)
+    t = np.arange(n) / SR
+    f0 = rng.uniform(380, 520) / size
+    out = np.zeros(n)
+    for k, r in enumerate(METAL_RATIOS):
+        fr = f0 * r * (1 + rng.uniform(-0.01, 0.01))
+        if fr > SR * 0.45:
+            break
+        out += np.sin(2 * np.pi * fr * t) * np.exp(-t * (6 + 4 * k) / size) / (k + 1) ** 0.6
+    out += bp(rng.normal(0, 1, n), 1500, 8000) * np.exp(-t * 120) * 0.8
+    return np.tanh(out * 1.5) * vel * 0.6
+
+
+# ---------------------------------------------------------------- 動き(位置・距離・音量の時間変化)
+MOTION_KEYS = ("pan_path", "distance_path", "gain_path")
+
+
+def has_motion(item):
+    return any(k in item for k in MOTION_KEYS)
+
+
+def path_curve(points, unit, n, offset=0, loop=None):
+    """[[時刻, 値], ...] を1サンプルごとの値にする(間は直線でつなぐ)。
+    unit: 時刻1あたりのサンプル数。loop=(I, Lp) なら、その区間では最後の点から最初の点へ回り込んでつなぐ"""
+    pts = sorted((float(t) * unit, float(v)) for t, v in points)
+    xs = np.array([p[0] for p in pts])
+    vs = np.array([p[1] for p in pts])
+    pos = offset + np.arange(n, dtype=float)
+    if loop is None:
+        return np.interp(pos, xs, vs)
+    I, Lp = loop
+    inl = (xs >= I) & (xs < I + Lp)
+    if not inl.any():
+        return np.full(n, vs[-1])
+    lx, lv = xs[inl], vs[inl]
+    ex = np.concatenate([lx - Lp, lx, lx + Lp])
+    ev = np.concatenate([lv, lv, lv])
+    q = (pos - I) % Lp + I
+    return np.interp(q, ex, ev)
+
+
+def apply_motion(x, item, unit, offset=0, loop=None, base_send=0.3, dist_db=10.0):
+    """モノラル音 x に、位置(pan)・距離・音量の動きをつけてステレオと送り量を返す。
+    距離 1 は遠い: 小さく(-10dB)・こもって・響きが少し多くなる"""
+    n = len(x)
+    curve = lambda key, default: path_curve(item[key], unit, n, offset, loop) if key in item else np.full(n, default)
+    pan = curve("pan_path", item.get("pan", 0))
+    dist = np.clip(curve("distance_path", 0.0), 0, 1)
+    gdb = curve("gain_path", 0.0)
+    g = 10 ** ((gdb - dist * item.get("distance_db", dist_db)) / 20)
+    y = x * g
+    if "distance_path" in item:
+        far = circ_filter(y, hi=item.get("far_cutoff", 1200))
+        y = y * (1 - dist) + far * dist
+    gl, gr = pan_gains(pan)
+    st = np.stack([y * gl, y * gr], 1)
+    send = y * base_send * (1 + 0.6 * dist)
+    return st, send
+
+
 # ---------------------------------------------------------------- チップチューン(ファミコン / ゲームボーイ風)
 FRAME = 1 / 60  # 昔のゲーム機は画面の書き換え(60Hz)ごとに音量や音程を変えていた
 
@@ -458,11 +624,12 @@ CHIP = {"pulse", "triangle", "wave"}
 
 TONAL = {"pad": inst_pad, "epiano": inst_epiano, "bass": inst_bass, "bell": inst_bell,
          "drone": inst_drone, "metal": inst_metal, "musicbox": inst_musicbox,
-         "riser": inst_riser, "whoosh": inst_whoosh,
+         "riser": inst_riser, "whoosh": inst_whoosh, "crawl": inst_crawl,
+         "tone": inst_tone, "hiss": inst_hiss,
          "pulse": inst_pulse, "triangle": inst_triangle, "wave": inst_wave}
 PERC = {"kick": inst_kick, "rim": inst_rim, "hat": inst_hat, "shaker": inst_shaker,
         "heartbeat": inst_heartbeat, "knock": inst_knock, "impact": inst_impact,
-        "noise": inst_noise}
+        "noise": inst_noise, "click": inst_click, "clank": inst_clank}
 
 
 # ---------------------------------------------------------------- 環境音
@@ -541,7 +708,49 @@ def texture_rumble(L, rng, p):
     return x * _periodic_lfo(L, rng, [1, 2, 3])
 
 
+def _loop_rate(L, hz):
+    """ループ長で割り切れる(継ぎ目で途切れない)周波数に丸める"""
+    cycles = max(1, int(round(hz * L / SR)))
+    return cycles * SR / L
+
+
+def texture_machine(L, rng, p):
+    """工場の機械。電源のうなり(hum_hz とその倍音)+ 回転の周期的なガタつき(rpm)+ モーター音"""
+    t = np.arange(L) / SR
+    hum = _loop_rate(L, p.get("hum_hz", 50))
+    x = np.zeros(L)
+    for h, a in [(1, 1.0), (2, 0.6), (3, 0.35), (4, 0.2), (6, 0.1)]:
+        x += a * np.sin(2 * np.pi * hum * h * t + rng.uniform(0, 6.28))
+    x *= p.get("hum", 0.5)
+    rot = _loop_rate(L, p.get("rpm", 240) / 60)
+    phase = (t * rot) % 1.0
+    knock = np.exp(-phase * 25) * (1 + 0.3 * np.sin(2 * np.pi * rot * 0.5 * t))
+    clatter = circ_filter(rng.normal(0, 1, L), lo=200, hi=3000) * knock * p.get("clatter", 0.8)
+    motor_f = _loop_rate(L, p.get("motor_hz", 180))
+    motor = np.sin(2 * np.pi * motor_f * t) * 0.15 + circ_filter(rng.normal(0, 1, L), lo=motor_f * 0.8, hi=motor_f * 3) * 0.3
+    return x + clatter + motor * p.get("motor", 1.0)
+
+
+def texture_conveyor(L, rng, p):
+    """ベルトコンベア。ローラーのカタカタ(rate 回/秒)とベルトがこすれる音"""
+    t = np.arange(L) / SR
+    rate = _loop_rate(L, p.get("rate", 6))
+    phase = (t * rate) % 1.0
+    tick = np.exp(-phase * 60) * (0.6 + 0.4 * _periodic_lfo(L, rng, [rng.integers(2, 5)]))
+    rattle = circ_filter(rng.normal(0, 1, L), lo=800, hi=5000) * tick
+    belt = circ_filter(pink_noise(L, rng), lo=100, hi=900) * 0.4
+    return rattle * p.get("rattle", 1.0) + belt * p.get("belt", 1.0)
+
+
+def texture_steam(L, rng, p):
+    """配管から漏れ続ける蒸気。ときどき強くなる"""
+    x = circ_filter(rng.normal(0, 1, L), lo=p.get("lo", 2000), hi=p.get("hi", 10000))
+    puff = 0.4 + _periodic_lfo(L, rng, [rng.integers(2, 6), rng.integers(7, 15)]) ** 3
+    return x * puff
+
+
 TEXTURE = {"vinyl": texture_vinyl, "air": texture_air, "rain": texture_rain,
+           "machine": texture_machine, "conveyor": texture_conveyor, "steam": texture_steam,
            "wind": texture_wind, "static": texture_static, "rumble": texture_rumble}
 
 
@@ -719,9 +928,12 @@ def master_gain(x, spec, default_peak, default_drive, loop=False):
     g = 1.0 / (float(np.max(np.abs(x))) + 1e-12)
     if "target_lufs" in mq:
         from .loudness import lufs
+        g_peak = g
         for _ in range(3):  # 歪み(drive)で音量が少し変わるので数回合わせ込む
             cur = lufs(finish_master(x * g, drive, peak), loop=loop)
             g *= db_to_gain(mq["target_lufs"] - cur)
+        if g > g_peak:  # 目標まで上げるとピークを超える(短い音など)ときは、ピークで止める
+            return g_peak, "lufs_peak_capped"
         return g, "lufs"
     return g, "peak"
 
@@ -841,10 +1053,15 @@ def render_sfx(spec):
             d = ev["delay"]
             dl = circ_delay(buf, int(d.get("seconds", 0.3) * SR), d.get("feedback", 0.35))
             buf = buf + circ_filter(dl, lo=200, hi=d.get("hi", 4000)) * d.get("mix", 0.4)
-        gl, gr = pan_gains(ev.get("pan", 0))
-        master[:, 0] += buf * gl
-        master[:, 1] += buf * gr
-        send += buf * ev.get("reverb", 0.3)
+        if has_motion(ev):
+            st, sd = apply_motion(buf, ev, SR, 0, None, ev.get("reverb", 0.3))
+            master += st
+            send += sd
+        else:
+            gl, gr = pan_gains(ev.get("pan", 0))
+            master[:, 0] += buf * gl
+            master[:, 1] += buf * gr
+            send += buf * ev.get("reverb", 0.3)
 
     for i, tx in enumerate(spec.get("textures", [])):
         if tx.get("mute"):
@@ -994,9 +1211,16 @@ def render_full(spec, stems=False):
             mono = tl.map(lambda x: circ_filter(x, lo=e.get("low_cut"), hi=e.get("high_cut")), mono)
         if "delay" in tr:
             mono = tl.map(lambda x: _delay_fx(x, tr, spb), mono)
-        gl, gr = pan_gains(tr.get("pan", 0))
-        dry = tl.map(lambda x: np.stack([x * gl, x * gr], 1), mono)
-        send = tl.map(lambda x: x * tr.get("reverb", 0.3), mono)
+        if has_motion(tr):
+            unit = spb * SR
+            res = [apply_motion(mono[0], tr, unit, 0, None, tr.get("reverb", 0.3)) if I else None,
+                   apply_motion(mono[1], tr, unit, I, (I, Lp), tr.get("reverb", 0.3))]
+            dry = [r[0] if r else None for r in res]
+            send = [r[1] if r else None for r in res]
+        else:
+            gl, gr = pan_gains(tr.get("pan", 0))
+            dry = tl.map(lambda x: np.stack([x * gl, x * gr], 1), mono)
+            send = tl.map(lambda x: x * tr.get("reverb", 0.3), mono)
         parts.append((name, kind, dry, send))
 
     for i, tx in enumerate(spec.get("textures", [])):
@@ -1004,8 +1228,11 @@ def render_full(spec, stems=False):
             continue
         x = TEXTURE[tx["type"]](Lp, part_rng(spec, f"texture{i}:{tx['type']}"), tx.get("params", {}))
         x = x / (np.max(np.abs(x)) + 1e-9) * part_volume(tx, 0.05)
-        st = texture_stereo(x, tx)
-        tsend = x * tx.get("reverb", 0.0)
+        if has_motion(tx):
+            st, tsend = apply_motion(x, tx, spb * SR, I, (I, Lp), tx.get("reverb", 0.0))
+        else:
+            st = texture_stereo(x, tx)
+            tsend = x * tx.get("reverb", 0.0)
         intro = None
         intro_send = None
         if I:

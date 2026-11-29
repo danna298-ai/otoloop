@@ -1,0 +1,35 @@
+{
+  "type": "sfx",
+  "title": "工場: 蒸気がプシュー",
+  "duration": 1.9,
+  "seed": 1,
+  "events": [
+    {
+      "instrument": "hiss",
+      "at": 0.0,
+      "length": 1.0,
+      "pitch": "C4",
+      "vel": 0.9,
+      "volume": 0.7,
+      "reverb": 0.3,
+      "params": {
+        "lo": 1800,
+        "hi": 11000,
+        "attack": 0.02,
+        "release": 0.6,
+        "flutter": 0.4
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 1.6,
+    "damp": 5000,
+    "level": 0.5
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.3
+}

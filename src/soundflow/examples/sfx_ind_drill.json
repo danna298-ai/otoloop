@@ -1,0 +1,54 @@
+{
+  "type": "sfx",
+  "title": "工場: ドリル・モーターが回り出す",
+  "duration": 1.8,
+  "seed": 1,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "length": 1.3,
+      "pitch": "C3",
+      "vel": 0.8,
+      "volume": 0.45,
+      "reverb": 0.2,
+      "params": {
+        "wave": "saw",
+        "slide": 14,
+        "slide_time": 0.5,
+        "slide_curve": 0.5,
+        "vibrato": 0.08,
+        "vibrato_rate": 30,
+        "attack": 0.05,
+        "release": 0.3,
+        "cutoff": 5000
+      }
+    },
+    {
+      "instrument": "hiss",
+      "at": 0.1,
+      "length": 1.2,
+      "pitch": "C4",
+      "vel": 0.5,
+      "volume": 0.25,
+      "reverb": 0.1,
+      "params": {
+        "lo": 3000,
+        "hi": 12000,
+        "attack": 0.3,
+        "release": 0.3
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 1.6,
+    "damp": 5000,
+    "level": 0.5
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.3
+}

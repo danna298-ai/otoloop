@@ -1,0 +1,46 @@
+{
+  "type": "sfx",
+  "title": "UI: コイン・お金を得た",
+  "duration": 0.55,
+  "seed": 1,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "length": 0.06,
+      "pitch": "B5",
+      "vel": 0.8,
+      "volume": 0.55,
+      "reverb": 0.15,
+      "params": {
+        "wave": "square",
+        "cutoff": 7000
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.06,
+      "length": 0.35,
+      "pitch": "E6",
+      "vel": 0.9,
+      "volume": 0.55,
+      "reverb": 0.15,
+      "params": {
+        "wave": "square",
+        "decay": 0.35,
+        "cutoff": 7000
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.6,
+    "damp": 7000,
+    "level": 0.25
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}

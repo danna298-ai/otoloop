@@ -1,0 +1,67 @@
+{
+  "type": "sfx",
+  "title": "UI: 購入・強化(放置ゲーム向け)",
+  "duration": 1.0,
+  "seed": 1,
+  "events": [
+    {
+      "instrument": "riser",
+      "at": 0.0,
+      "length": 0.25,
+      "pitch": "C4",
+      "vel": 0.6,
+      "volume": 0.35,
+      "reverb": 0.1,
+      "params": {
+        "semitones": 14,
+        "noise": 0.4,
+        "tone": 0.8
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.2,
+      "length": 0.15,
+      "pitch": "G5",
+      "vel": 0.8,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "wave": "triangle",
+        "slide": 12,
+        "slide_time": 0.1,
+        "decay": 0.18
+      }
+    },
+    {
+      "instrument": "click",
+      "at": 0.2,
+      "vel": 0.7,
+      "volume": 0.5,
+      "reverb": 0,
+      "params": {
+        "tone": 3500
+      }
+    },
+    {
+      "instrument": "bell",
+      "at": 0.32,
+      "length": 0.5,
+      "pitch": "C7",
+      "vel": 0.7,
+      "volume": 0.35,
+      "reverb": 0.4
+    }
+  ],
+  "reverb": {
+    "seconds": 0.6,
+    "damp": 7000,
+    "level": 0.25
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.3
+}

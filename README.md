@@ -9,6 +9,9 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 - アンビエント、ホラー、ファミコン/ゲームボーイ風チップチューン、効果音(SE)に対応
 - WAV / OGG / MP3 / MIDI で出力(OGG・MP3 には ffmpeg が必要)。ループ位置を WAV / OGG に埋め込み
 - イントロ+ループ構成、パートごとのステム書き出し(ゲーム内で重ねて緊張感を変える用)
+- 音を動かせる: 位置・距離・音量を時間で変える(何かが這い回る、近づいてくる)
+- 雰囲気違いの版を自動で作る(夜版・緊迫版・静か版・ファミコン版など)
+- UI音・工場/機械の音・ホラーの効果音パックをまとめて書き出せる
 - `soundflow analyze` で、ラウドネス・帯域バランス・埋もれ・ぶつかり・つなぎ目などを点検し、直し方まで提案(AIが音を聴かずに品質を確かめるため)
 
 ## インストール
@@ -36,6 +39,8 @@ soundflow render my_bgm.json --format wav,ogg,mid      # MIDIも出してDAWで�
 soundflow render my_bgm.json --stems                   # パートごとのループ音源 + stems.json
 soundflow analyze my_bgm.json                          # 点検レポート(--target mobile/portable/console)
 soundflow analyze out/my_bgm_loop.ogg                  # 書き出した音声も点検できる
+soundflow variant my_bgm.json --preset night           # 夜版の指示書を作る(night/tense/calm/chip/title)
+soundflow pack ui --out audio/sfx                      # 効果音パックをまとめて書き出す(ui/industrial/horror/bgm/all)
 soundflow guide                                        # 指示書の書き方を表示
 ```
 
@@ -75,17 +80,26 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 
 ## 収録している見本
 
+`soundflow example --list` で一覧、`soundflow pack --list` でパックごとの中身が見られます。
+
+### BGM
+
 | 名前 | 内容 |
 |---|---|
 | `chill_ambient_01` | 午後の窓辺。68BPM、Dメジャー、16小節(56.5秒)のチル系アンビエント |
 | `horror_ambient_01` | 誰もいない廊下。ドローン、金属、狂ったオルゴール、ノック、心音、隙間風(48秒ループ) |
 | `horror_layers_01` | ゲーム内で重ねる前提のホラー。パート名が l1(平常)/ l2(気配)/ l3(接近)。`--stems` で書き出して使う。-18 LUFS |
-| `horror_room_01` | 砂嵐のテレビがある部屋。右から隙間風、左にテレビの砂嵐、全体にドローン。定位で空間を作る例(32秒、-18 LUFS) |
+| `horror_room_01` | 砂嵐のテレビがある部屋。右から隙間風、左にテレビの砂嵐、全体にドローン。定位で空間を作る例 |
+| `horror_crawl_01` | horror_room_01 に、部屋を這い回る何かを足した例(位置と距離が動く) |
 | `chip_field_01` | 草原の冒険(ファミコン風)。150BPM、矩形波2・三角波・ノイズ、16小節(25.6秒) |
-| `sfx_jumpscare` | せり上がり → 衝撃 + 金属の悲鳴 + 砂嵐(4秒) |
-| `sfx_door_knock` | ドアのノック3回 |
-| `sfx_whoosh` | 何かが横切る音 |
-| `sfx_metal_hit` | 遠くで鉄パイプが鳴る |
+
+### 効果音パック
+
+| パック | 中身 |
+|---|---|
+| `ui` | `sfx_ui_click` `_hover` `_confirm` `_cancel` `_error` `_coin` `_levelup` `_notify` `_upgrade` |
+| `industrial` | `sfx_ind_press` `_steam` `_clank` `_gear` `_alarm` `_complete` `_drill`、環境音ループ `ind_factory_loop` `ind_machine_room_loop` |
+| `horror` | `sfx_jumpscare` `sfx_door_knock` `sfx_whoosh` `sfx_metal_hit` `sfx_horror_crawl_pass` `sfx_horror_drag` |
 
 ## ゲームでの使い方
 
@@ -99,7 +113,5 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 
 ## 今後の予定
 
-- バリエーションの自動生成(夜版・緊迫版など)
-- 効果音のプリセット集(UI音・機械音など)
 - 音色の追加とパートごとのコンプレッサー・サイドチェイン
 - ゲームボーイ風の見本曲、鼻歌からメロディを起こす

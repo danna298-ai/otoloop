@@ -1,0 +1,55 @@
+{
+  "type": "sfx",
+  "title": "ホラー: 重いものを引きずって近づいてくる",
+  "duration": 6.0,
+  "seed": 9,
+  "events": [
+    {
+      "instrument": "crawl",
+      "at": 0.0,
+      "length": 5.2,
+      "pitch": "E2",
+      "vel": 0.9,
+      "volume": 0.8,
+      "reverb": 0.05,
+      "params": {
+        "speed": 0.8,
+        "drag": 1.6,
+        "clicks": 0.3,
+        "wet": 0.6,
+        "irregular": 0.6
+      },
+      "distance_path": [
+        [
+          0,
+          1.0
+        ],
+        [
+          5.2,
+          0.0
+        ]
+      ],
+      "pan_path": [
+        [
+          0,
+          0.3
+        ],
+        [
+          5.2,
+          0.0
+        ]
+      ]
+    }
+  ],
+  "reverb": {
+    "seconds": 3.0,
+    "damp": 3500,
+    "level": 0.6
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -18
+  },
+  "fade_out": 0.6
+}

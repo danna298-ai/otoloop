@@ -1,0 +1,224 @@
+{
+  "title": "Horror Crawl 01 - 部屋を這いまわる何か",
+  "mood": "horror_room_01 の部屋に、床を這いずって移動する何かを足した例。左奥から右へ横切り、いったん離れてから、右から手前に近づいてくる",
+  "bpm": 60,
+  "beats_per_bar": 4,
+  "bars": 8,
+  "seed": 31,
+  "tracks": [
+    {
+      "name": "drone_center",
+      "instrument": "drone",
+      "volume": 0.5,
+      "pan": 0.0,
+      "reverb": 0.4,
+      "notes": [
+        [
+          0,
+          32,
+          "D2",
+          0.8
+        ]
+      ],
+      "humanize_ms": 0,
+      "params": {
+        "attack": 5.0,
+        "release": 6.0,
+        "intervals": [
+          0,
+          0.1,
+          7.0,
+          12.0
+        ],
+        "drift": 0.2,
+        "motion": 0.5,
+        "cutoff": 900
+      }
+    },
+    {
+      "name": "drone_wide_l",
+      "instrument": "drone",
+      "volume": 0.16,
+      "pan": -0.9,
+      "reverb": 0.45,
+      "notes": [
+        [
+          0,
+          16,
+          "A3",
+          0.6
+        ],
+        [
+          16,
+          16,
+          "Bb3",
+          0.6
+        ]
+      ],
+      "humanize_ms": 0,
+      "params": {
+        "attack": 6.0,
+        "release": 6.0,
+        "intervals": [
+          0,
+          0.18
+        ],
+        "drift": 0.3,
+        "motion": 0.6,
+        "cutoff": 2000
+      }
+    },
+    {
+      "name": "drone_wide_r",
+      "instrument": "drone",
+      "volume": 0.16,
+      "pan": 0.9,
+      "reverb": 0.45,
+      "notes": [
+        [
+          0,
+          16,
+          "D4",
+          0.6
+        ],
+        [
+          16,
+          16,
+          "C#4",
+          0.6
+        ]
+      ],
+      "humanize_ms": 0,
+      "params": {
+        "attack": 6.0,
+        "release": 6.0,
+        "intervals": [
+          0,
+          -0.15
+        ],
+        "drift": 0.3,
+        "motion": 0.6,
+        "cutoff": 2000
+      }
+    },
+    {
+      "name": "crawler",
+      "instrument": "crawl",
+      "volume": 0.6,
+      "reverb": 0.05,
+      "notes": [
+        [
+          1,
+          12,
+          "A2",
+          0.85
+        ],
+        [
+          17,
+          12,
+          "A2",
+          0.8
+        ]
+      ],
+      "params": {
+        "speed": 1.6,
+        "wet": 0.35,
+        "clicks": 2.0,
+        "irregular": 0.5
+      },
+      "pan_path": [
+        [
+          1,
+          -0.9
+        ],
+        [
+          13,
+          0.7
+        ],
+        [
+          17,
+          0.9
+        ],
+        [
+          29,
+          -0.2
+        ]
+      ],
+      "distance_path": [
+        [
+          1,
+          1.0
+        ],
+        [
+          7,
+          0.45
+        ],
+        [
+          13,
+          0.85
+        ],
+        [
+          17,
+          0.9
+        ],
+        [
+          25,
+          0.15
+        ],
+        [
+          29,
+          0.5
+        ]
+      ],
+      "humanize_ms": 0
+    }
+  ],
+  "textures": [
+    {
+      "name": "wind_right",
+      "type": "wind",
+      "volume": 0.12,
+      "pan": 0.85,
+      "width": 0.2,
+      "reverb": 0.25,
+      "params": {
+        "centers": [
+          300,
+          550,
+          950,
+          1600
+        ],
+        "gust": 3.0
+      }
+    },
+    {
+      "name": "tv_left",
+      "type": "static",
+      "volume": 0.08,
+      "pan": -0.85,
+      "width": 0.1,
+      "reverb": 0.15,
+      "params": {
+        "noise": 1.0,
+        "hum": 0.4
+      }
+    },
+    {
+      "name": "room_rumble",
+      "type": "rumble",
+      "volume": 0.05
+    }
+  ],
+  "reverb": {
+    "seconds": 5.0,
+    "damp": 3500,
+    "level": 0.9
+  },
+  "master": {
+    "low_cut": 25,
+    "high_cut": 13000,
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -18
+  }
+}

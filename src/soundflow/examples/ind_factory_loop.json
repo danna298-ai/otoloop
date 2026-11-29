@@ -1,0 +1,26 @@
+{
+  "title": "Industrial: 稼働中の工場(環境音ループ)",
+  "mood": "放置ゲームの工場画面の背景。電源のうなり、回転機械、ベルトコンベア、ときどき蒸気とガシャン",
+  "bpm": 120,
+  "beats_per_bar": 4,
+  "bars": 8,
+  "seed": 5,
+  "tracks": [
+    {"name": "press", "instrument": "clank", "volume": 0.35, "reverb": 0.4, "pan": -0.4,
+     "pattern_steps": "x...............", "params": {"size": 1.6}},
+    {"name": "thump", "instrument": "kick", "volume": 0.3, "reverb": 0.2, "pan": -0.4,
+     "pattern_steps": "x...............", "params": {"decay": 5, "cutoff": 400}},
+    {"name": "steam_release", "instrument": "hiss", "volume": 0.25, "reverb": 0.3, "pan": 0.5,
+     "notes": [[6, 1.2, "C4", 0.8], [22.5, 0.8, "C4", 0.6]], "params": {"lo": 1800, "hi": 10000, "release": 0.5}},
+    {"name": "ratchet", "instrument": "clank", "volume": 0.18, "reverb": 0.3, "pan": 0.3,
+     "notes": [[13, 0.1, "C4", 0.7], [13.15, 0.1, "C4", 0.6], [13.3, 0.1, "C4", 0.5], [29, 0.1, "C4", 0.7], [29.15, 0.1, "C4", 0.6]],
+     "params": {"size": 0.45}}
+  ],
+  "textures": [
+    {"name": "machine", "type": "machine", "volume": 0.09, "pan": -0.2, "width": 0.4, "reverb": 0.1, "params": {"hum_hz": 50, "rpm": 240, "clatter": 0.6}},
+    {"name": "conveyor", "type": "conveyor", "volume": 0.06, "pan": 0.4, "width": 0.5, "reverb": 0.1, "params": {"rate": 6}},
+    {"name": "steam_leak", "type": "steam", "volume": 0.015, "pan": 0.7, "width": 0.2}
+  ],
+  "reverb": {"seconds": 1.8, "damp": 5000, "level": 0.5},
+  "master": {"low_cut": 30, "high_cut": 14000, "drive": 0, "peak": 0.89, "target_lufs": -20}
+}

@@ -1,0 +1,89 @@
+{
+  "type": "sfx",
+  "title": "工場: 歯車・ラチェットが回る",
+  "duration": 0.9,
+  "seed": 1,
+  "events": [
+    {
+      "instrument": "clank",
+      "at": 0.0,
+      "vel": 0.9,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.45
+      }
+    },
+    {
+      "instrument": "clank",
+      "at": 0.07,
+      "vel": 0.82,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.45
+      }
+    },
+    {
+      "instrument": "clank",
+      "at": 0.14,
+      "vel": 0.74,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.45
+      }
+    },
+    {
+      "instrument": "clank",
+      "at": 0.21,
+      "vel": 0.66,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.45
+      }
+    },
+    {
+      "instrument": "clank",
+      "at": 0.28,
+      "vel": 0.58,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.45
+      }
+    },
+    {
+      "instrument": "clank",
+      "at": 0.35,
+      "vel": 0.5,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.45
+      }
+    },
+    {
+      "instrument": "clank",
+      "at": 0.42,
+      "vel": 0.42,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.45
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 1.6,
+    "damp": 5000,
+    "level": 0.5
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.2
+}

@@ -7,7 +7,7 @@
 - 依存は numpy / scipy のみに保つ。ffmpeg は任意(無ければ WAV だけ出す)
 - テスト: `python -m pytest -q`(継ぎ目の段差と見本のレンダリングを確認する)
 - 効果音(`"type": "sfx"`)は `render_sfx` で処理する。こちらはループしないので、余白を足して循環処理を普通の畳み込みとして使い、最後に `duration` で切ってフェードする
-- 見本を追加したら `tests/test_render.py` の `test_all_examples_valid` と README の表にも足す
+- 見本を追加したら README の表にも足す(`test_all_examples_valid` は examples/ を自動で全部見る)。効果音パックに入れるなら名前の頭を `sfx_ui_` / `sfx_ind_` / `ind_` / `sfx_horror_` にする(`io.PACKS` が名前で振り分ける)
 - 乱数は `part_rng(spec, トラック名)` でパートごとに作る。全体で1つの乱数を共有しないこと(1パートの修正が他パートの揺らぎを変えてしまう)
 - 音量の最終処理は `apply_master` に集約。`master.gain_db` があればその値で固定し、無ければピークに合わせる
 - チップ音源は `CHIP` にも登録する(humanize の既定が 0 になり、`fast_arp` が使える)
@@ -16,3 +16,6 @@
 - パートごとの音(dry と send)は最後まで別々に持つ。ステムと analyze はこれを使う。リバーブとマスターEQは線形なので、ステムの和 = ミックス(drive 0 のとき)を保つこと
 - 低音(150Hz以下)は左右共通にする(`mono_lows`)。環境音やリバーブで左右をずらすときも低音はずらさない
 - 点検は `analysis.py`。提案文は「指示書のどのキーをどう変えるか」まで書く
+- 動き(`pan_path` / `distance_path` / `gain_path`)は `apply_motion` に集約。ループ区間では `path_curve(..., loop=(I, Lp))` で回り込ませる
+- 周期のある環境音は `_loop_rate` でループ長に割り切れる周波数に丸める(継ぎ目で途切れないように)
+- バリエーションは `variant.py`。音ではなく指示書を返す。seed とトラック名は変えない

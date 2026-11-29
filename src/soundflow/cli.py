@@ -39,6 +39,22 @@ def main(argv=None):
 
     sub.add_parser("guide", help="指示書の書き方を表示する")
 
+    v = sub.add_parser("variant", help="雰囲気違いの指示書を作る(夜版・緊迫版など)")
+    v.add_argument("spec", nargs="?", default=None)
+    v.add_argument("--preset", default=None, help="night / tense / calm / chip / title")
+    v.add_argument("--transpose", type=int, default=0, help="移調(半音)")
+    v.add_argument("--tempo", type=float, default=None, help="テンポの倍率(例 0.9)")
+    v.add_argument("-o", "--output", default=None, help="保存先(既定: 元の名前_プリセット名.json)")
+    v.add_argument("--render", action="store_true", help="作った指示書をそのまま書き出す")
+    v.add_argument("--out", default="out", help="--render のときの出力先")
+    v.add_argument("--list", action="store_true", help="プリセットの一覧")
+
+    k = sub.add_parser("pack", help="効果音・BGMの見本をまとめて書き出す(ui / industrial / horror / bgm / all)")
+    k.add_argument("pack", nargs="?", default=None)
+    k.add_argument("--out", default="out")
+    k.add_argument("--format", default="ogg", help="カンマ区切り: wav,ogg,mp3")
+    k.add_argument("--list", action="store_true", help="パックと中身の一覧")
+
     z = sub.add_parser("analyze", help="指示書(または書き出した音声)を点検してレポートを出す")
     z.add_argument("target_file", help="指示書(.json)か音声ファイル(.wav/.ogg/.mp3)")
     z.add_argument("--target", default="portable", help="ラウドネスの目安: mobile(-16) / portable(-18) / console(-24) / 数値")
@@ -80,6 +96,39 @@ def main(argv=None):
             sys.exit(f"{dest} は既にあります")
         shutil.copy(example_path(a.src), dest)
         print(f"見本 {a.src} を {dest} に作りました")
+    elif a.cmd == "variant":
+        import json as _json
+        from .variant import make_variant, PRESETS
+        if a.list:
+            for k, d in PRESETS.items():
+                print(f"{k:6s} {d}")
+            return
+        if not a.spec:
+            sys.exit("指示書を指定してください(例: soundflow variant 曲.json --preset night)")
+        spec = load_spec(a.spec)
+        new, log = make_variant(spec, a.preset, a.transpose, a.tempo)
+        base = os.path.splitext(a.spec)[0]
+        out_path = a.output or f"{base}_{a.preset or 'variant'}.json"
+        with open(out_path, "w", encoding="utf-8") as f:
+            _json.dump(new, f, ensure_ascii=False, indent=2)
+        print(f"{out_path} を作りました")
+        for line in log:
+            print(f"  - {line}")
+        if a.render:
+            files, sec, info = render_file(out_path, a.out, ["wav", "ogg"])
+            for f in files:
+                print(f"  {f}")
+    elif a.cmd == "pack":
+        from .io import PACKS, pack_members, render_pack
+        if a.list or not a.pack:
+            for key, (desc, _) in PACKS.items():
+                print(f"{key}: {desc}")
+                print("   " + ", ".join(pack_members(key)))
+            return
+        files, index = render_pack(a.pack, a.out, a.format.split(","))
+        for it in index:
+            print(f"  {it['name']:24s} {it['seconds']:6.2f}秒  {it['title']}")
+        print(f"{len(index)} 個を {os.path.join(a.out, a.pack)} に書き出しました(一覧: pack.json)")
     elif a.cmd == "analyze":
         import json as _json
         from .analysis import analyze_spec, analyze_file, text_report

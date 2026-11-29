@@ -12,12 +12,12 @@ TPQ = 480  # 4分音符あたりの tick 数
 # soundflow の楽器 → GM 音色番号(0始まり)
 GM_PROGRAM = {
     "pad": 89, "epiano": 4, "bass": 38, "bell": 9, "drone": 94, "metal": 14,
-    "musicbox": 10, "riser": 101, "whoosh": 121, "pulse": 80, "triangle": 38, "wave": 81,
+    "musicbox": 10, "riser": 101, "whoosh": 121, "crawl": 122, "tone": 80, "hiss": 121, "pulse": 80, "triangle": 38, "wave": 81,
 }
 # 打楽器 → GM ドラムのノート番号(10ch)
 GM_DRUM = {
     "kick": 36, "rim": 37, "hat": 42, "shaker": 70, "heartbeat": 35,
-    "knock": 76, "impact": 49, "noise": 38,
+    "knock": 76, "impact": 49, "noise": 38, "click": 37, "clank": 56,
 }
 
 

@@ -10,4 +10,4 @@ from .midi import spec_to_midi, write_midi
 from .io import save_audio, render_file, example_path, list_examples, guide_text
 
 __all__ = ["spec_to_midi", "write_midi", "SR", "render_spec", "load_spec", "note_to_midi", "save_audio", "render_file", "example_path", "list_examples", "guide_text"]
-__version__ = "0.4.1"
+__version__ = "0.5.0"
