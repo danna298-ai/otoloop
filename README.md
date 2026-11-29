@@ -80,6 +80,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 | `chill_ambient_01` | 午後の窓辺。68BPM、Dメジャー、16小節(56.5秒)のチル系アンビエント |
 | `horror_ambient_01` | 誰もいない廊下。ドローン、金属、狂ったオルゴール、ノック、心音、隙間風(48秒ループ) |
 | `horror_layers_01` | ゲーム内で重ねる前提のホラー。パート名が l1(平常)/ l2(気配)/ l3(接近)。`--stems` で書き出して使う。-18 LUFS |
+| `horror_room_01` | 砂嵐のテレビがある部屋。右から隙間風、左にテレビの砂嵐、全体にドローン。定位で空間を作る例(32秒、-18 LUFS) |
 | `chip_field_01` | 草原の冒険(ファミコン風)。150BPM、矩形波2・三角波・ノイズ、16小節(25.6秒) |
 | `sfx_jumpscare` | せり上がり → 衝撃 + 金属の悲鳴 + 砂嵐(4秒) |
 | `sfx_door_knock` | ドアのノック3回 |

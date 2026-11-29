@@ -593,6 +593,22 @@ def mono_lows(st, cutoff=150):
     return np.stack([st[:, c] - lows[c] + common for c in range(2)], 1)
 
 
+def texture_stereo(x, tx):
+    """環境音をステレオにする。
+    pan(-1左〜1右)で位置、width(0〜1)で広がり。低音(150Hz以下)は常に中央。
+    pan を書かなければ、中央で左右いっぱいに広がる(width 1)。"""
+    n = len(x)
+    width = tx.get("width", 1.0 if "pan" not in tx else 0.3)
+    low = circ_filter(x, hi=150)
+    high = x - low
+    hl = high
+    hr = (1 - width) * high + width * np.roll(high, n // 3)
+    if "pan" in tx:
+        gl, gr = pan_gains(tx["pan"])
+        hl, hr = hl * gl * np.sqrt(2), hr * gr * np.sqrt(2)
+    return np.stack([low + hl, low + hr], 1)
+
+
 def circ_reverb(x, seconds, damp, rng):
     """長さ L の循環畳み込みでリバーブ。左右で別のIRを使って広がりを出す。"""
     return apply_ir(x, make_reverb_ir(seconds, damp, rng))
@@ -844,8 +860,13 @@ def render_sfx(spec):
         if f:
             e[:f] = np.linspace(0, 1, f)
             e[-f:] = np.linspace(1, 0, f)
-        master[s:s + ln, 0] += x * e
-        master[s:s + ln, 1] += np.roll(x, ln // 3) * e
+        if "pan" in tx or "width" in tx:
+            st = texture_stereo(x, tx)
+            master[s:s + ln, 0] += st[:, 0] * e
+            master[s:s + ln, 1] += st[:, 1] * e
+        else:
+            master[s:s + ln, 0] += x * e
+            master[s:s + ln, 1] += np.roll(x, ln // 3) * e
         send[s:s + ln] += x * e * tx.get("reverb", 0.0)
 
     if rv.get("level", 0.8) > 0:
@@ -983,15 +1004,17 @@ def render_full(spec, stems=False):
             continue
         x = TEXTURE[tx["type"]](Lp, part_rng(spec, f"texture{i}:{tx['type']}"), tx.get("params", {}))
         x = x / (np.max(np.abs(x)) + 1e-9) * part_volume(tx, 0.05)
-        low = circ_filter(x, hi=150)  # 低音は左右共通(モノラルで聴いても痩せない)、それより上だけ左右でずらして広げる
-        high = x - low
-        st = np.stack([low + high, low + np.roll(high, Lp // 3)], 1)
+        st = texture_stereo(x, tx)
+        tsend = x * tx.get("reverb", 0.0)
         intro = None
+        intro_send = None
         if I:
             idx = (np.arange(I) - I) % Lp  # ループを後ろ向きに延ばして、イントロ末尾がループ頭へ自然につながる
             intro = np.zeros((I + pad, 2))
             intro[:I] = st[idx]
-        parts.append((tx.get("name", f"texture{i}:{tx['type']}"), tx["type"], [intro, st], [None if not I else np.zeros(I + pad), np.zeros(Lp)]))
+            intro_send = np.zeros(I + pad)
+            intro_send[:I] = tsend[idx]
+        parts.append((tx.get("name", f"texture{i}:{tx['type']}"), tx["type"], [intro, st], [intro_send, tsend]))
 
     irs = make_reverb_ir(rv.get("seconds", 4.0), rv.get("damp", 5000), part_rng(spec, "reverb")) if rv.get("level", 1.0) > 0 else None
     level = rv.get("level", 1.0)

@@ -98,7 +98,7 @@ def test_sfx_validate():
         validate_sfx({"type": "sfx", "duration": 1, "events": [{"instrument": "metal"}]})
 
 
-@pytest.mark.parametrize("name", ["chill_ambient_01", "horror_ambient_01", "horror_layers_01", "chip_field_01", "sfx_jumpscare", "sfx_door_knock", "sfx_whoosh", "sfx_metal_hit"])
+@pytest.mark.parametrize("name", ["chill_ambient_01", "horror_ambient_01", "horror_layers_01", "horror_room_01", "chip_field_01", "sfx_jumpscare", "sfx_door_knock", "sfx_whoosh", "sfx_metal_hit"])
 def test_all_examples_valid(name):
     from soundflow.engine import validate_sfx
     from soundflow import list_examples
@@ -272,3 +272,23 @@ def test_analyze_spec_report():
     assert "提案" in txt
     sfx = analyze_spec(load_spec(example_path("sfx_door_knock")))
     assert sfx["kind"] == "sfx"
+
+
+def test_texture_pan():
+    from soundflow.engine import render_full, circ_filter
+    s = tiny_spec()
+    s["tracks"] = [s["tracks"][0]]
+    s["textures"] = [{"name": "r", "type": "wind", "volume": 0.1, "pan": 0.9, "width": 0.1},
+                     {"name": "l", "type": "static", "volume": 0.1, "pan": -0.9, "width": 0.1}]
+    r = render_full(s, stems=True)
+
+    def side(v):
+        hp = np.stack([v[:, c] - circ_filter(v[:, c], hi=150) for c in range(2)], 1)
+        eL, eR = (hp ** 2).sum(0)
+        return eR / (eL + eR)
+    assert side(r["stems"]["r"]) > 0.8
+    assert side(r["stems"]["l"]) < 0.2
+    lowL = circ_filter(r["stems"]["r"][:, 0], hi=60)
+    lowR = circ_filter(r["stems"]["r"][:, 1], hi=60)
+    bal = (lowR ** 2).sum() / ((lowL ** 2).sum() + (lowR ** 2).sum())
+    assert 0.35 < bal < 0.65  # 低音はほぼ中央のまま(高めの音は右に寄っている)
