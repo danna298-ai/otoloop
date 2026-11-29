@@ -1,0 +1,12 @@
+{
+  "type": "sfx",
+  "title": "何かが横切る",
+  "duration": 1.6,
+  "seed": 8,
+  "events": [
+    {"instrument": "whoosh", "at": 0.0, "length": 0.9, "pitch": "C5", "vel": 0.9, "volume": 0.8, "pan": -0.6, "reverb": 0.4, "params": {"sharpness": 1.5}},
+    {"instrument": "whoosh", "at": 0.15, "length": 0.8, "pitch": "C5", "vel": 0.7, "volume": 0.6, "pan": 0.6, "reverb": 0.4, "params": {"down": true}}
+  ],
+  "reverb": {"seconds": 1.5, "damp": 6000, "level": 0.6},
+  "fade_out": 0.2
+}

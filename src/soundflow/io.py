@@ -57,17 +57,21 @@ def make_listening(audio, loops, fade_sec=6.0):
 def render_file(spec_path, out_dir="out", formats=("wav", "ogg"), loops=0, solo=None, name=None):
     """指示書ファイルを読み込んでレンダリングし、書き出したファイルのパス一覧を返す"""
     spec = load_spec(spec_path)
+    is_sfx = spec.get("type") == "sfx"
     if solo:
-        names = [t.get("name") for t in spec["tracks"]]
+        items = spec["events"] if is_sfx else spec["tracks"]
+        names = [t.get("name", t.get("instrument")) for t in items]
         if solo not in names:
-            raise ValueError(f"トラック '{solo}' がありません。候補: {names}")
-        for t in spec["tracks"]:
-            t["mute"] = t.get("name") != solo
+            raise ValueError(f"'{solo}' がありません。候補: {names}")
+        for t in items:
+            t["mute"] = t.get("name", t.get("instrument")) != solo
         spec["textures"] = []
     name = name or os.path.splitext(os.path.basename(spec_path))[0]
     if solo:
         name += f"_solo-{solo}"
     audio = render(spec)
+    if is_sfx:
+        return save_audio(audio, os.path.join(out_dir, name), formats), len(audio) / SR
     files = save_audio(audio, os.path.join(out_dir, f"{name}_loop"), formats)
     if loops > 0:
         files += save_audio(make_listening(audio, loops), os.path.join(out_dir, f"{name}_{loops}loops"), ["mp3"] if shutil.which("ffmpeg") else ["wav"])
@@ -76,6 +80,11 @@ def render_file(spec_path, out_dir="out", formats=("wav", "ogg"), loops=0, solo=
 
 def example_path(name="chill_ambient_01"):
     return str(resources.files("soundflow") / "examples" / f"{name}.json")
+
+
+def list_examples():
+    d = resources.files("soundflow") / "examples"
+    return sorted(f.name[:-5] for f in d.iterdir() if f.name.endswith(".json"))
 
 
 def guide_text():

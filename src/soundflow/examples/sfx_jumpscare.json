@@ -1,0 +1,22 @@
+{
+  "type": "sfx",
+  "title": "ジャンプスケア",
+  "mood": "静寂からの急なせり上がり → 衝撃 + 金属の悲鳴 + 砂嵐",
+  "duration": 4.0,
+  "seed": 3,
+  "events": [
+    {"name": "riser", "instrument": "riser", "at": 0.0, "length": 0.75, "pitch": "C3", "vel": 0.7, "volume": 0.5, "reverb": 0.2,
+     "params": {"semitones": 30, "curve": 2.5, "noise": 1.0, "tone": 0.4}},
+    {"name": "impact", "instrument": "impact", "at": 0.75, "vel": 1.0, "volume": 0.9, "reverb": 0.5, "params": {"length": 3.0, "crack": 0.8}},
+    {"name": "screech", "instrument": "metal", "at": 0.75, "length": 0.9, "pitch": ["C6", "C#6", "F#6"], "vel": 0.9, "volume": 0.45, "reverb": 0.6,
+     "params": {"bowed": true, "attack": 0.01, "release": 1.2, "scrape": 1.5}},
+    {"name": "stab", "instrument": "metal", "at": 0.75, "pitch": ["C3", "F#3", "B3"], "vel": 1.0, "volume": 0.5, "reverb": 0.6,
+     "params": {"bowed": false, "ring": 2.5}}
+  ],
+  "textures": [
+    {"type": "static", "at": 0.75, "length": 0.8, "volume": 0.35, "fade": 0.02}
+  ],
+  "reverb": {"seconds": 3.0, "damp": 5000, "level": 0.8},
+  "master": {"drive": 1.6, "peak": 0.95},
+  "fade_out": 0.4
+}

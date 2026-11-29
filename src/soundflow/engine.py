@@ -154,8 +154,162 @@ def inst_shaker(vel, rng, p):
     return bp(rng.normal(0, 1, n), 4000, 11000) * e * vel
 
 
-TONAL = {"pad": inst_pad, "epiano": inst_epiano, "bass": inst_bass, "bell": inst_bell}
-PERC = {"kick": inst_kick, "rim": inst_rim, "hat": inst_hat, "shaker": inst_shaker}
+# ---------------------------------------------------------------- ホラー・効果音向け
+def _phase(freq_curve):
+    return 2 * np.pi * np.cumsum(freq_curve) / SR
+
+
+def inst_drone(f, gate, vel, rng, p):
+    """うなりを含む持続音。intervals(半音)で重ねる音程、drift で音程の揺れ、motion で明るさの揺れ"""
+    rel = p.get("release", 4.0)
+    n = int((gate + rel) * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    intervals = p.get("intervals", [0, 0.15, 7.0, 13.0])
+    drift = p.get("drift", 0.25)  # 半音
+    motion = p.get("motion", 0.6)
+    for iv in intervals:
+        fr = f * 2 ** (iv / 12)
+        lfo = drift * np.sin(2 * np.pi * rng.uniform(0.03, 0.09) * t + rng.uniform(0, 6.28))
+        ph = _phase(fr * 2 ** (lfo / 12))
+        bright = 0.5 + 0.5 * motion * np.sin(2 * np.pi * rng.uniform(0.02, 0.07) * t + rng.uniform(0, 6.28))
+        nh = int(min(10, (SR * 0.4) // (fr * 1.2)))
+        for h in range(1, nh + 1):
+            out += np.sin(h * ph) / h ** 1.5 * (bright ** (h - 1))
+    out /= len(intervals)
+    e = env_adsr(n, p.get("attack", 3.0), 1.0, 0.9, rel, gate)
+    return lp(out * e, p.get("cutoff", 1500)) * vel
+
+
+METAL_RATIOS = [1.0, 2.756, 5.404, 8.933, 13.344, 18.64]
+
+
+def inst_metal(f, gate, vel, rng, p):
+    """金属音。bowed=true で弓でこすったような持続音、false で叩いた音"""
+    bowed = p.get("bowed", True)
+    rel = p.get("release", 2.5 if bowed else 0.5)
+    ring = p.get("ring", 4.0)
+    n = int((gate + rel + (0 if bowed else ring)) * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for k, r in enumerate(METAL_RATIOS):
+        fr = f * r * (1 + rng.uniform(-0.004, 0.004))
+        if fr > SR * 0.45:
+            break
+        amp = 1 / (k + 1) ** 0.8
+        if bowed:
+            jitter = 1 + 0.25 * lp(rng.normal(0, 1, n), 8, 1) * 40
+            beat = 1 + 0.3 * np.sin(2 * np.pi * rng.uniform(0.5, 3) * t)
+            out += amp * np.sin(2 * np.pi * fr * t + rng.uniform(0, 6.28)) * jitter * beat
+        else:
+            out += amp * np.sin(2 * np.pi * fr * t) * np.exp(-t * (1.0 + k * 1.5) / ring * 3)
+    if bowed:
+        e = env_adsr(n, p.get("attack", 0.8), 0.5, 0.8, rel, gate)
+        scrape = bp(rng.normal(0, 1, n), f * 2, min(f * 12, 12000)) * 0.15 * p.get("scrape", 1.0)
+        out = (out + scrape) * e
+    else:
+        out *= env_adsr(n, 0.001, 0.05, 1.0, 0.0, n / SR)
+        out[: int(0.004 * SR)] += rng.normal(0, 0.5, int(0.004 * SR))
+    return lp(out, p.get("cutoff", 9000)) * vel * 0.6
+
+
+def inst_musicbox(f, gate, vel, rng, p):
+    """オルゴール。detune(セント)とwow(テープのよれ)で狂わせられる"""
+    ring = p.get("ring", 2.2)
+    n = int((ring + 0.2) * SR)
+    t = np.arange(n) / SR
+    cents = rng.uniform(-1, 1) * p.get("detune", 0)
+    wow = p.get("wow", 0) * np.sin(2 * np.pi * p.get("wow_rate", 0.7) * t + rng.uniform(0, 6.28))
+    fr = f * 2 ** ((cents + wow * 100) / 1200)
+    ph = _phase(fr)
+    x = np.sin(ph) + 0.35 * np.sin(ph * 3.01) * np.exp(-t * 6) + 0.2 * np.sin(ph * 5.43) * np.exp(-t * 12)
+    x *= np.exp(-t * 4.5 / ring)
+    x[: int(0.002 * SR)] *= np.linspace(0, 1, int(0.002 * SR))
+    return lp(x, p.get("cutoff", 7000)) * vel
+
+
+def inst_riser(f, gate, vel, rng, p):
+    """だんだん高く・大きくなる音(長さ=gate)。semitones で上がる幅"""
+    n = int((gate + p.get("release", 0.05)) * SR)
+    t = np.arange(n) / SR
+    prog = np.clip(t / max(gate, 1e-3), 0, 1)
+    curve = prog ** p.get("curve", 2.0)
+    fr = f * 2 ** (p.get("semitones", 24) * curve / 12)
+    tone = np.sin(_phase(fr)) + 0.5 * np.sin(_phase(fr * 1.5 * 1.003))
+    noise = rng.normal(0, 1, n)
+    # 帯域を少しずつ上げたノイズを継ぎ合わせて、上昇するノイズにする
+    bands = 6
+    nz = np.zeros(n)
+    for b in range(bands):
+        c0 = 200 * 2 ** (b * 1.2)
+        w = np.exp(-((curve * (bands - 1) - b) ** 2) / 0.8)
+        nz += bp(noise, c0, c0 * 2.5) * w
+    x = tone * p.get("tone", 0.5) + nz * p.get("noise", 0.8)
+    amp = (0.05 + 0.95 * curve) * (t <= gate + 1e-9)
+    tail = np.exp(-np.clip(t - gate, 0, None) / 0.01)
+    return x * amp * tail * vel * 0.6
+
+
+def inst_whoosh(f, gate, vel, rng, p):
+    """風を切る音(長さ=gate)。f は中心の音の高さの目安"""
+    n = int(gate * SR)
+    t = np.arange(n) / SR
+    prog = t / max(gate, 1e-3)
+    noise = rng.normal(0, 1, n)
+    out = np.zeros(n)
+    bands = 7
+    for b in range(bands):
+        c0 = f * 2 ** (b * 0.6)
+        w = np.exp(-((prog * (bands - 1) - b) ** 2) / 1.5)
+        if p.get("down", False):
+            w = w[::-1]
+        out += bp(noise, c0, min(c0 * 2, SR * 0.44)) * w
+    env = np.sin(np.pi * prog) ** p.get("sharpness", 2.0)
+    return out * env * vel * 0.8
+
+
+def inst_heartbeat(vel, rng, p):
+    """心音(ドクン)。1回の打点で2つの鼓動を鳴らす"""
+    n = int(0.9 * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for off, amp in [(0.0, 1.0), (p.get("gap", 0.22), 0.7)]:
+        tt = np.clip(t - off, 0, None)
+        on = t >= off
+        fr = 38 + 30 * np.exp(-tt * 25)
+        x = np.sin(_phase(fr * on)) * np.exp(-tt * 14) * on
+        out += x * amp
+    return lp(out, p.get("cutoff", 180)) * vel * 1.5
+
+
+def inst_knock(vel, rng, p):
+    """木のドアを叩く音"""
+    n = int(0.5 * SR)
+    t = np.arange(n) / SR
+    body = p.get("body", 160)
+    tone = np.sin(2 * np.pi * body * t) * np.exp(-t * 28) + 0.5 * np.sin(2 * np.pi * body * 2.3 * t) * np.exp(-t * 45)
+    click = bp(rng.normal(0, 1, n), 800, 4000) * np.exp(-t * 120)
+    return lp(tone + click * 0.6, 5000) * vel
+
+
+def inst_impact(vel, rng, p):
+    """ドーンという衝撃音(ジャンプスケアの頭など)"""
+    dur = p.get("length", 3.0)
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    fr = 28 + 70 * np.exp(-t * 8)
+    sub = np.sin(_phase(fr)) * np.exp(-t * 2.2 / dur * 3)
+    crack = rng.normal(0, 1, n) * np.exp(-t * 18)
+    crack = lp(crack, 3000) + 0.3 * hp(crack, 3000)
+    x = np.tanh(2.0 * (sub + crack * p.get("crack", 0.6)))
+    return x * vel
+
+
+TONAL = {"pad": inst_pad, "epiano": inst_epiano, "bass": inst_bass, "bell": inst_bell,
+         "drone": inst_drone, "metal": inst_metal, "musicbox": inst_musicbox,
+         "riser": inst_riser, "whoosh": inst_whoosh}
+PERC = {"kick": inst_kick, "rim": inst_rim, "hat": inst_hat, "shaker": inst_shaker,
+        "heartbeat": inst_heartbeat, "knock": inst_knock, "impact": inst_impact}
 
 
 # ---------------------------------------------------------------- 環境音
@@ -198,7 +352,44 @@ def texture_rain(L, rng, p):
     return x + drops
 
 
-TEXTURE = {"vinyl": texture_vinyl, "air": texture_air, "rain": texture_rain}
+def _periodic_lfo(L, rng, cycles):
+    """ループ長でちょうど一周する(継ぎ目の出ない)ゆっくりした揺れ。0〜1"""
+    t = np.arange(L) / L
+    x = np.zeros(L)
+    for c in cycles:
+        x += np.sin(2 * np.pi * c * t + rng.uniform(0, 6.28))
+    x /= len(cycles)
+    return 0.5 + 0.5 * x
+
+
+def texture_wind(L, rng, p):
+    """隙間風。帯域ごとに強さを揺らして、ヒューという音程感を出す"""
+    base = pink_noise(L, rng)
+    out = np.zeros(L)
+    centers = p.get("centers", [250, 450, 800, 1400])
+    for k, c in enumerate(centers):
+        band = circ_filter(base if k % 2 == 0 else np.roll(base, L // 5), lo=c * 0.8, hi=c * 1.25)
+        g = _periodic_lfo(L, rng, [rng.integers(1, 4), rng.integers(3, 8)]) ** p.get("gust", 2.5)
+        out += band * g
+    return out
+
+
+def texture_static(L, rng, p):
+    """壊れたラジオのような砂嵐。ときどき強くなる"""
+    x = circ_filter(rng.normal(0, 1, L), lo=800, hi=9000)
+    bursts = _periodic_lfo(L, rng, [rng.integers(5, 12), rng.integers(13, 30)]) ** 4
+    hum = np.sin(2 * np.pi * np.round(50 * L / SR) / L * np.arange(L)) * 0.3  # 50Hzのハム(ループで割り切れる周波数)
+    return x * (0.15 + bursts) * p.get("noise", 1.0) + hum * p.get("hum", 1.0)
+
+
+def texture_rumble(L, rng, p):
+    """建物がうなるような低い響き"""
+    x = circ_filter(pink_noise(L, rng), lo=20, hi=p.get("hi", 120))
+    return x * _periodic_lfo(L, rng, [1, 2, 3])
+
+
+TEXTURE = {"vinyl": texture_vinyl, "air": texture_air, "rain": texture_rain,
+           "wind": texture_wind, "static": texture_static, "rumble": texture_rumble}
 
 
 # ---------------------------------------------------------------- 循環エフェクト
@@ -288,7 +479,100 @@ def validate(spec):
             raise ValueError(f"未知の texture '{tx.get('type')}'。使えるもの: {sorted(TEXTURE)}")
 
 
+def validate_sfx(spec):
+    if "duration" not in spec:
+        raise ValueError("効果音の指示書に 'duration'(秒)がありません")
+    for i, ev in enumerate(spec.get("events", [])):
+        inst = ev.get("instrument")
+        if inst not in TONAL and inst not in PERC:
+            raise ValueError(f"events[{i}]: 未知の instrument '{inst}'。使えるもの: {sorted(TONAL) + sorted(PERC)}")
+        if inst in TONAL and "pitch" not in ev:
+            raise ValueError(f"events[{i}] ({inst}): 音程のある楽器には pitch が必要です")
+    for tx in spec.get("textures", []):
+        if tx.get("type") not in TEXTURE:
+            raise ValueError(f"未知の texture '{tx.get('type')}'。使えるもの: {sorted(TEXTURE)}")
+
+
+def _finish_sfx(x, fade_in, fade_out):
+    fi = int(fade_in * SR)
+    fo = int(fade_out * SR)
+    if fi:
+        x[:fi] *= np.linspace(0, 1, fi)[:, None]
+    if fo:
+        x[-fo:] *= (np.linspace(1, 0, fo) ** 2)[:, None]
+    return x
+
+
+def render_sfx(spec):
+    """ループしない単発の効果音。時間は秒で指定する"""
+    validate_sfx(spec)
+    rng = np.random.default_rng(spec.get("seed", 1))
+    N = int(spec["duration"] * SR)
+    rv = spec.get("reverb", {"seconds": 2.5, "damp": 6000, "level": 0.8})
+    pad = int(rv.get("seconds", 2.5) * SR) + 1
+    M = N + pad  # 余白を足して循環処理を「普通の」畳み込みとして使う
+    master = np.zeros((M, 2))
+    send = np.zeros(M)
+
+    for ev in spec.get("events", []):
+        if ev.get("mute"):
+            continue
+        kind = ev["instrument"]
+        v = ev.get("vel", 0.8)
+        params = ev.get("params", {})
+        start = int(ev.get("at", 0) * SR)
+        buf = np.zeros(M)
+        if kind in PERC:
+            waves = [PERC[kind](v, rng, params)]
+        else:
+            ps = ev["pitch"] if isinstance(ev["pitch"], list) else [ev["pitch"]]
+            gate = ev.get("length", 1.0)
+            waves = [TONAL[kind](mtof(note_to_midi(m)), gate, v, rng, params) for m in ps]
+        for w in waves:
+            end = min(M, start + len(w))
+            if end > start:
+                buf[start:end] += w[: end - start]
+        buf *= ev.get("volume", 0.7)
+        if "delay" in ev:
+            d = ev["delay"]
+            dl = circ_delay(buf, int(d.get("seconds", 0.3) * SR), d.get("feedback", 0.35))
+            buf = buf + circ_filter(dl, lo=200, hi=d.get("hi", 4000)) * d.get("mix", 0.4)
+        gl, gr = pan_gains(ev.get("pan", 0))
+        master[:, 0] += buf * gl
+        master[:, 1] += buf * gr
+        send += buf * ev.get("reverb", 0.3)
+
+    for tx in spec.get("textures", []):
+        s = int(tx.get("at", 0) * SR)
+        ln = int(tx.get("length", spec["duration"]) * SR)
+        ln = max(1, min(ln, M - s))
+        x = TEXTURE[tx["type"]](ln, rng, tx.get("params", {}))
+        x = x / (np.max(np.abs(x)) + 1e-9) * tx.get("volume", 0.2)
+        e = np.ones(ln)
+        f = min(int(tx.get("fade", 0.05) * SR), ln // 2)
+        if f:
+            e[:f] = np.linspace(0, 1, f)
+            e[-f:] = np.linspace(1, 0, f)
+        master[s:s + ln, 0] += x * e
+        master[s:s + ln, 1] += np.roll(x, ln // 3) * e
+        send[s:s + ln] += x * e * tx.get("reverb", 0.0)
+
+    if rv.get("level", 0.8) > 0:
+        master += circ_reverb(send, rv.get("seconds", 2.5), rv.get("damp", 6000), rng) * rv.get("level", 0.8)
+    master = master[:N]
+    mq = spec.get("master", {})
+    for ch in range(2):
+        master[:, ch] = circ_filter(np.concatenate([master[:, ch], np.zeros(SR // 10)]),
+                                    lo=mq.get("low_cut", 25), hi=mq.get("high_cut", 16000))[:N]
+    master /= np.max(np.abs(master)) + 1e-9
+    drive = mq.get("drive", 1.2)
+    master = np.tanh(master * drive) / np.tanh(drive) * mq.get("peak", 0.95)
+    return _finish_sfx(master, spec.get("fade_in", 0.0), spec.get("fade_out", 0.1))
+
+
 def render(spec):
+    if spec.get("type") == "sfx":
+        return render_sfx(spec)
     validate(spec)
     rng = np.random.default_rng(spec.get("seed", 1))
     bpm = spec["bpm"]

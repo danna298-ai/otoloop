@@ -1,6 +1,6 @@
 """
 soundflow render <指示書.json> [--out DIR] [--format wav,ogg] [--loops N] [--solo TRACK]
-soundflow example [保存先.json]   # 見本の指示書をコピー
+soundflow example [保存先.json] [--from 見本名]   # 見本の指示書をコピー(--list で一覧)
 soundflow guide                   # 指示書の書き方(AIエージェント向け)を表示
 """
 import argparse
@@ -8,7 +8,7 @@ import os
 import shutil
 import sys
 
-from .io import render_file, example_path, guide_text
+from .io import render_file, example_path, list_examples, guide_text
 
 
 def main(argv=None):
@@ -29,21 +29,32 @@ def main(argv=None):
     r.add_argument("--name", default=None, help="出力ファイル名の先頭(既定は指示書のファイル名)")
 
     e = sub.add_parser("example", help="見本の指示書をコピーする")
-    e.add_argument("dest", nargs="?", default="chill_ambient_01.json")
+    e.add_argument("dest", nargs="?", default=None)
+    e.add_argument("--from", dest="src", default="chill_ambient_01", help="コピー元の見本名")
+    e.add_argument("--list", action="store_true", help="見本の一覧を表示")
 
     sub.add_parser("guide", help="指示書の書き方を表示する")
 
     a = ap.parse_args(argv)
     if a.cmd == "render":
         files, sec = render_file(a.spec, a.out, a.format.split(","), a.loops, a.solo, a.name)
-        print(f"ループ長 {sec:.1f}秒")
+        from .engine import load_spec
+        kind = "長さ" if load_spec(a.spec).get("type") == "sfx" else "ループ長"
+        print(f"{kind} {sec:.1f}秒")
         for f in files:
             print(f"  {f}")
     elif a.cmd == "example":
-        if os.path.exists(a.dest):
-            sys.exit(f"{a.dest} は既にあります")
-        shutil.copy(example_path(), a.dest)
-        print(f"見本を {a.dest} に作りました")
+        if a.list:
+            for n in list_examples():
+                print(n)
+            return
+        if a.src not in list_examples():
+            sys.exit(f"見本 '{a.src}' はありません。候補: {list_examples()}")
+        dest = a.dest or f"{a.src}.json"
+        if os.path.exists(dest):
+            sys.exit(f"{dest} は既にあります")
+        shutil.copy(example_path(a.src), dest)
+        print(f"見本 {a.src} を {dest} に作りました")
     elif a.cmd == "guide":
         print(guide_text())
 

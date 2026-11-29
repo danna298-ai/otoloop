@@ -66,17 +66,65 @@ soundflow は JSON の「指示書」を読み、numpy だけで音を合成し�
 | `epiano` | エレピ(FM合成) | `cutoff`, `tremolo`, `decay`, `release` |
 | `bass` | 丸いベース | `cutoff`, `release` |
 | `bell` | ベル・グロッケン | `ratio`(倍音の金属っぽさ), `decay`, `cutoff`, `release` |
+| `drone` | うなりを含む不穏な持続音(ホラーの土台) | `intervals`(重ねる音程・半音の配列。0.1〜0.3 のずれでうなる、6 で三全音), `drift`(音程の揺れ), `motion`(明るさの揺れ), `attack`, `release`, `cutoff` |
+| `metal` | 金属音 | `bowed`(true=こする持続音 / false=叩く), `scrape`, `ring`(叩いたときの響きの長さ), `attack`, `release`, `cutoff` |
+| `musicbox` | オルゴール | `detune`(セント。30前後で狂った感じ), `wow`(テープのよれ 0〜0.5), `wow_rate`, `ring` |
+| `riser` | だんだん高く大きくなる音(長さ=音符の長さ) | `semitones`(上がる幅), `curve`, `noise`, `tone` |
+| `whoosh` | 風を切る音(長さ=音符の長さ。音名は中心の高さの目安) | `down`(true で高→低), `sharpness` |
 | `kick` | キック | `cutoff`, `decay` |
 | `rim` | リムショット | — |
 | `hat` | ハイハット | `decay` |
 | `shaker` | シェイカー | — |
+| `heartbeat` | 心音(1打点でドクンの2拍) | `gap`, `cutoff` |
+| `knock` | 木のドアを叩く音 | `body`(胴鳴りの周波数) |
+| `impact` | ドーンという衝撃音 | `length`, `crack` |
+
+打楽器(kick〜shaker, heartbeat, knock, impact)は `pattern_steps` か `notes` で鳴らす。`notes` の場合、音名は無視される(`"C4"` などを入れておけばよい)。
 
 ## textures(環境音)
 
-`{"type": "vinyl" | "air" | "rain", "volume": 0.02〜0.08, "params": {...}}`
+`{"type": "...", "volume": 0.02〜0.08, "params": {...}}`
 - `vinyl` … レコードのノイズ(`crackles_per_sec`)
 - `air` … ゆっくり揺れる空気感
 - `rain` … 雨音
+- `wind` … 隙間風(`centers`: 鳴らす帯域の配列, `gust`: 強弱の激しさ)
+- `static` … 壊れたラジオの砂嵐(`noise`, `hum`: 50Hzのハム)
+- `rumble` … 建物がうなるような低い響き(`hi`)
+
+## 効果音(SE)の指示書
+
+`"type": "sfx"` を書くとループしない単発の音になる。**時間はすべて秒**。
+
+```json
+{
+  "type": "sfx",
+  "duration": 4.0,
+  "seed": 3,
+  "events": [
+    {"name": "riser", "instrument": "riser", "at": 0.0, "length": 0.75, "pitch": "C3", "vel": 0.7, "volume": 0.5},
+    {"name": "impact", "instrument": "impact", "at": 0.75, "vel": 1.0, "volume": 0.9, "reverb": 0.5},
+    {"instrument": "metal", "at": 0.75, "pitch": ["C3", "F#3"], "params": {"bowed": false}}
+  ],
+  "textures": [{"type": "static", "at": 0.75, "length": 0.8, "volume": 0.35, "fade": 0.02}],
+  "reverb": {"seconds": 3.0, "damp": 5000, "level": 0.8},
+  "master": {"drive": 1.6, "peak": 0.95},
+  "fade_in": 0.0,
+  "fade_out": 0.4
+}
+```
+
+- `events` の項目: `instrument`, `at`(開始秒), `length`(音程楽器の長さ・秒), `pitch`(音名か配列。音程楽器では必須), `vel`, `volume`, `pan`, `reverb`, `params`, `delay`(`{"seconds", "feedback", "mix", "hi"}`), `name`(`--solo` 用)
+- `textures` は `at` と `length` で鳴らす区間を指定できる。`reverb` でリバーブにも送れる
+- 余韻は `duration` で切れるので、リバーブ秒数より少し長めにとる
+- 出力ファイル名に `_loop` は付かない
+
+## ホラーのコツ
+
+- 土台は `drone`。2〜3小節ごとに半音ずらす(D→E♭)と、気づかないうちに不安が増す
+- 高音の `drone` で短2度(A4+B♭4)をうっすら重ねると、耳鳴りのような緊張が出る
+- メロディは `musicbox` に `detune` と `wow` をかけ、短く・途中で途切れさせる
+- 「何か起きそう」で終わらせ、ループの頭で静かに戻す。ドンと鳴らすのは効果音に任せる
+- リバーブは長め(5〜7秒)、`damp` を低め(3000〜4000)にすると、こもった広い空間になる
 
 ## 作曲のコツ
 

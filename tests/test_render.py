@@ -53,3 +53,55 @@ def test_validate_errors():
 
 def test_example_is_valid():
     validate(load_spec(example_path()))
+
+
+def horror_tiny():
+    return {
+        "bpm": 120, "bars": 2, "seed": 2,
+        "tracks": [
+            {"name": "drone", "instrument": "drone", "notes": [[0, 8, "D2", 0.8]], "params": {"attack": 1, "release": 2}},
+            {"name": "metal", "instrument": "metal", "notes": [[2, 2, "F#3", 0.6]]},
+            {"name": "box", "instrument": "musicbox", "notes": [[1, 1, "D5", 0.5]], "params": {"detune": 30, "wow": 0.3}},
+            {"name": "heart", "instrument": "heartbeat", "pattern_steps": "x...x..."},
+            {"name": "knock", "instrument": "knock", "notes": [[3, 0.5, "C4", 0.7]]},
+        ],
+        "textures": [{"type": "wind", "volume": 0.05}, {"type": "static", "volume": 0.02}, {"type": "rumble", "volume": 0.05}],
+    }
+
+
+def test_horror_loop_seamless():
+    a = render_spec(horror_tiny())
+    assert not np.isnan(a).any()
+    jumps = np.abs(np.diff(np.concatenate([a, a[:1]]), axis=0)).max(1)
+    assert jumps[-1] < np.percentile(jumps, 99.5)
+
+
+def test_sfx_render():
+    spec = {
+        "type": "sfx", "duration": 1.5,
+        "events": [
+            {"instrument": "riser", "at": 0, "length": 0.5, "pitch": "C3"},
+            {"instrument": "impact", "at": 0.5},
+            {"instrument": "whoosh", "at": 0.2, "length": 0.6, "pitch": "C5"},
+        ],
+        "textures": [{"type": "static", "at": 0.5, "length": 0.4}],
+    }
+    a = render_spec(spec)
+    assert a.shape == (int(1.5 * SR), 2)
+    assert np.abs(a).max() <= 0.96
+    assert np.abs(a[-10:]).max() < 1e-3  # 末尾はフェードアウトして無音
+
+
+def test_sfx_validate():
+    from soundflow.engine import validate_sfx
+    with pytest.raises(ValueError, match="pitch"):
+        validate_sfx({"type": "sfx", "duration": 1, "events": [{"instrument": "metal"}]})
+
+
+@pytest.mark.parametrize("name", ["chill_ambient_01", "horror_ambient_01", "sfx_jumpscare", "sfx_door_knock", "sfx_whoosh", "sfx_metal_hit"])
+def test_all_examples_valid(name):
+    from soundflow.engine import validate_sfx
+    from soundflow import list_examples
+    assert name in list_examples()
+    s = load_spec(example_path(name))
+    (validate_sfx if s.get("type") == "sfx" else validate)(s)

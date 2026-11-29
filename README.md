@@ -1,6 +1,6 @@
 # soundflow
 
-JSONの「指示書」から、**継ぎ目のないループBGM** を合成するツールです。
+JSONの「指示書」から、**継ぎ目のないループBGM** と **効果音(SE)** を合成するツールです。
 曲はAI(Claude Code / Codex など)に指示書を書かせて作ります。気に入らない部分は、そのパートの指示書だけ直して作り直せます。
 
 - 音源ファイル不要(numpy / scipy で一から合成)。著作権を気にせずゲームや動画に使えます
@@ -21,7 +21,9 @@ OGG / MP3 も出すなら ffmpeg を入れてください(Windows: `winget insta
 ## 使い方
 
 ```bash
+soundflow example --list                               # 見本の一覧
 soundflow example my_bgm.json                          # 見本の指示書をコピー
+soundflow example scare.json --from sfx_jumpscare      # 見本を選んでコピー
 soundflow render my_bgm.json --out audio --loops 3     # ループ音源 + 試聴用MP3
 soundflow render my_bgm.json --solo bass               # ベースだけ鳴らして確認
 soundflow guide                                        # 指示書の書き方を表示
@@ -50,13 +52,20 @@ save_audio(audio, "assets/bgm/title_loop", formats=["ogg"])
 - 修正を頼まれたら、該当パートだけ指示書を直して `soundflow render` し直す
 ```
 
+効果音は指示書に `"type": "sfx"` と書くだけで、同じ `soundflow render` で単発の音として書き出せます。
+
 ## 収録している見本
 
-- `chill_ambient_01` … 午後の窓辺。68BPM、Dメジャー、16小節(56.5秒)のチル系アンビエント
+| 名前 | 内容 |
+|---|---|
+| `chill_ambient_01` | 午後の窓辺。68BPM、Dメジャー、16小節(56.5秒)のチル系アンビエント |
+| `horror_ambient_01` | 誰もいない廊下。ドローン、金属、狂ったオルゴール、ノック、心音、隙間風(48秒ループ) |
+| `sfx_jumpscare` | せり上がり → 衝撃 + 金属の悲鳴 + 砂嵐(4秒) |
+| `sfx_door_knock` | ドアのノック3回 |
+| `sfx_whoosh` | 何かが横切る音 |
+| `sfx_metal_hit` | 遠くで鉄パイプが鳴る |
 
 ## 今後の予定
 
-- ホラー向けの音色(不協和ドローン、金属音、ノイズ、心音)
-- 単発の効果音(SE)の書き出し
 - ゲームボーイ風4チャンネル音源
 - 鼻歌からメロディを起こす

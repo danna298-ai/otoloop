@@ -1,0 +1,12 @@
+{
+  "type": "sfx",
+  "title": "遠くで鉄パイプが鳴る",
+  "duration": 5.0,
+  "seed": 11,
+  "events": [
+    {"instrument": "metal", "at": 0.0, "pitch": ["G2", "C#3"], "vel": 0.9, "volume": 0.7, "pan": 0.4, "reverb": 0.9,
+     "params": {"bowed": false, "ring": 4.0, "cutoff": 6000}}
+  ],
+  "reverb": {"seconds": 4.5, "damp": 3000, "level": 1.0},
+  "fade_out": 0.8
+}
