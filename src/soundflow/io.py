@@ -1,4 +1,6 @@
+import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -54,8 +56,30 @@ def make_listening(audio, loops, fade_sec=6.0):
     return long
 
 
-def render_file(spec_path, out_dir="out", formats=("wav", "ogg"), loops=0, solo=None, name=None):
-    """指示書ファイルを読み込んでレンダリングし、書き出したファイルのパス一覧を返す"""
+def make_seam(audio, seconds=5.0):
+    """末尾 seconds 秒 → 先頭 seconds 秒 をつないだ確認用の音。つなぎ目は中央に来る"""
+    n = min(int(seconds * SR), len(audio) // 2)
+    return np.concatenate([audio[-n:], audio[:n]])
+
+
+def lock_gain_in_file(spec_path, gain_db):
+    """指示書ファイルに master.gain_db を書き込む(元の書式はなるべく崩さない)"""
+    with open(spec_path, encoding="utf-8") as f:
+        text = f.read()
+    m = re.search(r'"master"\s*:\s*\{', text)
+    if m:
+        text = text[: m.end()] + f'"gain_db": {gain_db}, ' + text[m.end():]
+    else:
+        last = text.rstrip().rfind("}")
+        text = text[:last].rstrip() + f',\n  "master": {{"gain_db": {gain_db}}}\n' + text[last:]
+    json.loads(text)  # 壊していないか確認
+    with open(spec_path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def render_file(spec_path, out_dir="out", formats=("wav", "ogg"), loops=0, solo=None, name=None,
+                seam=False, lock_gain=False):
+    """指示書ファイルを読み込んでレンダリングし、(書き出したファイル, 長さ秒, 情報) を返す"""
     spec = load_spec(spec_path)
     is_sfx = spec.get("type") == "sfx"
     if solo:
@@ -69,13 +93,28 @@ def render_file(spec_path, out_dir="out", formats=("wav", "ogg"), loops=0, solo=
     name = name or os.path.splitext(os.path.basename(spec_path))[0]
     if solo:
         name += f"_solo-{solo}"
+    formats = list(formats)
+    files = []
+    os.makedirs(out_dir, exist_ok=True)
+    if "mid" in formats:
+        formats.remove("mid")
+        from .midi import write_midi
+        files.append(write_midi(spec, os.path.join(out_dir, f"{name}.mid")))
     audio = render(spec)
+    info = dict(spec.get("_render_info", {}))
+    if lock_gain and not solo and not info.get("locked"):
+        lock_gain_in_file(spec_path, info["gain_db"])
+        info["locked_now"] = True
     if is_sfx:
-        return save_audio(audio, os.path.join(out_dir, name), formats), len(audio) / SR
-    files = save_audio(audio, os.path.join(out_dir, f"{name}_loop"), formats)
+        files += save_audio(audio, os.path.join(out_dir, name), formats) if formats else []
+        return files, len(audio) / SR, info
+    if formats:
+        files += save_audio(audio, os.path.join(out_dir, f"{name}_loop"), formats)
+    if seam:
+        files += save_audio(make_seam(audio), os.path.join(out_dir, f"{name}_seam"), ["wav"])
     if loops > 0:
         files += save_audio(make_listening(audio, loops), os.path.join(out_dir, f"{name}_{loops}loops"), ["mp3"] if shutil.which("ffmpeg") else ["wav"])
-    return files, len(audio) / SR
+    return files, len(audio) / SR, info
 
 
 def example_path(name="chill_ambient_01"):

@@ -8,6 +8,7 @@
 """
 import json
 import re
+import zlib
 import numpy as np
 from scipy.signal import butter, lfilter
 
@@ -305,11 +306,163 @@ def inst_impact(vel, rng, p):
     return x * vel
 
 
+# ---------------------------------------------------------------- チップチューン(ファミコン / ゲームボーイ風)
+FRAME = 1 / 60  # 昔のゲーム機は画面の書き換え(60Hz)ごとに音量や音程を変えていた
+
+
+def _chip_freq(f, n, p):
+    """音程の時間変化: 高速アルペジオ(_arp)、ビブラート、スライド"""
+    t = np.arange(n) / SR
+    if p.get("_arp"):
+        arp = np.array(p["_arp"])
+        idx = (t / (FRAME * p.get("_arp_frames", 1))).astype(int) % len(arp)
+        fr = arp[idx]
+    else:
+        fr = np.full(n, f)
+    if p.get("slide"):
+        fr = fr * 2 ** (p["slide"] * np.clip(t / max(p.get("slide_time", 0.1), 1e-3), 0, 1) / 12)
+    if p.get("vibrato"):
+        on = np.clip((t - p.get("vibrato_delay", 0.25)) / 0.1, 0, 1)
+        fr = fr * 2 ** (p["vibrato"] * on * np.sin(2 * np.pi * p.get("vibrato_rate", 6.0) * t) / 12)
+    return fr
+
+
+def _chip_env(n, gate, p):
+    """4bit(16段階)の音量エンベロープを60Hzごとに進める。decay/release はフレーム数/1段"""
+    t = np.arange(n) / SR
+    frames = np.floor(t / FRAME)
+    level = np.full(n, 15.0)
+    dec = p.get("decay", 0)
+    if dec:
+        level = np.maximum(15 - np.floor(frames / dec), p.get("sustain", 0))
+    rel = p.get("release", 0)
+    gate_frames = np.floor(gate / FRAME)
+    after = t >= gate
+    if rel:
+        lv_gate = max(15 - np.floor(gate_frames / dec), p.get("sustain", 0)) if dec else 15
+        level = np.where(after, np.maximum(lv_gate - np.floor((frames - gate_frames) / rel) - 1, 0), level)
+    else:
+        level = np.where(after, 0, level)
+    env = level / 15
+    ramp = int(0.001 * SR)  # 1msだけ角を丸めてプツッを和らげる
+    k = np.ones(ramp) / ramp
+    return np.convolve(env, k, mode="same")
+
+
+def _chip_len(gate, p):
+    rel = p.get("release", 0)
+    return int((gate + (16 * rel * FRAME if rel else 0) + 0.01) * SR)
+
+
+def _polyblep(t, dt):
+    r = np.zeros_like(t)
+    m = t < dt
+    x = t[m] / dt[m]
+    r[m] = x + x - x * x - 1
+    m = t > 1 - dt
+    x = (t[m] - 1) / dt[m]
+    r[m] = x * x + x + x + 1
+    return r
+
+
+def inst_pulse(f, gate, vel, rng, p):
+    """矩形波。duty は 0.125 / 0.25 / 0.5(音色が細い→太い)。duty_seq で1フレームごとに切り替え"""
+    n = _chip_len(gate, p)
+    fr = _chip_freq(f, n, p)
+    ph = np.cumsum(fr / SR) % 1.0
+    t = np.arange(n) / SR
+    if p.get("duty_seq"):
+        seq = np.array(p["duty_seq"])
+        duty = seq[(t / FRAME).astype(int) % len(seq)]
+    else:
+        duty = np.full(n, p.get("duty", 0.5))
+    y = np.where(ph < duty, 1.0, -1.0)
+    if not p.get("raw", False):  # 折り返しノイズを抑える(raw=true で実機のような荒さ)
+        dt = fr / SR
+        y += _polyblep(ph, dt)
+        y -= _polyblep((ph - duty) % 1.0, dt)
+    y -= 2 * duty - 1
+    return y * _chip_env(n, gate, p) * vel * 0.5
+
+
+TRI_STEPS = np.concatenate([np.arange(15, -1, -1), np.arange(0, 16)]) / 7.5 - 1
+
+
+def inst_triangle(f, gate, vel, rng, p):
+    """ファミコンの三角波(32段の階段状)。ベースや低いメロディに"""
+    n = _chip_len(gate, {**p, "release": 0})
+    fr = _chip_freq(f, n, p)
+    ph = np.cumsum(fr / SR) % 1.0
+    y = TRI_STEPS[(ph * 32).astype(int) % 32]
+    env = _chip_env(n, gate, {"release": 0})  # 実機の三角波は音量を変えられない(鳴るか止まるか)
+    return lp(y, 14000) * env * vel * 0.6
+
+
+GB_WAVE_DEFAULT = [8, 11, 13, 14, 15, 15, 14, 13, 11, 9, 8, 7, 6, 6, 5, 5, 5, 5, 6, 6, 7, 8, 9, 10, 10, 9, 7, 5, 3, 2, 3, 5]
+
+
+def inst_wave(f, gate, vel, rng, p):
+    """ゲームボーイの波形メモリ音源。table に 0〜15 の値を32個並べて音色を作る。shift は 0/1/2(音量100/50/25%)"""
+    n = _chip_len(gate, p)
+    fr = _chip_freq(f, n, p)
+    ph = np.cumsum(fr / SR) % 1.0
+    tab = np.array(p.get("table", GB_WAVE_DEFAULT), dtype=float)
+    tab = (np.floor(tab) - 7.5) / 7.5
+    y = tab[(ph * len(tab)).astype(int) % len(tab)]
+    y -= y.mean()
+    y *= 0.5 ** p.get("shift", 0)
+    env = _chip_env(n, gate, p)
+    return lp(y, 14000) * env * vel * 0.6
+
+
+NES_NOISE_PERIODS = [4, 8, 16, 32, 64, 96, 128, 160, 202, 254, 380, 508, 762, 1016, 2034, 4068]
+_LFSR_CACHE = {}
+
+
+def _lfsr(short):
+    if short not in _LFSR_CACHE:
+        reg = 1
+        tap = 6 if short else 1
+        out = []
+        length = 93 if short else 32767
+        for _ in range(length):
+            bit = (reg ^ (reg >> tap)) & 1
+            reg = (reg >> 1) | (bit << 14)
+            out.append(1.0 if reg & 1 else -1.0)
+        _LFSR_CACHE[short] = np.array(out)
+    return _LFSR_CACHE[short]
+
+
+def inst_noise(vel, rng, p):
+    """ファミコンのノイズ。period 0〜15(小さいほど高い音)、short=true で金属っぽい周期ノイズ。
+    ハイハット: period 0〜3 / スネア: 5〜8 / キック風: 10〜13 を decay 短めで"""
+    length = p.get("length", 0.25)
+    n = int(length * SR)
+    t = np.arange(n) / SR
+    seq = _lfsr(bool(p.get("short", False)))
+    period = NES_NOISE_PERIODS[int(np.clip(p.get("period", 4), 0, 15))]
+    rate = 1789773 / period
+    if p.get("period_slide"):
+        steps = np.clip(np.floor(t / FRAME) * p["period_slide"], -15, 15)
+        idx = np.clip(int(p.get("period", 4)) + steps, 0, 15).astype(int)
+        rate = 1789773 / np.array(NES_NOISE_PERIODS)[idx]
+        pos = np.cumsum(rate / SR)
+    else:
+        pos = t * rate
+    y = seq[pos.astype(np.int64) % len(seq)]
+    env = _chip_env(n, length, {"decay": p.get("decay", 1), "release": 0})
+    return y * env * vel * 0.45
+
+
+CHIP = {"pulse", "triangle", "wave"}
+
 TONAL = {"pad": inst_pad, "epiano": inst_epiano, "bass": inst_bass, "bell": inst_bell,
          "drone": inst_drone, "metal": inst_metal, "musicbox": inst_musicbox,
-         "riser": inst_riser, "whoosh": inst_whoosh}
+         "riser": inst_riser, "whoosh": inst_whoosh,
+         "pulse": inst_pulse, "triangle": inst_triangle, "wave": inst_wave}
 PERC = {"kick": inst_kick, "rim": inst_rim, "hat": inst_hat, "shaker": inst_shaker,
-        "heartbeat": inst_heartbeat, "knock": inst_knock, "impact": inst_impact}
+        "heartbeat": inst_heartbeat, "knock": inst_knock, "impact": inst_impact,
+        "noise": inst_noise}
 
 
 # ---------------------------------------------------------------- 環境音
@@ -503,10 +656,98 @@ def _finish_sfx(x, fade_in, fade_out):
     return x
 
 
+def part_rng(spec, key):
+    """パートごとに独立した乱数。他のパートを足したり消したりしても、このパートの揺らぎは変わらない"""
+    return np.random.default_rng([int(spec.get("seed", 1)), zlib.crc32(str(key).encode("utf-8"))])
+
+
+def db_to_gain(db):
+    return 10 ** (db / 20)
+
+
+def part_volume(item, default):
+    return item.get("volume", default) * db_to_gain(item.get("gain_db", 0.0))
+
+
+def apply_master(x, spec, default_peak, default_drive):
+    """マスター処理。master.gain_db があればその倍率で固定し、なければピークに合わせて決める。
+    固定しておくと、あるパートの音量を変えても他のパートの音量は変わらない。"""
+    mq = spec.get("master", {})
+    peak = mq.get("peak", default_peak)
+    drive = mq.get("drive", default_drive)
+    raw_peak = float(np.max(np.abs(x))) + 1e-12
+    if "gain_db" in mq:
+        g = db_to_gain(mq["gain_db"])
+    else:
+        g = 1.0 / raw_peak
+    x = x * g
+    if drive and drive > 0:
+        x = np.tanh(x * drive) / np.tanh(drive)
+    x = x * peak
+    over = float(np.max(np.abs(x)))
+    if over > 0.999:
+        x = np.clip(x, -0.999, 0.999)
+    spec["_render_info"] = {
+        "gain_db": round(20 * np.log10(g), 3),
+        "locked": "gain_db" in mq,
+        "peak_db": round(20 * np.log10(max(min(over, 0.999), 1e-9)), 2),
+        "clipped": over > 0.999,
+    }
+    return x
+
+
+def chip_freqs(midis):
+    return [mtof(m) for m in midis]
+
+
+def track_events(spec, tr):
+    """トラックの音符を (開始拍, 長さ拍, [MIDI番号], 強さ) のリストにする。打楽器は MIDI番号が空"""
+    bpb = spec.get("beats_per_bar", 4)
+    bars = spec["bars"]
+    prog = spec.get("progression", [])
+    bar_from, bar_to = tr.get("bars", [1, bars])
+    events = []
+    if tr.get("source") == "progression":
+        style = tr.get("style", "sustain")
+        octv = tr.get("octave_shift", 0) * 12
+        for bi, chord in enumerate(prog):
+            if not (bar_from <= bi + 1 <= bar_to):
+                continue
+            notes = [note_to_midi(n) + octv for n in chord["notes"]]
+            root = note_to_midi(chord["bass"]) + octv if "bass" in chord else min(notes)
+            b0 = bi * bpb
+            if style == "sustain":
+                events.append((b0, bpb, notes, tr.get("velocity", 0.7)))
+            elif style == "hits":
+                for (hb, hl, hv) in tr["pattern"]:
+                    events.append((b0 + hb, hl, notes, hv))
+            elif style == "root":
+                for (hb, hl, hv) in tr["pattern"]:
+                    events.append((b0 + hb, hl, [root], hv))
+            elif style == "arp":
+                seq = sorted(notes)
+                for k, (hb, hl, hv) in enumerate(tr["pattern"]):
+                    events.append((b0 + hb, hl, [seq[k % len(seq)]], hv))
+    for ev in tr.get("notes", []):
+        sb, ln, pitch, v = ev
+        if not (bar_from <= int(sb // bpb) + 1 <= bar_to):
+            continue
+        ps = pitch if isinstance(pitch, list) else [pitch]
+        events.append((sb, ln, [note_to_midi(x) for x in ps], v))
+    if "pattern_steps" in tr:
+        steps = tr["pattern_steps"]
+        for bi in range(bars):
+            if not (bar_from <= bi + 1 <= bar_to):
+                continue
+            for si, c in enumerate(steps):
+                if c in "xX":
+                    events.append((bi * bpb + si * bpb / len(steps), 0.25, [], 1.0 if c == "X" else 0.6))
+    return sorted(events, key=lambda e: e[0])
+
+
 def render_sfx(spec):
     """ループしない単発の効果音。時間は秒で指定する"""
     validate_sfx(spec)
-    rng = np.random.default_rng(spec.get("seed", 1))
     N = int(spec["duration"] * SR)
     rv = spec.get("reverb", {"seconds": 2.5, "damp": 6000, "level": 0.8})
     pad = int(rv.get("seconds", 2.5) * SR) + 1
@@ -514,9 +755,10 @@ def render_sfx(spec):
     master = np.zeros((M, 2))
     send = np.zeros(M)
 
-    for ev in spec.get("events", []):
+    for i, ev in enumerate(spec.get("events", [])):
         if ev.get("mute"):
             continue
+        rng = part_rng(spec, ev.get("name", f"event{i}"))
         kind = ev["instrument"]
         v = ev.get("vel", 0.8)
         params = ev.get("params", {})
@@ -527,12 +769,16 @@ def render_sfx(spec):
         else:
             ps = ev["pitch"] if isinstance(ev["pitch"], list) else [ev["pitch"]]
             gate = ev.get("length", 1.0)
-            waves = [TONAL[kind](mtof(note_to_midi(m)), gate, v, rng, params) for m in ps]
+            if kind in CHIP and ev.get("fast_arp") and len(ps) > 1:
+                waves = [TONAL[kind](mtof(note_to_midi(ps[0])), gate, v, rng,
+                                     {**params, "_arp": chip_freqs([note_to_midi(m) for m in ps]), "_arp_frames": ev["fast_arp"]})]
+            else:
+                waves = [TONAL[kind](mtof(note_to_midi(m)), gate, v, rng, params) for m in ps]
         for w in waves:
             end = min(M, start + len(w))
             if end > start:
                 buf[start:end] += w[: end - start]
-        buf *= ev.get("volume", 0.7)
+        buf *= part_volume(ev, 0.7)
         if "delay" in ev:
             d = ev["delay"]
             dl = circ_delay(buf, int(d.get("seconds", 0.3) * SR), d.get("feedback", 0.35))
@@ -542,12 +788,15 @@ def render_sfx(spec):
         master[:, 1] += buf * gr
         send += buf * ev.get("reverb", 0.3)
 
-    for tx in spec.get("textures", []):
+    for i, tx in enumerate(spec.get("textures", [])):
+        if tx.get("mute"):
+            continue
+        rng = part_rng(spec, f"texture{i}:{tx['type']}")
         s = int(tx.get("at", 0) * SR)
         ln = int(tx.get("length", spec["duration"]) * SR)
         ln = max(1, min(ln, M - s))
         x = TEXTURE[tx["type"]](ln, rng, tx.get("params", {}))
-        x = x / (np.max(np.abs(x)) + 1e-9) * tx.get("volume", 0.2)
+        x = x / (np.max(np.abs(x)) + 1e-9) * part_volume(tx, 0.2)
         e = np.ones(ln)
         f = min(int(tx.get("fade", 0.05) * SR), ln // 2)
         if f:
@@ -558,15 +807,13 @@ def render_sfx(spec):
         send[s:s + ln] += x * e * tx.get("reverb", 0.0)
 
     if rv.get("level", 0.8) > 0:
-        master += circ_reverb(send, rv.get("seconds", 2.5), rv.get("damp", 6000), rng) * rv.get("level", 0.8)
+        master += circ_reverb(send, rv.get("seconds", 2.5), rv.get("damp", 6000), part_rng(spec, "reverb")) * rv.get("level", 0.8)
     master = master[:N]
     mq = spec.get("master", {})
     for ch in range(2):
         master[:, ch] = circ_filter(np.concatenate([master[:, ch], np.zeros(SR // 10)]),
                                     lo=mq.get("low_cut", 25), hi=mq.get("high_cut", 16000))[:N]
-    master /= np.max(np.abs(master)) + 1e-9
-    drive = mq.get("drive", 1.2)
-    master = np.tanh(master * drive) / np.tanh(drive) * mq.get("peak", 0.95)
+    master = apply_master(master, spec, 0.89, 1.2)
     return _finish_sfx(master, spec.get("fade_in", 0.0), spec.get("fade_out", 0.1))
 
 
@@ -574,7 +821,6 @@ def render(spec):
     if spec.get("type") == "sfx":
         return render_sfx(spec)
     validate(spec)
-    rng = np.random.default_rng(spec.get("seed", 1))
     bpm = spec["bpm"]
     bpb = spec.get("beats_per_bar", 4)
     bars = spec["bars"]
@@ -592,62 +838,20 @@ def render(spec):
 
     master = np.zeros((L, 2))
     reverb_send = np.zeros(L)
-    prog = spec.get("progression", [])
 
-    for tr in spec["tracks"]:
+    for i, tr in enumerate(spec["tracks"]):
         if tr.get("mute"):
             continue
+        rng = part_rng(spec, tr.get("name", f"track{i}"))
         kind = tr["instrument"]
-        vol = tr.get("volume", 0.5)
         params = tr.get("params", {})
-        hum_t = tr.get("humanize_ms", 8) / 1000
-        hum_v = tr.get("humanize_vel", 0.08)
-        bar_from, bar_to = tr.get("bars", [1, bars])
+        hum_t = tr.get("humanize_ms", 0 if kind in CHIP else 8) / 1000
+        hum_v = tr.get("humanize_vel", 0 if kind in CHIP else 0.08)
         buf = np.zeros(L + TAIL)
-
-        events = []  # (start_beat, len_beats, [midi], vel)
-        src = tr.get("source")
-        if src == "progression":
-            style = tr.get("style", "sustain")
-            octv = tr.get("octave_shift", 0) * 12
-            for bi, chord in enumerate(prog):
-                bar_no = bi + 1
-                if not (bar_from <= bar_no <= bar_to):
-                    continue
-                notes = [note_to_midi(n) + octv for n in chord["notes"]]
-                root = note_to_midi(chord["bass"]) + octv if "bass" in chord else min(notes)
-                b0 = bi * bpb
-                if style == "sustain":
-                    events.append((b0, bpb, notes, tr.get("velocity", 0.7)))
-                elif style == "hits":
-                    for (hb, hl, hv) in tr["pattern"]:
-                        events.append((b0 + hb, hl, notes, hv))
-                elif style == "root":
-                    for (hb, hl, hv) in tr["pattern"]:
-                        events.append((b0 + hb, hl, [root], hv))
-                elif style == "arp":
-                    seq = sorted(notes)
-                    for k, (hb, hl, hv) in enumerate(tr["pattern"]):
-                        events.append((b0 + hb, hl, [seq[k % len(seq)]], hv))
-        for ev in tr.get("notes", []):
-            sb, ln, pitch, v = ev
-            bar_no = int(sb // bpb) + 1
-            if not (bar_from <= bar_no <= bar_to):
-                continue
-            ps = pitch if isinstance(pitch, list) else [pitch]
-            events.append((sb, ln, [note_to_midi(x) for x in ps], v))
-        for bi in range(bars):
-            bar_no = bi + 1
-            if not (bar_from <= bar_no <= bar_to) or "pattern_steps" not in tr:
-                continue
-            steps = tr["pattern_steps"]
-            n_steps = len(steps)
-            for si, c in enumerate(steps):
-                if c in "xX":
-                    events.append((bi * bpb + si * bpb / n_steps, 0.25, [], 1.0 if c == "X" else 0.6))
-
         strum = tr.get("strum_ms", 0) / 1000
-        for (sb, ln, midis, v) in events:
+        fast_arp = tr.get("fast_arp", 0)
+
+        for (sb, ln, midis, v) in track_events(spec, tr):
             v = max(0.05, v * (1 + rng.uniform(-hum_v, hum_v)))
             start = beat_to_sample(sb) + int(rng.uniform(-hum_t, hum_t) * SR)
             if kind in PERC:
@@ -656,13 +860,17 @@ def render(spec):
                 buf[s:s + len(wav)] += wav[: len(buf) - s]
                 continue
             gate = ln * spb
-            for k, m in enumerate(midis):
-                wav = TONAL[kind](mtof(m), gate, v, rng, params)
+            if kind in CHIP and fast_arp and len(midis) > 1:
+                waves = [(0, TONAL[kind](mtof(midis[0]), gate, v, rng,
+                                         {**params, "_arp": chip_freqs(midis), "_arp_frames": fast_arp}))]
+            else:
+                waves = [(k, TONAL[kind](mtof(m), gate, v, rng, params)) for k, m in enumerate(midis)]
+            for k, wav in waves:
                 s = (start + int(k * strum * SR)) % L
                 end = min(len(buf), s + len(wav))
                 buf[s:end] += wav[: end - s]
 
-        mono = fold(buf, L) * vol
+        mono = fold(buf, L) * part_volume(tr, 0.5)
         if "delay" in tr:
             d = tr["delay"]
             ds = int(round(d.get("beats", 0.75) * spb * SR))
@@ -673,25 +881,24 @@ def render(spec):
         master[:, 1] += mono * gr
         reverb_send += mono * tr.get("reverb", 0.3)
 
-    for tx in spec.get("textures", []):
-        x = TEXTURE[tx["type"]](L, rng, tx.get("params", {}))
-        x = x / (np.max(np.abs(x)) + 1e-9) * tx.get("volume", 0.05)
-        x2 = np.roll(x, L // 3)  # 左右でずらして広がり
+    for i, tx in enumerate(spec.get("textures", [])):
+        if tx.get("mute"):
+            continue
+        x = TEXTURE[tx["type"]](L, part_rng(spec, f"texture{i}:{tx['type']}"), tx.get("params", {}))
+        x = x / (np.max(np.abs(x)) + 1e-9) * part_volume(tx, 0.05)
         master[:, 0] += x
-        master[:, 1] += x2
+        master[:, 1] += np.roll(x, L // 3)  # 左右でずらして広がり
 
     rv = spec.get("reverb", {"seconds": 4.0, "damp": 5000})
-    wet = circ_reverb(reverb_send, rv.get("seconds", 4.0), rv.get("damp", 5000), rng)
-    master += wet * rv.get("level", 1.0)
+    if rv.get("level", 1.0) > 0:
+        wet = circ_reverb(reverb_send, rv.get("seconds", 4.0), rv.get("damp", 5000), part_rng(spec, "reverb"))
+        master += wet * rv.get("level", 1.0)
 
-    # マスター: 循環EQ → ソフトサチュレーション → 正規化
+    # マスター: 循環EQ → 音量(固定 or ピーク合わせ) → ソフトサチュレーション
     mq = spec.get("master", {})
     for ch in range(2):
         master[:, ch] = circ_filter(master[:, ch], lo=mq.get("low_cut", 30), hi=mq.get("high_cut", 14000))
-    master /= np.max(np.abs(master)) + 1e-9
-    master = np.tanh(master * mq.get("drive", 1.2)) / np.tanh(mq.get("drive", 1.2))
-    master *= mq.get("peak", 0.89)
-    return master
+    return apply_master(master, spec, 0.89, 1.2)
 
 
 def load_spec(path):

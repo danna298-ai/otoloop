@@ -5,7 +5,9 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 
 - 音源ファイル不要(numpy / scipy で一から合成)。著作権を気にせずゲームや動画に使えます
 - リバーブやディレイまでループ内で循環させるので、末尾から先頭へ自然につながります
-- WAV / OGG / MP3 で出力(OGG・MP3 には ffmpeg が必要)
+- 直したいパートだけ直せる。パートごとに乱数が独立し、全体音量も固定できるので、他のパートの音は1サンプルも変わらない
+- アンビエント、ホラー、ファミコン/ゲームボーイ風チップチューン、効果音(SE)に対応
+- WAV / OGG / MP3 / MIDI で出力(OGG・MP3 には ffmpeg が必要)
 
 ## インストール
 
@@ -26,6 +28,9 @@ soundflow example my_bgm.json                          # 見本の指示書を�
 soundflow example scare.json --from sfx_jumpscare      # 見本を選んでコピー
 soundflow render my_bgm.json --out audio --loops 3     # ループ音源 + 試聴用MP3
 soundflow render my_bgm.json --solo bass               # ベースだけ鳴らして確認
+soundflow render my_bgm.json --seam                    # 末尾→先頭のつなぎ目を聴く確認用WAVも出す
+soundflow render my_bgm.json --lock-gain               # 全体音量を指示書に書き込んで固定(修正前に一度)
+soundflow render my_bgm.json --format wav,ogg,mid      # MIDIも出してDAWで仕上げる
 soundflow guide                                        # 指示書の書き方を表示
 ```
 
@@ -34,10 +39,15 @@ soundflow guide                                        # 指示書の書き方�
 ### Python から
 
 ```python
-from soundflow import load_spec, render_spec, save_audio
+from soundflow import load_spec, render_spec, save_audio, write_midi, render_file
 
-audio = render_spec(load_spec("my_bgm.json"))   # shape (サンプル数, 2), 44.1kHz
+spec = load_spec("my_bgm.json")
+audio = render_spec(spec)                         # shape (サンプル数, 2), 44.1kHz
 save_audio(audio, "assets/bgm/title_loop", formats=["ogg"])
+write_midi(spec, "assets/bgm/title.mid")
+
+# まとめて書き出し: (ファイル一覧, 長さ秒, {"peak_db", "gain_db", ...})
+files, seconds, info = render_file("my_bgm.json", "out", ["wav", "ogg"], seam=True)
 ```
 
 ## ほかのプロジェクトのAIに使わせる
@@ -60,12 +70,18 @@ save_audio(audio, "assets/bgm/title_loop", formats=["ogg"])
 |---|---|
 | `chill_ambient_01` | 午後の窓辺。68BPM、Dメジャー、16小節(56.5秒)のチル系アンビエント |
 | `horror_ambient_01` | 誰もいない廊下。ドローン、金属、狂ったオルゴール、ノック、心音、隙間風(48秒ループ) |
+| `chip_field_01` | 草原の冒険(ファミコン風)。150BPM、矩形波2・三角波・ノイズ、16小節(25.6秒) |
 | `sfx_jumpscare` | せり上がり → 衝撃 + 金属の悲鳴 + 砂嵐(4秒) |
 | `sfx_door_knock` | ドアのノック3回 |
 | `sfx_whoosh` | 何かが横切る音 |
 | `sfx_metal_hit` | 遠くで鉄パイプが鳴る |
 
+## AIへの頼み方
+
+`soundflow guide` の最後に「依頼テンプレート」(新しく作る / 直す)があります。
+出力形式・ピーク・つなぎ目の確認まで完了条件に入っているので、そのまま貼って使えます。
+
 ## 今後の予定
 
-- ゲームボーイ風4チャンネル音源
+- ゲームボーイ風の見本曲
 - 鼻歌からメロディを起こす

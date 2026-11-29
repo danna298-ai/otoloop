@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "soundflow"
-version = "0.2.0"
+version = "0.3.0"
 description = "JSONの指示書から継ぎ目のないループBGMを合成するツール(AIエージェントから使う前提)"
 readme = "README.md"
 requires-python = ">=3.9"

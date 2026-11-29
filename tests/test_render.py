@@ -88,7 +88,7 @@ def test_sfx_render():
     }
     a = render_spec(spec)
     assert a.shape == (int(1.5 * SR), 2)
-    assert np.abs(a).max() <= 0.96
+    assert np.abs(a).max() <= 0.9
     assert np.abs(a[-10:]).max() < 1e-3  # 末尾はフェードアウトして無音
 
 
@@ -98,10 +98,88 @@ def test_sfx_validate():
         validate_sfx({"type": "sfx", "duration": 1, "events": [{"instrument": "metal"}]})
 
 
-@pytest.mark.parametrize("name", ["chill_ambient_01", "horror_ambient_01", "sfx_jumpscare", "sfx_door_knock", "sfx_whoosh", "sfx_metal_hit"])
+@pytest.mark.parametrize("name", ["chill_ambient_01", "horror_ambient_01", "chip_field_01", "sfx_jumpscare", "sfx_door_knock", "sfx_whoosh", "sfx_metal_hit"])
 def test_all_examples_valid(name):
     from soundflow.engine import validate_sfx
     from soundflow import list_examples
     assert name in list_examples()
     s = load_spec(example_path(name))
     (validate_sfx if s.get("type") == "sfx" else validate)(s)
+
+
+# ---------------------------------------------------------------- 修正の安定性
+import copy
+
+
+def linear(spec, gain_db=0.0):
+    s = copy.deepcopy(spec)
+    s["master"] = {"gain_db": gain_db, "drive": 0, "peak": 1.0, "low_cut": 30, "high_cut": 14000}
+    return s
+
+
+def test_muting_one_part_keeps_others_identical():
+    """パートごとに乱数が独立しているので、1パートを消しても他のパートの音は1サンプルも変わらない"""
+    base = linear(tiny_spec(), -20)
+    full = render_spec(copy.deepcopy(base))
+    no_kick = copy.deepcopy(base)
+    no_kick["tracks"][3]["mute"] = True
+    only_kick = copy.deepcopy(base)
+    for i, t in enumerate(only_kick["tracks"]):
+        t["mute"] = i != 3
+    only_kick["textures"] = []
+    a = render_spec(no_kick)
+    b = render_spec(only_kick)
+    assert np.max(np.abs(full - (a + b))) < 1e-9
+
+
+def test_drum_minus_6db_changes_only_drums():
+    """音量を固定しておけば、ドラムだけ -6dB にしても他のパートの音量は変わらない"""
+    base = linear(tiny_spec(), -20)
+    before = render_spec(copy.deepcopy(base))
+    edited = copy.deepcopy(base)
+    edited["tracks"][3]["gain_db"] = -6
+    after = render_spec(edited)
+    only_kick = copy.deepcopy(base)
+    for i, t in enumerate(only_kick["tracks"]):
+        t["mute"] = i != 3
+    only_kick["textures"] = []
+    kick = render_spec(only_kick)
+    expected = before - kick * (1 - 10 ** (-6 / 20))
+    assert np.max(np.abs(after - expected)) < 1e-9
+
+
+def test_render_info_and_lock(tmp_path):
+    import json
+    from soundflow import render_file
+    p = tmp_path / "song.json"
+    p.write_text(json.dumps(tiny_spec(), ensure_ascii=False, indent=2), encoding="utf-8")
+    files, sec, info = render_file(str(p), str(tmp_path / "out"), ["wav"], lock_gain=True, seam=True)
+    assert info["locked_now"]
+    locked = json.loads(p.read_text(encoding="utf-8"))
+    assert locked["master"]["gain_db"] == info["gain_db"]
+    assert any(f.endswith("_seam.wav") for f in files)
+    # 固定後にもう一度書き出しても同じ音になる
+    a = render_spec(tiny_spec())
+    b = render_spec(locked)
+    assert np.max(np.abs(a - b)) < 1e-4  # gain_db は小数3桁で保存するのでごくわずかに違う(聞こえない)
+
+
+# ---------------------------------------------------------------- チップチューン・MIDI
+def test_chip_instruments():
+    from soundflow.engine import inst_pulse, inst_triangle, inst_wave, inst_noise
+    r = np.random.default_rng(0)
+    for y in [inst_pulse(440, 0.3, 0.8, r, {"duty": 0.125, "decay": 3}),
+              inst_pulse(440, 0.3, 0.8, r, {"duty_seq": [0.125, 0.5], "_arp": [261.6, 329.6, 392.0], "_arp_frames": 1}),
+              inst_triangle(110, 0.3, 1, r, {}),
+              inst_wave(220, 0.3, 1, r, {"shift": 1}),
+              inst_noise(1, r, {"period": 5, "short": True})]:
+        assert len(y) > 0 and not np.isnan(y).any() and np.abs(y).max() < 1.0
+
+
+def test_midi_export():
+    from soundflow.midi import spec_to_midi
+    data = spec_to_midi(load_spec(example_path("chip_field_01")))
+    assert data[:4] == b"MThd"
+    assert data.count(b"MTrk") == 7
+    sfx = spec_to_midi(load_spec(example_path("sfx_door_knock")))
+    assert sfx[:4] == b"MThd"

@@ -8,3 +8,7 @@
 - テスト: `python -m pytest -q`(継ぎ目の段差と見本のレンダリングを確認する)
 - 効果音(`"type": "sfx"`)は `render_sfx` で処理する。こちらはループしないので、余白を足して循環処理を普通の畳み込みとして使い、最後に `duration` で切ってフェードする
 - 見本を追加したら `tests/test_render.py` の `test_all_examples_valid` と README の表にも足す
+- 乱数は `part_rng(spec, トラック名)` でパートごとに作る。全体で1つの乱数を共有しないこと(1パートの修正が他パートの揺らぎを変えてしまう)
+- 音量の最終処理は `apply_master` に集約。`master.gain_db` があればその値で固定し、無ければピークに合わせる
+- チップ音源は `CHIP` にも登録する(humanize の既定が 0 になり、`fast_arp` が使える)
+- MIDI 書き出しは `midi.py`。新しい楽器を足したら `GM_PROGRAM` か `GM_DRUM` にも対応を足す

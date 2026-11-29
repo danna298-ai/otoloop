@@ -23,10 +23,12 @@ def main(argv=None):
     r = sub.add_parser("render", help="指示書を音にする")
     r.add_argument("spec")
     r.add_argument("--out", default="out")
-    r.add_argument("--format", default="wav,ogg", help="カンマ区切り: wav,ogg,mp3")
+    r.add_argument("--format", default="wav,ogg", help="カンマ区切り: wav,ogg,mp3,mid")
     r.add_argument("--loops", type=int, default=0, help="試聴用に何周つなぐか(0なら作らない)")
     r.add_argument("--solo", default=None, help="このトラック名だけ鳴らす")
     r.add_argument("--name", default=None, help="出力ファイル名の先頭(既定は指示書のファイル名)")
+    r.add_argument("--seam", action="store_true", help="末尾5秒→先頭5秒をつないだ確認用WAVも出す")
+    r.add_argument("--lock-gain", action="store_true", help="今の全体音量を指示書の master.gain_db に書き込んで固定する")
 
     e = sub.add_parser("example", help="見本の指示書をコピーする")
     e.add_argument("dest", nargs="?", default=None)
@@ -37,12 +39,23 @@ def main(argv=None):
 
     a = ap.parse_args(argv)
     if a.cmd == "render":
-        files, sec = render_file(a.spec, a.out, a.format.split(","), a.loops, a.solo, a.name)
+        files, sec, info = render_file(a.spec, a.out, a.format.split(","), a.loops, a.solo, a.name,
+                                       seam=a.seam, lock_gain=a.lock_gain)
         from .engine import load_spec
         kind = "長さ" if load_spec(a.spec).get("type") == "sfx" else "ループ長"
         print(f"{kind} {sec:.1f}秒")
         for f in files:
             print(f"  {f}")
+        if info:
+            print(f"ピーク {info['peak_db']} dBFS / 全体音量 gain_db={info['gain_db']}", end="")
+            if info.get("locked_now"):
+                print("(指示書に書き込んで固定しました)")
+            elif info.get("locked"):
+                print("(固定済み)")
+            else:
+                print("(未固定。パートを修正する前に --lock-gain で固定すると、他のパートの音量が変わりません)")
+            if info.get("clipped"):
+                print("注意: 音が割れる大きさになったので切りました。master.gain_db を下げてください")
     elif a.cmd == "example":
         if a.list:
             for n in list_examples():
