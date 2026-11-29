@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soundflow"
+version = "0.1.0"
+description = "JSONの指示書から継ぎ目のないループBGMを合成するツール(AIエージェントから使う前提)"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22", "scipy>=1.8"]
+
+[project.scripts]
+soundflow = "soundflow.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+soundflow = ["examples/*.json", "GUIDE.md"]
