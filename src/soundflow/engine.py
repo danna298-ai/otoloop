@@ -10,6 +10,7 @@ import json
 import re
 import zlib
 import numpy as np
+import scipy.fft as sfft
 from scipy.signal import butter, lfilter
 
 SR = 44100
@@ -78,8 +79,12 @@ def inst_pad(f, gate, vel, rng, p):
         fd = f * 2 ** (dt / 12)
         ph = rng.uniform(0, 2 * np.pi)
         vib = 0.002 * np.sin(2 * np.pi * rng.uniform(0.15, 0.3) * t)
+        # sin(h*θ) を毎回計算する代わりに、e^{iθ} を掛けていって倍音を作る(同じ結果で数倍速い)
+        z = np.exp(1j * (2 * np.pi * fd * t * (1 + vib) + ph))
+        zh = z.copy()
         for h in range(1, nh + 1):
-            out += np.sin(2 * np.pi * fd * h * t * (1 + vib) + ph * h) / h ** bright
+            out += zh.imag / h ** bright
+            zh *= z
     out /= len(detunes)
     e = env_adsr(n, p.get("attack", 1.8), 1.0, 0.85, rel, gate)
     out = lp(out, p.get("cutoff", 2200))
@@ -356,6 +361,116 @@ def inst_crawl(f, gate, vel, rng, p):
     return out * vel * 0.8
 
 
+# ---------------------------------------------------------------- 生楽器っぽい音色
+def inst_pluck(f, gate, vel, rng, p):
+    """弦をはじく音(ギター・ハープ・ピチカート)。Karplus-Strong 法。
+    decay: 響きが消えるまでの秒数(-60dB)、brightness: 0〜1(はじく強さ・硬さ)、position: はじく位置 0〜0.5(小さいほど硬い音)、
+    release: 離した後の消え方(秒。弦を押さえて止める速さ)、body: 胴鳴りの量"""
+    decay = p.get("decay", 3.0)
+    rel = p.get("release", 0.15)
+    n = int((min(gate, decay) + rel + 0.05) * SR)
+    P = SR / f  # 1周期のサンプル数
+    N = max(2, int(P - 0.5 - 0.1))
+    d = P - 0.5 - N  # 残りを分数遅延(オールパス)で補って正確な音程にする
+    c = (1 - d) / (1 + d)
+    g = 10 ** (-3 * (P / SR) / decay)
+    # はじいた瞬間の励振: 明るさに応じて削ったノイズ + はじく位置のくし形
+    L = int(P)
+    exc = rng.uniform(-1, 1, L)
+    bright = p.get("brightness", 0.6)
+    exc = lp(exc, 800 + 9000 * bright, 1)
+    pos = int(L * p.get("position", 0.2))
+    if pos > 0:
+        exc[pos:] -= exc[:-pos]
+    x = np.zeros(n)
+    x[:L] = exc
+    a = np.zeros(N + 3)
+    a[0], a[1] = 1.0, c
+    a[N] -= g / 2 * c
+    a[N + 1] -= g / 2 * (c + 1)
+    a[N + 2] -= g / 2
+    y = lfilter([1.0, c], a, x)
+    t = np.arange(n) / SR
+    env = np.where(t < gate, 1.0, np.exp(-(t - gate) / max(rel / 5, 1e-3)))
+    y = y * env
+    if p.get("body", 0.3):
+        y = y + bp(y, 90, 260) * p.get("body", 0.3) * 2
+    y[: int(0.0015 * SR)] *= np.linspace(0, 1, int(0.0015 * SR))
+    return y / (np.max(np.abs(y)) + 1e-9) * vel * 0.6
+
+
+def inst_strings(f, gate, vel, rng, p):
+    """弦楽合奏(バイオリン〜チェロの合奏っぽい持続音)。
+    attack / release(秒)、vibrato(半音)、vibrato_delay、players(重ねる人数)、bow(弓のこすれる音の量)、cutoff"""
+    rel = p.get("release", 0.6)
+    n = int((gate + rel) * SR)
+    t = np.arange(n) / SR
+    players = p.get("players", 5)
+    out = np.zeros(n)
+    nh = int(min(30, (SR * 0.45) // (f * 1.03)))
+    vib_on = np.clip((t - p.get("vibrato_delay", 0.25)) / 0.4, 0, 1)
+    for k in range(players):
+        det = rng.uniform(-0.12, 0.12)  # 人による音程のずれ(半音)
+        rate = rng.uniform(4.8, 6.2)
+        vib = p.get("vibrato", 0.12) * vib_on * np.sin(2 * np.pi * rate * t + rng.uniform(0, 6.28))
+        fr = f * 2 ** ((det + vib) / 12)
+        ph = 2 * np.pi * np.cumsum(fr) / SR + rng.uniform(0, 6.28)
+        for h in range(1, nh + 1):
+            out += np.sin(h * ph) / h ** 1.1
+    out /= players
+    bow = bp(rng.normal(0, 1, n), min(f * 4, 6000), min(f * 16, 14000)) * p.get("bow", 0.25) * (1 + 0.5 * lp(rng.normal(0, 1, n), 6, 1) * 30)
+    env = env_adsr(n, p.get("attack", 0.35), 0.3, 0.9, rel, gate)
+    y = lp(out + bow, p.get("cutoff", 5500))
+    return y * env * vel * 0.7
+
+
+VOWELS = {  # フォルマント(Hz)と帯域幅
+    "a": [(800, 80), (1150, 90), (2900, 120), (3900, 130)],
+    "o": [(450, 70), (800, 80), (2830, 100), (3800, 130)],
+    "u": [(325, 50), (700, 60), (2530, 170), (3500, 180)],
+    "e": [(400, 60), (1700, 90), (2600, 100), (3350, 120)],
+    "i": [(290, 50), (1870, 90), (2800, 100), (3250, 120)],
+}
+
+
+def _resonator(x, fc, bw):
+    r = np.exp(-np.pi * bw / SR)
+    th = 2 * np.pi * fc / SR
+    return lfilter([1 - r], [1, -2 * r * np.cos(th), r * r], x)
+
+
+def inst_choir(f, gate, vel, rng, p):
+    """合唱風の声(あー・おー など)。フォルマント合成。
+    vowel: a / o / u / e / i、voices(重ねる人数)、vibrato、breath(息の量)、attack、release"""
+    rel = p.get("release", 0.8)
+    n = int((gate + rel) * SR)
+    t = np.arange(n) / SR
+    vowel = VOWELS.get(p.get("vowel", "a"), VOWELS["a"])
+    voices = p.get("voices", 4)
+    nh = int(min(60, 5000 // f))
+    out = np.zeros(n)
+    vib_on = np.clip((t - 0.3) / 0.5, 0, 1)
+    for k in range(voices):
+        det = rng.uniform(-0.15, 0.15)
+        vib = p.get("vibrato", 0.15) * vib_on * np.sin(2 * np.pi * rng.uniform(4.5, 5.8) * t + rng.uniform(0, 6.28))
+        jitter = 0.03 * lp(rng.normal(0, 1, n), 4, 1) * 30
+        fr = f * 2 ** ((det + vib + jitter) / 12)
+        ph = 2 * np.pi * np.cumsum(fr) / SR
+        src = np.zeros(n)
+        for h in range(1, nh + 1):
+            src += np.sin(h * ph) / h ** 0.9  # 声帯の音(倍音の多い音)
+        shift = rng.uniform(0.95, 1.06)  # 人による声の違い
+        v = np.zeros(n)
+        for i, (fc, bw) in enumerate(vowel):
+            v += _resonator(src, fc * shift, bw) * (1.0, 0.6, 0.25, 0.15)[i]
+        out += v
+    out /= voices
+    breath = bp(rng.normal(0, 1, n), 1500, 6000) * p.get("breath", 0.15) * 3
+    env = env_adsr(n, p.get("attack", 0.4), 0.3, 0.9, rel, gate)
+    y = out / (np.max(np.abs(out)) + 1e-9) + breath
+    return lp(y, p.get("cutoff", 7000)) * env * vel * 0.6
+
+
 # ---------------------------------------------------------------- UI・機械の効果音向け
 def inst_tone(f, gate, vel, rng, p):
     """シンプルな電子音。UIの音(決定・キャンセル・通知など)向け。
@@ -423,6 +538,74 @@ def inst_clank(vel, rng, p):
         out += np.sin(2 * np.pi * fr * t) * np.exp(-t * (6 + 4 * k) / size) / (k + 1) ** 0.6
     out += bp(rng.normal(0, 1, n), 1500, 8000) * np.exp(-t * 120) * 0.8
     return np.tanh(out * 1.5) * vel * 0.6
+
+
+# ---------------------------------------------------------------- ダイナミクス(コンプレッサー・ダッキング)
+BLOCK = 32  # 音量を測る単位(サンプル)。0.7ms
+
+
+def _block_level_db(x):
+    nb = len(x) // BLOCK
+    if nb == 0:
+        return np.array([-120.0])
+    ms = np.mean(x[: nb * BLOCK].reshape(nb, BLOCK) ** 2, axis=1)
+    return 10 * np.log10(ms + 1e-12)
+
+
+def _smooth(target, attack, release, loop):
+    """ブロックごとの値をアタック/リリースでなめらかにする(下がる方向がアタック)。
+    loop=True なら2周回して、ループの頭でも途切れない定常状態の値を返す"""
+    a_a = np.exp(-BLOCK / (SR * max(attack, 1e-4)))
+    a_r = np.exp(-BLOCK / (SR * max(release, 1e-4)))
+    seq = np.concatenate([target, target]) if loop else target
+    out = np.empty(len(seq))
+    g = 0.0
+    for i, v in enumerate(seq):
+        coef = a_a if v < g else a_r
+        g = coef * g + (1 - coef) * v
+        out[i] = g
+    return out[len(target):] if loop else out
+
+
+def _to_samples(block_vals, n):
+    pos = (np.arange(len(block_vals)) + 0.5) * BLOCK
+    return np.interp(np.arange(n), pos, block_vals)
+
+
+def _block_peak_db(x):
+    nb = len(x) // BLOCK
+    if nb == 0:
+        return np.array([-120.0])
+    pk = np.max(np.abs(x[: nb * BLOCK].reshape(nb, BLOCK)), axis=1)
+    return 20 * np.log10(pk + 1e-9) - 3.0  # 正弦波のピークを実効値にそろえる
+
+
+LOOKAHEAD = 3  # ブロック(約2ms)先を見て、立ち上がりの瞬間にはもう縮め始めている
+
+
+def compress(x, cfg, loop):
+    """コンプレッサー。threshold_db を超えた分を ratio で縮める。makeup_db で全体を持ち上げる。
+    少し先を見て(先読み)ピークで判定するので、速いアタックなら立ち上がりもきちんと抑える"""
+    lvl = _block_peak_db(x)
+    lvl = np.roll(lvl, -LOOKAHEAD) if loop else np.concatenate([lvl[LOOKAHEAD:], np.full(LOOKAHEAD, lvl[-1])])
+    over = lvl - cfg.get("threshold_db", -18)
+    knee = cfg.get("knee_db", 6)
+    ratio = cfg.get("ratio", 3)
+    red = np.where(over <= -knee / 2, 0,
+          np.where(over >= knee / 2, over * (1 - 1 / ratio), (over + knee / 2) ** 2 / (2 * knee) * (1 - 1 / ratio)))
+    gr = _smooth(-red, cfg.get("attack", 0.01), cfg.get("release", 0.15), loop)
+    g = 10 ** ((_to_samples(gr, len(x)) + cfg.get("makeup_db", 0)) / 20)
+    return x * g
+
+
+def duck_gain(src, cfg, loop):
+    """サイドチェイン。src(キックなど)が鳴った瞬間だけ、こちらの音量を amount_db 下げる"""
+    lvl = _block_level_db(src)
+    peak = np.max(lvl)
+    thr = peak - cfg.get("range_db", 20)  # 元の音の一番大きいところから range_db 以内で鳴っている間は「鳴っている」とみなす
+    depth = np.clip((lvl - thr) / 6, 0, 1) * cfg.get("amount_db", 6)
+    gr = _smooth(-depth, cfg.get("attack", 0.005), cfg.get("release", 0.15), loop)
+    return 10 ** (_to_samples(gr, len(src)) / 20)
 
 
 # ---------------------------------------------------------------- 動き(位置・距離・音量の時間変化)
@@ -626,6 +809,7 @@ TONAL = {"pad": inst_pad, "epiano": inst_epiano, "bass": inst_bass, "bell": inst
          "drone": inst_drone, "metal": inst_metal, "musicbox": inst_musicbox,
          "riser": inst_riser, "whoosh": inst_whoosh, "crawl": inst_crawl,
          "tone": inst_tone, "hiss": inst_hiss,
+         "pluck": inst_pluck, "strings": inst_strings, "choir": inst_choir,
          "pulse": inst_pulse, "triangle": inst_triangle, "wave": inst_wave}
 PERC = {"kick": inst_kick, "rim": inst_rim, "hat": inst_hat, "shaker": inst_shaker,
         "heartbeat": inst_heartbeat, "knock": inst_knock, "impact": inst_impact,
@@ -634,11 +818,11 @@ PERC = {"kick": inst_kick, "rim": inst_rim, "hat": inst_hat, "shaker": inst_shak
 
 # ---------------------------------------------------------------- 環境音
 def pink_noise(n, rng):
-    X = np.fft.rfft(rng.normal(0, 1, n))
+    X = sfft.rfft(rng.normal(0, 1, n))
     fr = np.fft.rfftfreq(n, 1 / SR)
     fr[0] = 1
     X /= np.sqrt(fr)
-    x = np.fft.irfft(X, n)
+    x = sfft.irfft(X, n)
     return x / np.max(np.abs(x))
 
 
@@ -758,14 +942,14 @@ TEXTURE = {"vinyl": texture_vinyl, "air": texture_air, "rain": texture_rain,
 def circ_filter(x, lo=None, hi=None):
     """FFT上でのフィルタ(循環なのでループの継ぎ目が出ない)"""
     n = len(x)
-    X = np.fft.rfft(x)
+    X = sfft.rfft(x)
     fr = np.fft.rfftfreq(n, 1 / SR)
     g = np.ones_like(fr)
     if lo:
         g *= 1 / np.sqrt(1 + (lo / np.maximum(fr, 1e-3)) ** 4)
     if hi:
         g *= 1 / np.sqrt(1 + (fr / hi) ** 4)
-    return np.fft.irfft(X * g, n)
+    return sfft.irfft(X * g, n)
 
 
 def make_reverb_ir(seconds, damp, rng):
@@ -785,13 +969,13 @@ def make_reverb_ir(seconds, damp, rng):
 def apply_ir(x, irs):
     """長さ len(x) の循環畳み込み。IRが長すぎるときは切り詰める"""
     L = len(x)
-    X = np.fft.rfft(x)
+    X = sfft.rfft(x)
     outs = []
     for ir in irs:
         full = np.zeros(L)
         n = min(len(ir), L - 1)
         full[:n] = ir[:n]
-        outs.append(np.fft.irfft(X * np.fft.rfft(full), L))
+        outs.append(sfft.irfft(X * sfft.rfft(full), L))
     return np.stack(outs, 1)
 
 
@@ -1164,8 +1348,10 @@ def render_full(spec, stems=False):
         return int(round(b * spb * SR))
 
     parts = []  # (名前, 楽器, dry(ステレオ2区間), send(モノラル2区間))
+    duck_sources = {t["duck"]["by"] for t in spec["tracks"] if "duck" in t and not t.get("mute")}
+    pending = []  # 1周目: 各トラックのモノラル音(EQまで)。2周目でコンプ・ダッキング・ディレイ・定位
     for i, tr in enumerate(spec["tracks"]):
-        if tr.get("mute"):
+        if tr.get("mute") and tr.get("name", f"track{i}") not in duck_sources:
             continue
         name = tr.get("name", f"track{i}")
         rng = part_rng(spec, name)
@@ -1209,6 +1395,24 @@ def render_full(spec, stems=False):
         if "eq" in tr:  # パートごとの簡単なEQ(低域・高域カット)。ぶつかりを減らすのに使う
             e = tr["eq"]
             mono = tl.map(lambda x: circ_filter(x, lo=e.get("low_cut"), hi=e.get("high_cut")), mono)
+        pending.append((name, kind, tr, mono))
+
+    monos = {}
+    for name, kind, tr, mono in pending:  # コンプレッサー
+        if "comp" in tr:
+            c = tr["comp"]
+            mono = [compress(mono[0], c, False) if I else None, compress(mono[1], c, True)]
+        monos[name] = mono
+    for name, kind, tr, _ in pending:
+        if tr.get("mute"):
+            continue  # ダッキングの元としてだけ使ったトラック
+        mono = monos[name]
+        if "duck" in tr:  # サイドチェイン(キックが鳴るたびに少し下げる、など)
+            d = tr["duck"]
+            if d["by"] not in monos:
+                raise ValueError(f"トラック {name}: duck.by の '{d['by']}' が見つかりません")
+            src = monos[d["by"]]
+            mono = [mono[0] * duck_gain(src[0], d, False) if I else None, mono[1] * duck_gain(src[1], d, True)]
         if "delay" in tr:
             mono = tl.map(lambda x: _delay_fx(x, tr, spb), mono)
         if has_motion(tr):

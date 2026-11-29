@@ -8,6 +8,7 @@ AIは音を聴けないので、聴いて分かることを数値と言葉に直
 最後に「指示書のどこをどう直すか」の提案を付ける。
 """
 import numpy as np
+import scipy.fft as sfft
 from scipy.signal import stft
 
 from .engine import SR, render_full, track_events, note_to_midi, TONAL, PERC, CHIP, circ_filter
@@ -50,7 +51,7 @@ def _power_spec(mono, nper=4096):
 
 
 def band_shares(mono):
-    X = np.abs(np.fft.rfft(mono)) ** 2
+    X = np.abs(sfft.rfft(mono)) ** 2
     fr = np.fft.rfftfreq(len(mono), 1 / SR)
     tot = X[(fr >= 20) & (fr < 16000)].sum() + 1e-20
     return {name: float(X[(fr >= lo) & (fr < hi)].sum() / tot) for name, lo, hi in BANDS}
@@ -91,8 +92,10 @@ def analyze_audio(audio, loop_start=0, loop=True):
         lp = body
         d = np.abs(np.diff(np.concatenate([lp, lp[:1]]), axis=0)).max(1)
         n = int(0.5 * SR)
+        k = int(0.01 * SR)
+        rest = d[k:-k] if len(d) > 4 * k else d  # つなぎ目の前後10msを除いた、曲の中で一番大きい変化(打楽器や弦の立ち上がりなど)
         rep["seam"] = {
-            "jump_ratio": round(float(d[-1] / (np.percentile(d, 99.9) + 1e-12)), 3),
+            "jump_ratio": round(float(d[-1] / (np.max(rest) + 1e-12)), 3),
             "level_step_db": round(_rms_db(lp[:n]) - _rms_db(lp[-n:]), 1),
         }
     return rep
@@ -250,7 +253,7 @@ def _suggest(rep, target, spec=None):
     seam = rep.get("seam")
     if seam:
         if seam["jump_ratio"] > 1.0:
-            out.append(f"ループのつなぎ目の段差が普段の変化より大きい(比 {seam['jump_ratio']})。プツッと聞こえる可能性。--seam で確認を。")
+            out.append(f"ループのつなぎ目の段差が、曲の中のどの音の立ち上がりよりも大きい(比 {seam['jump_ratio']})。プツッと聞こえる可能性。--seam で確認を。")
         if abs(seam["level_step_db"]) > 6:
             out.append(f"ループの頭で音量が {seam['level_step_db']:+.1f} dB 変わります。曲頭のアクセントなら問題なし。違和感があれば最後の小節を盛り上げる/最初の小節を抑える。")
     if "bars_rms_db" in rep:
@@ -308,7 +311,7 @@ def text_report(rep, title=""):
     L.append(f"- 左右の相関 {rep['stereo_correlation']}(1=モノラル、0付近=広い) / 150Hz以下 {rep['low_correlation']}")
     if "seam" in rep:
         s = rep["seam"]
-        L.append(f"- ループのつなぎ目: 段差の比 {s['jump_ratio']}(1未満なら普段の変化より小さい) / 頭での音量変化 {s['level_step_db']:+} dB")
+        L.append(f"- ループのつなぎ目: 段差の比 {s['jump_ratio']}(曲の中で一番大きい変化に対する割合。1未満なら問題なし) / 頭での音量変化 {s['level_step_db']:+} dB")
     if "bars_rms_db" in rep:
         v = rep["bars_rms_db"]
         L.append("")

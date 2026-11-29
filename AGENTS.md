@@ -19,3 +19,6 @@
 - 動き(`pan_path` / `distance_path` / `gain_path`)は `apply_motion` に集約。ループ区間では `path_curve(..., loop=(I, Lp))` で回り込ませる
 - 周期のある環境音は `_loop_rate` でループ長に割り切れる周波数に丸める(継ぎ目で途切れないように)
 - バリエーションは `variant.py`。音ではなく指示書を返す。seed とトラック名は変えない
+- コンプ・ダッキングは `compress` / `duck_gain`(ブロック単位で音量を測る)。ループ区間は `_smooth(..., loop=True)` で2周回して定常状態にする。トラック処理は2周: 1周目で各トラックのモノラル音を集め、2周目でコンプ→ダッキング→ディレイ→定位
+- FFT は `scipy.fft`(`sfft`)を使う。ループ長は大きな素数を含むことが多く、numpy の FFT だと数倍遅い
+- 試聴画面は `preview.py`(テンプレートは同ファイル内)。鼻歌は `hum.py`(YIN 法)

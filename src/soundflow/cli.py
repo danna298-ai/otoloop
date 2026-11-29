@@ -55,6 +55,23 @@ def main(argv=None):
     k.add_argument("--format", default="ogg", help="カンマ区切り: wav,ogg,mp3")
     k.add_argument("--list", action="store_true", help="パックと中身の一覧")
 
+    w = sub.add_parser("preview", help="パートごとにミュート・ソロできる試聴画面(HTML 1ファイル)を作る")
+    w.add_argument("spec")
+    w.add_argument("--compare", default=None, help="比べる指示書(修正前など)。A/B で切り替えられる")
+    w.add_argument("-o", "--output", default=None, help="保存先(既定: 指示書と同じ名前の .html)")
+
+    h = sub.add_parser("hum", help="鼻歌などの録音からメロディ(notes)を起こす")
+    h.add_argument("audio", help="録音ファイル(.wav。ffmpeg があれば .m4a / .mp3 / .ogg なども)")
+    h.add_argument("--bpm", type=float, required=True, help="歌ったテンポ")
+    h.add_argument("--grid", type=float, default=0.5, help="音符をそろえる細かさ(拍)。0.5=8分、0.25=16分")
+    h.add_argument("--key", default=None, help="音階に合わせる(例: \"C major\" / \"A minor\" / \"D pentatonic\")")
+    h.add_argument("--octave", type=int, default=0, help="オクターブ移動(鼻歌は低くなりがちなので +1 など)")
+    h.add_argument("--into", default=None, help="この指示書のトラックに書き込む")
+    h.add_argument("--track", default="melody", help="--into で書き込むトラック名(無ければ作る)")
+    h.add_argument("--instrument", default="bell", help="新しくトラックを作るときの楽器")
+    h.add_argument("--at", type=float, default=0.0, help="--into で書き込む開始拍")
+    h.add_argument("-o", "--output", default=None, help="notes を JSON で保存する先")
+
     z = sub.add_parser("analyze", help="指示書(または書き出した音声)を点検してレポートを出す")
     z.add_argument("target_file", help="指示書(.json)か音声ファイル(.wav/.ogg/.mp3)")
     z.add_argument("--target", default="portable", help="ラウドネスの目安: mobile(-16) / portable(-18) / console(-24) / 数値")
@@ -129,6 +146,35 @@ def main(argv=None):
         for it in index:
             print(f"  {it['name']:24s} {it['seconds']:6.2f}秒  {it['title']}")
         print(f"{len(index)} 個を {os.path.join(a.out, a.pack)} に書き出しました(一覧: pack.json)")
+    elif a.cmd == "preview":
+        from .preview import write_preview
+        out = a.output or os.path.splitext(a.spec)[0] + "_preview.html"
+        cmp_spec = load_spec(a.compare) if a.compare else None
+        write_preview(load_spec(a.spec), out, cmp_spec)
+        print(f"{out} を作りました(ブラウザで開いてください。Chrome / Edge / Firefox 推奨)")
+    elif a.cmd == "hum":
+        import json as _json
+        from .hum import transcribe, load_audio, insert_into_spec
+        notes, info = transcribe(load_audio(a.audio), bpm=a.bpm, grid=a.grid, key=a.key, octave=a.octave)
+        if not notes:
+            sys.exit("音程のある音が見つかりませんでした(録音の音量や、周りの雑音を確認してください)")
+        total = notes[-1][0] + notes[-1][1]
+        print(f"{len(notes)} 音 / {total:g} 拍(声のある時間 {info['voiced_ratio']:.0%})")
+        for n in notes:
+            print(f"  拍 {n[0]:>6g}  長さ {n[1]:>4g}  {n[2]:4s} 強さ {n[3]}")
+        if a.output:
+            with open(a.output, "w", encoding="utf-8") as f:
+                _json.dump(notes, f, ensure_ascii=False)
+            print(f"{a.output} に保存しました")
+        if a.into:
+            spec = load_spec(a.into)
+            spec, how = insert_into_spec(spec, notes, a.track, a.instrument, a.at)
+            with open(a.into, "w", encoding="utf-8") as f:
+                _json.dump(spec, f, ensure_ascii=False, indent=2)
+            print(f"{a.into} のトラック「{a.track}」に{'書き込みました' if how == 'replaced' else '追加しました'}")
+            bars_needed = (a.at + total) / spec.get("beats_per_bar", 4)
+            if bars_needed > spec["bars"]:
+                print(f"注意: メロディが {bars_needed:.1f} 小節分あり、曲の長さ({spec['bars']} 小節)を超えています")
     elif a.cmd == "analyze":
         import json as _json
         from .analysis import analyze_spec, analyze_file, text_report

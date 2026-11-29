@@ -1,0 +1,251 @@
+{
+  "title": "Acoustic Chill 01 - 縁側の午後",
+  "mood": "アコースティックギターのつま弾き。キックに合わせてパッドが息をするように引っ込む(ダッキング)",
+  "bpm": 84,
+  "beats_per_bar": 4,
+  "bars": 8,
+  "seed": 23,
+  "swing": 0.15,
+  "progression": [
+    {
+      "name": "Cmaj7",
+      "bass": "C2",
+      "notes": [
+        "E3",
+        "G3",
+        "B3",
+        "E4"
+      ]
+    },
+    {
+      "name": "Am7",
+      "bass": "A1",
+      "notes": [
+        "E3",
+        "G3",
+        "C4",
+        "E4"
+      ]
+    },
+    {
+      "name": "Fmaj7",
+      "bass": "F1",
+      "notes": [
+        "E3",
+        "A3",
+        "C4",
+        "E4"
+      ]
+    },
+    {
+      "name": "G6",
+      "bass": "G1",
+      "notes": [
+        "D3",
+        "G3",
+        "B3",
+        "E4"
+      ]
+    },
+    {
+      "name": "Cmaj7",
+      "bass": "C2",
+      "notes": [
+        "E3",
+        "G3",
+        "B3",
+        "E4"
+      ]
+    },
+    {
+      "name": "Am7",
+      "bass": "A1",
+      "notes": [
+        "E3",
+        "G3",
+        "C4",
+        "E4"
+      ]
+    },
+    {
+      "name": "Fmaj7",
+      "bass": "F1",
+      "notes": [
+        "E3",
+        "A3",
+        "C4",
+        "E4"
+      ]
+    },
+    {
+      "name": "G6",
+      "bass": "G1",
+      "notes": [
+        "D3",
+        "G3",
+        "B3",
+        "E4"
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "name": "guitar",
+      "instrument": "pluck",
+      "source": "progression",
+      "style": "arp",
+      "pattern": [
+        [
+          0,
+          1.0,
+          0.8
+        ],
+        [
+          0.5,
+          1.0,
+          0.5
+        ],
+        [
+          1,
+          1.0,
+          0.6
+        ],
+        [
+          1.5,
+          1.0,
+          0.5
+        ],
+        [
+          2,
+          1.0,
+          0.7
+        ],
+        [
+          2.5,
+          1.0,
+          0.5
+        ],
+        [
+          3,
+          1.0,
+          0.6
+        ],
+        [
+          3.5,
+          1.0,
+          0.5
+        ]
+      ],
+      "volume": 0.6,
+      "pan": -0.2,
+      "reverb": 0.2,
+      "params": {
+        "decay": 3.0,
+        "brightness": 0.55,
+        "position": 0.22,
+        "body": 0.35
+      },
+      "comp": {
+        "threshold_db": -26,
+        "ratio": 3,
+        "attack": 0.003,
+        "release": 0.12,
+        "makeup_db": 2
+      }
+    },
+    {
+      "name": "pad",
+      "instrument": "pad",
+      "source": "progression",
+      "style": "sustain",
+      "velocity": 0.5,
+      "volume": 0.16,
+      "pan": 0.15,
+      "reverb": 0.4,
+      "params": {
+        "attack": 1.5,
+        "release": 2.5,
+        "cutoff": 2400
+      },
+      "duck": {
+        "by": "kick",
+        "amount_db": 7,
+        "release": 0.3
+      }
+    },
+    {
+      "name": "bass",
+      "instrument": "bass",
+      "source": "progression",
+      "style": "root",
+      "pattern": [
+        [
+          0,
+          1.5,
+          0.8
+        ],
+        [
+          2.5,
+          1.0,
+          0.6
+        ]
+      ],
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "cutoff": 500
+      },
+      "comp": {
+        "threshold_db": -24,
+        "ratio": 4,
+        "attack": 0.002,
+        "release": 0.1
+      }
+    },
+    {
+      "name": "kick",
+      "instrument": "kick",
+      "volume": 0.36,
+      "reverb": 0.05,
+      "pattern_steps": "x.......x.x.....",
+      "params": {
+        "decay": 7,
+        "cutoff": 1000
+      }
+    },
+    {
+      "name": "rim",
+      "instrument": "rim",
+      "volume": 0.1,
+      "pan": 0.2,
+      "reverb": 0.25,
+      "pattern_steps": "....x.......x..."
+    },
+    {
+      "name": "shaker",
+      "instrument": "shaker",
+      "volume": 0.06,
+      "pan": -0.4,
+      "reverb": 0.1,
+      "pattern_steps": "..x...x...x..xx."
+    }
+  ],
+  "textures": [
+    {
+      "type": "air",
+      "volume": 0.03
+    }
+  ],
+  "reverb": {
+    "seconds": 2.5,
+    "damp": 5000,
+    "level": 0.7
+  },
+  "master": {
+    "low_cut": 30,
+    "high_cut": 15000,
+    "drive": 0.8,
+    "peak": 0.89,
+    "target_lufs": -18
+  }
+}

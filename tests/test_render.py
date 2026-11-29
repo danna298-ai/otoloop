@@ -386,3 +386,118 @@ def test_pack(tmp_path):
     assert len(index) == len(ui)
     data = json.loads((tmp_path / "ui" / "pack.json").read_text(encoding="utf-8"))
     assert data["pack"] == "ui"
+
+
+# ---------------------------------------------------------------- 音色・ダイナミクス・試聴画面・鼻歌
+def test_pluck_tuning():
+    from soundflow.engine import inst_pluck, mtof
+    r = np.random.default_rng(0)
+    for note in (45, 57, 69, 81):
+        f = mtof(note)
+        y = inst_pluck(f, 1.0, 0.8, r, {"body": 0})
+        seg = y[int(0.1 * SR):int(0.6 * SR)]
+        X = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), 8 * len(seg)))
+        fr = np.fft.rfftfreq(8 * len(seg), 1 / SR)
+        pk = fr[np.argmax(X * (fr > f * 0.7) * (fr < f * 1.3))]
+        assert abs(1200 * np.log2(pk / f)) < 5  # 5セント以内
+
+
+def test_strings_choir():
+    from soundflow.engine import inst_strings, inst_choir
+    r = np.random.default_rng(0)
+    for v in ("a", "o", "u", "e", "i"):
+        y = inst_choir(220, 0.5, 0.8, r, {"vowel": v, "voices": 2})
+        assert not np.isnan(y).any() and np.abs(y).max() > 0.05
+    y = inst_strings(330, 0.5, 0.8, r, {"players": 3})
+    assert not np.isnan(y).any()
+
+
+def dyn_spec():
+    s = tiny_spec()
+    s["bars"] = 4
+    s["progression"] = s["progression"] * 2
+    s["textures"] = []
+    s["reverb"] = {"level": 0}
+    s["master"] = {"gain_db": 0, "drive": 0, "peak": 1}
+    return s
+
+
+def test_duck_depth():
+    from soundflow.engine import render_full
+    import copy
+    s = dyn_spec()
+    a = render_full(copy.deepcopy(s), stems=True)["stems"]["pad"].mean(1)
+    s["tracks"][0]["duck"] = {"by": "kick", "amount_db": 8, "release": 0.2}
+    b = render_full(s, stems=True)["stems"]["pad"].mean(1)
+    k = int(0.03 * SR)  # キック(拍の頭)の直後
+    beat = int(0.5 * SR)
+    rms = lambda x: np.sqrt((x ** 2).mean())
+    vals = [20 * np.log10(rms(b[i * beat + k:i * beat + 2 * k]) / rms(a[i * beat + k:i * beat + 2 * k])) for i in range(1, 15)]
+    assert -9 < np.mean(vals) < -6
+
+
+def test_duck_missing_source():
+    s = dyn_spec()
+    s["tracks"][0]["duck"] = {"by": "nothing"}
+    with pytest.raises(ValueError, match="nothing"):
+        render_spec(s)
+
+
+def test_compressor_reduces_peaks():
+    from soundflow.engine import render_full
+    import copy
+    s = dyn_spec()
+    a = render_full(copy.deepcopy(s), stems=True)["stems"]["bass"]
+    s["tracks"][1]["comp"] = {"threshold_db": -40, "ratio": 6, "attack": 0.001, "release": 0.1}
+    b = render_full(s, stems=True)["stems"]["bass"]
+    crest = lambda x: 20 * np.log10(np.abs(x).max() / np.sqrt((x ** 2).mean()))
+    assert crest(b) < crest(a) - 1
+
+
+def test_dynamics_keep_seam():
+    s = dyn_spec()
+    s["tracks"][0]["duck"] = {"by": "kick", "amount_db": 8}
+    s["tracks"][1]["comp"] = {"threshold_db": -30, "ratio": 4}
+    a = render_spec(s)
+    d = np.abs(np.diff(np.concatenate([a, a[:1]]), axis=0)).max(1)
+    assert d[-1] <= d[10:-10].max()
+
+
+def test_preview_html():
+    from soundflow.preview import build_preview
+    s = tiny_spec()
+    h = build_preview(s, compare_spec=tiny_spec())
+    assert h.startswith("<!DOCTYPE html>")
+    assert h.count('"name":') == 5 and '"mixB": "data:audio/' in h
+
+
+def _synth_hum(truth, bpm, seed=3):
+    rng = np.random.default_rng(seed)
+    spb = 60 / bpm
+    x = np.zeros(int(((truth[-1][0] + truth[-1][1]) * spb + 1) * SR))
+    prev = None
+    for b, l, m in truth:
+        s0 = int((0.25 + b * spb + rng.uniform(-0.03, 0.03)) * SR)
+        n = int(l * spb * 0.92 * SR)
+        t = np.arange(n) / SR
+        glide = 0 if prev is None else (prev - m) * np.exp(-t / 0.04)
+        vib = 0.25 * np.sin(2 * np.pi * 5.5 * t) * np.clip((t - 0.2) / 0.2, 0, 1)
+        ph = 2 * np.pi * np.cumsum(440 * 2 ** ((m - 69 + glide + vib) / 12)) / SR
+        v = sum(np.sin(h * ph) / h ** 1.5 for h in range(1, 8))
+        x[s0:s0 + n] += v * np.clip(t / 0.03, 0, 1) * np.clip((n / SR - t) / 0.04, 0, 1) * 0.3
+        prev = m
+    return x + rng.normal(0, 0.01, len(x))
+
+
+def test_hum_transcribe(tmp_path):
+    from scipy.io import wavfile
+    from soundflow.hum import transcribe, load_audio, insert_into_spec
+    truth = [(0, 1, 60), (1, 0.5, 62), (1.5, 0.5, 64), (2, 1, 65), (3, 1, 67), (4, 0.5, 67), (4.5, 0.5, 69), (5, 1.5, 67)]
+    x = _synth_hum(truth, 100)
+    p = tmp_path / "hum.wav"
+    wavfile.write(p, SR, (x * 32767).astype(np.int16))
+    notes, info = transcribe(load_audio(str(p)), bpm=100, grid=0.5)
+    from soundflow.variant import midi_to_name
+    assert [n[:3] for n in notes] == [[b, l, midi_to_name(m)] for b, l, m in truth]
+    spec, how = insert_into_spec(tiny_spec(), notes, "hummed", "bell", 4)
+    assert how == "added" and spec["tracks"][-1]["notes"][0][0] == 4
