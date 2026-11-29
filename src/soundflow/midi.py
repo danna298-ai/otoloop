@@ -67,6 +67,8 @@ def spec_to_midi(spec):
             (0, 0, _meta_text(0x03, spec.get("title", "soundflow")))]
     if not is_sfx:
         end_tick = int(round(spec["bars"] * bpb * TPQ))
+        if spec.get("intro_bars"):
+            head.append((int(round(spec["intro_bars"] * bpb * TPQ)), 0, _meta_text(0x06, "loop start")))
         head.append((end_tick, 0, _meta_text(0x06, "loop end")))
     tracks = [_track(head)]
 

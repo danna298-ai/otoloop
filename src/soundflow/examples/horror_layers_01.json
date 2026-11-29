@@ -1,0 +1,252 @@
+{
+  "title": "Horror Layers 01 - 迫ってくる気配(重ねて使う版)",
+  "mood": "ゲーム内で重ねて使う前提。layer1=平常(土台) / layer2=気配 / layer3=接近 の3段階。--stems で書き出し、ゲーム側で音量を上げ下げする",
+  "bpm": 60,
+  "beats_per_bar": 4,
+  "bars": 12,
+  "seed": 13,
+  "tracks": [
+    {
+      "name": "l1_drone",
+      "instrument": "drone",
+      "volume": 0.55,
+      "reverb": 0.35,
+      "notes": [
+        [
+          0,
+          24,
+          "D2",
+          0.8
+        ],
+        [
+          24,
+          24,
+          "Eb2",
+          0.8
+        ]
+      ],
+      "humanize_ms": 0,
+      "params": {
+        "attack": 6.0,
+        "release": 6.0,
+        "intervals": [
+          0,
+          0.12,
+          6.0,
+          12.1
+        ],
+        "drift": 0.3,
+        "motion": 0.7,
+        "cutoff": 900
+      },
+      "gain_db": -2,
+      "eq": {
+        "low_cut": 45
+      }
+    },
+    {
+      "name": "l2_tinnitus",
+      "instrument": "drone",
+      "volume": 0.12,
+      "pan": 0.2,
+      "reverb": 0.7,
+      "notes": [
+        [
+          8,
+          16,
+          [
+            "A4",
+            "Bb4"
+          ],
+          0.5
+        ],
+        [
+          32,
+          14,
+          [
+            "G#4",
+            "A4"
+          ],
+          0.5
+        ]
+      ],
+      "params": {
+        "attack": 5.0,
+        "release": 5.0,
+        "intervals": [
+          0,
+          0.08
+        ],
+        "drift": 0.15,
+        "motion": 0.3,
+        "cutoff": 3000
+      }
+    },
+    {
+      "name": "l3_metal",
+      "instrument": "metal",
+      "volume": 0.22,
+      "pan": -0.5,
+      "reverb": 0.8,
+      "notes": [
+        [
+          10,
+          5,
+          "F#3",
+          0.6
+        ],
+        [
+          37,
+          6,
+          "C4",
+          0.55
+        ]
+      ],
+      "params": {
+        "bowed": true,
+        "attack": 1.5,
+        "release": 3.0,
+        "scrape": 0.8,
+        "cutoff": 6000
+      }
+    },
+    {
+      "name": "l2_musicbox",
+      "instrument": "musicbox",
+      "volume": 0.2,
+      "pan": 0.45,
+      "reverb": 0.75,
+      "delay": {
+        "beats": 0.75,
+        "feedback": 0.4,
+        "mix": 0.35,
+        "hi": 2500
+      },
+      "params": {
+        "detune": 35,
+        "wow": 0.35,
+        "wow_rate": 0.5,
+        "ring": 2.5,
+        "cutoff": 5000
+      },
+      "notes": [
+        [
+          16,
+          1,
+          "D5",
+          0.5
+        ],
+        [
+          17,
+          1,
+          "F5",
+          0.45
+        ],
+        [
+          18,
+          1,
+          "A5",
+          0.5
+        ],
+        [
+          19,
+          1,
+          "G#5",
+          0.45
+        ],
+        [
+          20,
+          2,
+          "F5",
+          0.45
+        ],
+        [
+          22.5,
+          1.5,
+          "D5",
+          0.35
+        ],
+        [
+          26,
+          1,
+          "C#5",
+          0.35
+        ],
+        [
+          27.5,
+          2.5,
+          "D5",
+          0.3
+        ]
+      ]
+    },
+    {
+      "name": "l3_heart",
+      "instrument": "heartbeat",
+      "volume": 0.5,
+      "reverb": 0.1,
+      "pattern_steps": "x...x...x...x...",
+      "humanize_ms": 10
+    },
+    {
+      "name": "l2_knock",
+      "instrument": "knock",
+      "volume": 0.3,
+      "pan": 0.7,
+      "reverb": 0.6,
+      "notes": [
+        [
+          29,
+          0.5,
+          "C4",
+          0.7
+        ],
+        [
+          29.4,
+          0.5,
+          "C4",
+          0.6
+        ],
+        [
+          29.8,
+          0.5,
+          "C4",
+          0.75
+        ]
+      ],
+      "humanize_ms": 15
+    }
+  ],
+  "textures": [
+    {
+      "type": "wind",
+      "volume": 0.07,
+      "name": "l1_wind"
+    },
+    {
+      "type": "rumble",
+      "volume": 0.08,
+      "name": "l1_rumble"
+    },
+    {
+      "type": "static",
+      "volume": 0.05,
+      "params": {
+        "hum": 0.5
+      },
+      "name": "l3_static"
+    }
+  ],
+  "reverb": {
+    "seconds": 6.0,
+    "damp": 3500,
+    "level": 1.0
+  },
+  "master": {
+    "low_cut": 25,
+    "high_cut": 12000,
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -18
+  }
+}

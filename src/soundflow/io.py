@@ -2,6 +2,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
 from importlib import resources
@@ -21,8 +22,23 @@ def _to_pcm(audio):
     return (np.clip(audio, -1, 1) * 32767).astype(np.int16)
 
 
-def save_audio(audio, base_path, formats=("wav", "ogg")):
-    """audio を base_path.<拡張子> に保存する。ogg/mp3 は ffmpeg が必要(無ければスキップして警告)。"""
+def _add_smpl_chunk(path, loop_start, loop_length):
+    """WAV にループ位置(smpl チャンク)を書き足す。Godot などがこれを読んでループする"""
+    end = loop_start + loop_length - 1
+    data = struct.pack("<9I", 0, 0, int(1e9 / SR), 60, 0, 0, 0, 1, 0)
+    data += struct.pack("<6I", 0, 0, loop_start, end, 0, 0)
+    chunk = b"smpl" + struct.pack("<I", len(data)) + data
+    with open(path, "r+b") as f:
+        f.seek(0, 2)
+        f.write(chunk)
+        size = f.tell() - 8
+        f.seek(4)
+        f.write(struct.pack("<I", size))
+
+
+def save_audio(audio, base_path, formats=("wav", "ogg"), loop=None):
+    """audio を base_path.<拡張子> に保存する。ogg/mp3 は ffmpeg が必要(無ければスキップして警告)。
+    loop=(開始サンプル, 長さ) を渡すと、WAV(smpl)と OGG(LOOPSTART/LOOPLENGTH)にループ位置を埋め込む。"""
     os.makedirs(os.path.dirname(os.path.abspath(base_path)), exist_ok=True)
     written = []
     ffmpeg = shutil.which("ffmpeg")
@@ -31,6 +47,8 @@ def save_audio(audio, base_path, formats=("wav", "ogg")):
         path = f"{base_path}.{fmt}"
         if fmt == "wav":
             wavfile.write(path, SR, _to_pcm(audio))
+            if loop:
+                _add_smpl_chunk(path, *loop)
         elif fmt in CODECS:
             if not ffmpeg:
                 print(f"[soundflow] ffmpeg が見つからないため {fmt} を出力しませんでした")
@@ -39,7 +57,10 @@ def save_audio(audio, base_path, formats=("wav", "ogg")):
                 fd, tmp_wav = tempfile.mkstemp(suffix=".wav")
                 os.close(fd)
                 wavfile.write(tmp_wav, SR, _to_pcm(audio))
-            subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", tmp_wav, *CODECS[fmt], path], check=True)
+            meta = []
+            if loop and fmt == "ogg":
+                meta = ["-metadata", f"LOOPSTART={loop[0]}", "-metadata", f"LOOPLENGTH={loop[1]}"]
+            subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-i", tmp_wav, *CODECS[fmt], *meta, path], check=True)
         else:
             raise ValueError(f"未対応の形式: {fmt}")
         written.append(path)
@@ -48,18 +69,55 @@ def save_audio(audio, base_path, formats=("wav", "ogg")):
     return written
 
 
-def make_listening(audio, loops, fade_sec=6.0):
-    """試聴用に loops 周つなげて最後をフェードアウトする"""
-    long = np.tile(audio, (loops, 1))
+def make_listening(audio, loops, fade_sec=6.0, loop_start=0):
+    """試聴用。イントロを1回鳴らしてから、ループ区間を loops 周つなげて最後をフェードアウトする"""
+    long = np.concatenate([audio[:loop_start], np.tile(audio[loop_start:], (loops, 1))])
     fs = min(int(fade_sec * SR), len(long))
     long[-fs:] *= (np.linspace(1, 0, fs) ** 2)[:, None]
     return long
 
 
-def make_seam(audio, seconds=5.0):
-    """末尾 seconds 秒 → 先頭 seconds 秒 をつないだ確認用の音。つなぎ目は中央に来る"""
-    n = min(int(seconds * SR), len(audio) // 2)
-    return np.concatenate([audio[-n:], audio[:n]])
+def make_seam(audio, seconds=5.0, loop_start=0):
+    """ループ区間の 末尾 seconds 秒 → 先頭 seconds 秒 をつないだ確認用の音。つなぎ目は中央に来る"""
+    loop = audio[loop_start:]
+    n = min(int(seconds * SR), len(loop) // 2)
+    return np.concatenate([loop[-n:], loop[:n]])
+
+
+def write_stems(result, spec, out_dir, name, formats):
+    """パートごとの音を <name>_stems/ に書き出し、ゲーム側で使う情報を stems.json にまとめる"""
+    d = os.path.join(out_dir, f"{name}_stems")
+    os.makedirs(d, exist_ok=True)
+    loop = (result["loop_start"], result["loop_length"])
+    entries, files = [], []
+    kinds = {t.get("name", f"track{i}"): t["instrument"] for i, t in enumerate(spec["tracks"])}
+    for k, audio in result["stems"].items():
+        safe = re.sub(r"[^0-9A-Za-z_.-]+", "_", k).strip("_") or "part"
+        written = save_audio(np.clip(audio, -0.999, 0.999), os.path.join(d, safe), formats, loop=loop)
+        files += written
+        entries.append({"name": k, "instrument": kinds.get(k, k.split(":")[-1]),
+                        "files": [os.path.basename(f) for f in written],
+                        "peak_db": round(float(20 * np.log10(np.max(np.abs(audio)) + 1e-12)), 2)})
+    drive = spec.get("master", {}).get("drive", 1.2)
+    manifest = {
+        "title": spec.get("title", name),
+        "sample_rate": SR,
+        "bpm": spec["bpm"],
+        "length_samples": result["loop_start"] + result["loop_length"],
+        "loop_start_samples": result["loop_start"],
+        "loop_length_samples": result["loop_length"],
+        "loop_start_seconds": round(result["loop_start"] / SR, 6),
+        "loop_end_seconds": round((result["loop_start"] + result["loop_length"]) / SR, 6),
+        "gain_db": spec.get("_render_info", {}).get("gain_db"),
+        "sum_equals_mix": not (drive and drive > 0),
+        "note": "すべて同じ長さ・同じ音量基準。同時に再生して音量を変えれば、場面に応じて重ねたり抜いたりできる。"
+                + ("" if not (drive and drive > 0) else " master.drive が 0 でないので、全部足すと完成ミックスより少しだけ大きい(歪み分)。"),
+        "stems": entries,
+    }
+    mpath = os.path.join(d, "stems.json")
+    with open(mpath, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+    return files + [mpath]
 
 
 def lock_gain_in_file(spec_path, gain_db):
@@ -78,8 +136,9 @@ def lock_gain_in_file(spec_path, gain_db):
 
 
 def render_file(spec_path, out_dir="out", formats=("wav", "ogg"), loops=0, solo=None, name=None,
-                seam=False, lock_gain=False):
+                seam=False, lock_gain=False, stems=False):
     """指示書ファイルを読み込んでレンダリングし、(書き出したファイル, 長さ秒, 情報) を返す"""
+    from .engine import render_full
     spec = load_spec(spec_path)
     is_sfx = spec.get("type") == "sfx"
     if solo:
@@ -100,20 +159,30 @@ def render_file(spec_path, out_dir="out", formats=("wav", "ogg"), loops=0, solo=
         formats.remove("mid")
         from .midi import write_midi
         files.append(write_midi(spec, os.path.join(out_dir, f"{name}.mid")))
-    audio = render(spec)
+    if is_sfx:
+        audio = render(spec)
+        info = dict(spec.get("_render_info", {}))
+        if lock_gain and not solo and not info.get("locked"):
+            lock_gain_in_file(spec_path, info["gain_db"])
+            info["locked_now"] = True
+        files += save_audio(audio, os.path.join(out_dir, name), formats) if formats else []
+        return files, len(audio) / SR, info
+    result = render_full(spec, stems=stems)
+    audio = result["audio"]
     info = dict(spec.get("_render_info", {}))
     if lock_gain and not solo and not info.get("locked"):
         lock_gain_in_file(spec_path, info["gain_db"])
         info["locked_now"] = True
-    if is_sfx:
-        files += save_audio(audio, os.path.join(out_dir, name), formats) if formats else []
-        return files, len(audio) / SR, info
+    loop = (result["loop_start"], result["loop_length"])
     if formats:
-        files += save_audio(audio, os.path.join(out_dir, f"{name}_loop"), formats)
+        files += save_audio(audio, os.path.join(out_dir, f"{name}_loop"), formats, loop=loop)
+    if stems:
+        files += write_stems(result, spec, out_dir, name, [f for f in formats if f in ("wav", "ogg")] or ["wav"])
     if seam:
-        files += save_audio(make_seam(audio), os.path.join(out_dir, f"{name}_seam"), ["wav"])
+        files += save_audio(make_seam(audio, loop_start=loop[0]), os.path.join(out_dir, f"{name}_seam"), ["wav"])
     if loops > 0:
-        files += save_audio(make_listening(audio, loops), os.path.join(out_dir, f"{name}_{loops}loops"), ["mp3"] if shutil.which("ffmpeg") else ["wav"])
+        files += save_audio(make_listening(audio, loops, loop_start=loop[0]), os.path.join(out_dir, f"{name}_{loops}loops"),
+                            ["mp3"] if shutil.which("ffmpeg") else ["wav"])
     return files, len(audio) / SR, info
 
 

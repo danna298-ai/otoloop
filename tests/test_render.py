@@ -98,7 +98,7 @@ def test_sfx_validate():
         validate_sfx({"type": "sfx", "duration": 1, "events": [{"instrument": "metal"}]})
 
 
-@pytest.mark.parametrize("name", ["chill_ambient_01", "horror_ambient_01", "chip_field_01", "sfx_jumpscare", "sfx_door_knock", "sfx_whoosh", "sfx_metal_hit"])
+@pytest.mark.parametrize("name", ["chill_ambient_01", "horror_ambient_01", "horror_layers_01", "chip_field_01", "sfx_jumpscare", "sfx_door_knock", "sfx_whoosh", "sfx_metal_hit"])
 def test_all_examples_valid(name):
     from soundflow.engine import validate_sfx
     from soundflow import list_examples
@@ -183,3 +183,92 @@ def test_midi_export():
     assert data.count(b"MTrk") == 7
     sfx = spec_to_midi(load_spec(example_path("sfx_door_knock")))
     assert sfx[:4] == b"MThd"
+
+
+# ---------------------------------------------------------------- イントロ・ステム・ラウドネス・点検
+def intro_spec():
+    s = tiny_spec()
+    s["bars"] = 4
+    s["intro_bars"] = 1
+    s["progression"] = s["progression"] * 2
+    return s
+
+
+def test_intro_loop_structure():
+    from soundflow.engine import render_full
+    r = render_full(intro_spec())
+    a, I, Lp = r["audio"], r["loop_start"], r["loop_length"]
+    assert I == int(round(4 * 0.5 * SR)) and len(a) == I + Lp
+    d = np.abs(np.diff(a, axis=0)).max(1)
+    typical = np.percentile(d, 99.5)
+    assert d[I - 1] < typical                      # イントロ → ループ
+    assert np.abs(a[-1] - a[I]).max() < typical    # ループ末尾 → ループ頭
+
+
+def test_intro_bars_validation():
+    s = tiny_spec()
+    s["intro_bars"] = 2
+    with pytest.raises(ValueError, match="intro_bars"):
+        validate(s)
+
+
+def test_stems_sum_to_mix_when_no_drive():
+    from soundflow.engine import render_full
+    s = intro_spec()
+    s["master"] = {"drive": 0}
+    r = render_full(s, stems=True)
+    assert set(r["stems"]) >= {"pad", "bass", "bell", "kick"}
+    total = sum(r["stems"].values())
+    assert np.max(np.abs(total - r["audio"])) < 1e-9
+
+
+def test_loop_metadata_files(tmp_path):
+    import json, struct, shutil
+    from soundflow import render_file
+    from soundflow.analysis import read_loop_points
+    p = tmp_path / "song.json"
+    p.write_text(json.dumps(intro_spec()), encoding="utf-8")
+    fmts = ["wav", "ogg"] if shutil.which("ffmpeg") else ["wav"]
+    files, sec, info = render_file(str(p), str(tmp_path / "out"), fmts, stems=True)
+    wav = [f for f in files if f.endswith("song_loop.wav")][0]
+    assert read_loop_points(wav) == (info["loop_start"], info["loop_length"])
+    if "ogg" in fmts:
+        ogg = [f for f in files if f.endswith("song_loop.ogg")][0]
+        assert read_loop_points(ogg) == (info["loop_start"], info["loop_length"])
+    manifest = json.loads((tmp_path / "out" / "song_stems" / "stems.json").read_text(encoding="utf-8"))
+    assert manifest["loop_start_samples"] == info["loop_start"]
+    assert len(manifest["stems"]) == 5  # 4トラック + 環境音1
+
+
+def test_target_lufs():
+    from soundflow.loudness import lufs
+    s = tiny_spec()
+    s["master"] = {"target_lufs": -20}
+    a = render_spec(s)
+    assert abs(lufs(a, loop=True) - (-20)) < 0.5
+
+
+def test_track_eq():
+    s = tiny_spec()
+    for t in s["tracks"]:
+        t["mute"] = t["name"] != "pad"
+    s["textures"] = []
+    s["master"] = {"gain_db": 0, "drive": 0, "peak": 1.0}
+    s["reverb"] = {"level": 0}
+    a = render_spec(s)
+    s["tracks"][0]["eq"] = {"high_cut": 300}
+    b = render_spec(s)
+    from soundflow.analysis import band_shares
+    assert band_shares(b.mean(1))["中低域"] < band_shares(a.mean(1))["中低域"]
+
+
+def test_analyze_spec_report():
+    from soundflow.analysis import analyze_spec, text_report
+    rep = analyze_spec(intro_spec())
+    assert {"lufs", "true_peak_db", "bands", "parts", "clashes", "score", "suggestions", "bars_rms_db"} <= set(rep)
+    assert len(rep["bars_rms_db"]) == 4
+    assert "pad" in rep["parts"] and 0 <= rep["parts"]["pad"]["audibility"] <= 1
+    txt = text_report(rep)
+    assert "提案" in txt
+    sfx = analyze_spec(load_spec(example_path("sfx_door_knock")))
+    assert sfx["kind"] == "sfx"

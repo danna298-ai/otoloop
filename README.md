@@ -7,7 +7,9 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 - リバーブやディレイまでループ内で循環させるので、末尾から先頭へ自然につながります
 - 直したいパートだけ直せる。パートごとに乱数が独立し、全体音量も固定できるので、他のパートの音は1サンプルも変わらない
 - アンビエント、ホラー、ファミコン/ゲームボーイ風チップチューン、効果音(SE)に対応
-- WAV / OGG / MP3 / MIDI で出力(OGG・MP3 には ffmpeg が必要)
+- WAV / OGG / MP3 / MIDI で出力(OGG・MP3 には ffmpeg が必要)。ループ位置を WAV / OGG に埋め込み
+- イントロ+ループ構成、パートごとのステム書き出し(ゲーム内で重ねて緊張感を変える用)
+- `soundflow analyze` で、ラウドネス・帯域バランス・埋もれ・ぶつかり・つなぎ目などを点検し、直し方まで提案(AIが音を聴かずに品質を確かめるため)
 
 ## インストール
 
@@ -31,6 +33,9 @@ soundflow render my_bgm.json --solo bass               # ベースだけ鳴ら�
 soundflow render my_bgm.json --seam                    # 末尾→先頭のつなぎ目を聴く確認用WAVも出す
 soundflow render my_bgm.json --lock-gain               # 全体音量を指示書に書き込んで固定(修正前に一度)
 soundflow render my_bgm.json --format wav,ogg,mid      # MIDIも出してDAWで仕上げる
+soundflow render my_bgm.json --stems                   # パートごとのループ音源 + stems.json
+soundflow analyze my_bgm.json                          # 点検レポート(--target mobile/portable/console)
+soundflow analyze out/my_bgm_loop.ogg                  # 書き出した音声も点検できる
 soundflow guide                                        # 指示書の書き方を表示
 ```
 
@@ -46,8 +51,12 @@ audio = render_spec(spec)                         # shape (サンプル数, 2), 
 save_audio(audio, "assets/bgm/title_loop", formats=["ogg"])
 write_midi(spec, "assets/bgm/title.mid")
 
-# まとめて書き出し: (ファイル一覧, 長さ秒, {"peak_db", "gain_db", ...})
-files, seconds, info = render_file("my_bgm.json", "out", ["wav", "ogg"], seam=True)
+# まとめて書き出し: (ファイル一覧, 長さ秒, {"peak_db", "gain_db", "loop_start", "loop_length", ...})
+files, seconds, info = render_file("my_bgm.json", "out", ["wav", "ogg"], seam=True, stems=True)
+
+# 点検
+from soundflow.analysis import analyze_spec, text_report
+print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 ```
 
 ## ほかのプロジェクトのAIに使わせる
@@ -70,11 +79,17 @@ files, seconds, info = render_file("my_bgm.json", "out", ["wav", "ogg"], seam=Tr
 |---|---|
 | `chill_ambient_01` | 午後の窓辺。68BPM、Dメジャー、16小節(56.5秒)のチル系アンビエント |
 | `horror_ambient_01` | 誰もいない廊下。ドローン、金属、狂ったオルゴール、ノック、心音、隙間風(48秒ループ) |
+| `horror_layers_01` | ゲーム内で重ねる前提のホラー。パート名が l1(平常)/ l2(気配)/ l3(接近)。`--stems` で書き出して使う。-18 LUFS |
 | `chip_field_01` | 草原の冒険(ファミコン風)。150BPM、矩形波2・三角波・ノイズ、16小節(25.6秒) |
 | `sfx_jumpscare` | せり上がり → 衝撃 + 金属の悲鳴 + 砂嵐(4秒) |
 | `sfx_door_knock` | ドアのノック3回 |
 | `sfx_whoosh` | 何かが横切る音 |
 | `sfx_metal_hit` | 遠くで鉄パイプが鳴る |
+
+## ゲームでの使い方
+
+- **ループ再生**: `_loop.ogg` にはループ位置のタグ(LOOPSTART / LOOPLENGTH)、`_loop.wav` には smpl チャンクが入っています。RPGツクールMV/MZ はそのままループ、Godot は WAV を読み込むとループ位置が反映されます。そのほかのエンジンでは `stems.json` か書き出し時に表示される値を使ってください
+- **重ねて使う(ステム)**: `--stems` で書き出した各パートを同時に再生し、場面に応じて音量を変えます。全パートが同じ長さ・同じ音量基準なので、ずれません
 
 ## AIへの頼み方
 
@@ -83,5 +98,7 @@ files, seconds, info = render_file("my_bgm.json", "out", ["wav", "ogg"], seam=Tr
 
 ## 今後の予定
 
-- ゲームボーイ風の見本曲
-- 鼻歌からメロディを起こす
+- バリエーションの自動生成(夜版・緊迫版など)
+- 効果音のプリセット集(UI音・機械音など)
+- 音色の追加とパートごとのコンプレッサー・サイドチェイン
+- ゲームボーイ風の見本曲、鼻歌からメロディを起こす

@@ -559,22 +559,43 @@ def circ_filter(x, lo=None, hi=None):
     return np.fft.irfft(X * g, n)
 
 
-def circ_reverb(x, seconds, damp, rng):
-    """長さ L の循環畳み込みでリバーブ。左右で別のIRを使って広がりを出す。"""
-    L = len(x)
-    n_ir = min(int(seconds * SR), L - 1)
+def make_reverb_ir(seconds, damp, rng):
+    """左右で別々のリバーブIR(インパルス応答)を作る"""
+    n_ir = max(int(seconds * SR), 16)
     t = np.arange(n_ir) / SR
-    outs = []
-    X = np.fft.rfft(x)
+    irs = []
     for ch in range(2):
         ir = rng.normal(0, 1, n_ir) * np.exp(-t * 6.9 / seconds)
         ir[: int(0.012 * SR)] *= np.linspace(0, 1, int(0.012 * SR))  # プリディレイ風
         ir = lp(ir, damp)
         ir /= np.sqrt(np.sum(ir ** 2))
+        irs.append(ir)
+    return irs
+
+
+def apply_ir(x, irs):
+    """長さ len(x) の循環畳み込み。IRが長すぎるときは切り詰める"""
+    L = len(x)
+    X = np.fft.rfft(x)
+    outs = []
+    for ir in irs:
         full = np.zeros(L)
-        full[:n_ir] = ir
+        n = min(len(ir), L - 1)
+        full[:n] = ir[:n]
         outs.append(np.fft.irfft(X * np.fft.rfft(full), L))
     return np.stack(outs, 1)
+
+
+def mono_lows(st, cutoff=150):
+    """ステレオの低音(cutoff 以下)だけ左右共通にする。モノラル再生でも低音が痩せない"""
+    lows = [circ_filter(st[:, c], hi=cutoff) for c in range(2)]
+    common = (lows[0] + lows[1]) / 2
+    return np.stack([st[:, c] - lows[c] + common for c in range(2)], 1)
+
+
+def circ_reverb(x, seconds, damp, rng):
+    """長さ L の循環畳み込みでリバーブ。左右で別のIRを使って広がりを出す。"""
+    return apply_ir(x, make_reverb_ir(seconds, damp, rng))
 
 
 def circ_delay(x, delay_samples, feedback, repeats=8):
@@ -609,6 +630,9 @@ def validate(spec):
     for k in ("bpm", "bars", "tracks"):
         if k not in spec:
             raise ValueError(f"指示書に '{k}' がありません")
+    ib = spec.get("intro_bars", 0)
+    if not (0 <= ib < spec["bars"]):
+        raise ValueError(f"intro_bars({ib})は 0 以上 bars({spec['bars']})未満にしてください(bars はイントロを含む全体の小節数)")
     prog = spec.get("progression", [])
     for i, tr in enumerate(spec["tracks"]):
         nm = tr.get("name", f"#{i}")
@@ -669,30 +693,48 @@ def part_volume(item, default):
     return item.get("volume", default) * db_to_gain(item.get("gain_db", 0.0))
 
 
-def apply_master(x, spec, default_peak, default_drive):
-    """マスター処理。master.gain_db があればその倍率で固定し、なければピークに合わせて決める。
+def master_gain(x, spec, default_peak, default_drive, loop=False):
+    """全体音量の倍率を決める。優先順: master.gain_db(固定) > master.target_lufs > ピーク合わせ"""
+    mq = spec.get("master", {})
+    peak = mq.get("peak", default_peak)
+    drive = mq.get("drive", default_drive)
+    if "gain_db" in mq:
+        return db_to_gain(mq["gain_db"]), "locked"
+    g = 1.0 / (float(np.max(np.abs(x))) + 1e-12)
+    if "target_lufs" in mq:
+        from .loudness import lufs
+        for _ in range(3):  # 歪み(drive)で音量が少し変わるので数回合わせ込む
+            cur = lufs(finish_master(x * g, drive, peak), loop=loop)
+            g *= db_to_gain(mq["target_lufs"] - cur)
+        return g, "lufs"
+    return g, "peak"
+
+
+def finish_master(x, drive, peak):
+    if drive and drive > 0:
+        x = np.tanh(x * drive) / np.tanh(drive)
+    return x * peak
+
+
+def apply_master(x, spec, default_peak, default_drive, loop=False):
+    """マスター処理。master.gain_db があればその倍率で固定し、なければ target_lufs かピークで決める。
     固定しておくと、あるパートの音量を変えても他のパートの音量は変わらない。"""
     mq = spec.get("master", {})
     peak = mq.get("peak", default_peak)
     drive = mq.get("drive", default_drive)
-    raw_peak = float(np.max(np.abs(x))) + 1e-12
-    if "gain_db" in mq:
-        g = db_to_gain(mq["gain_db"])
-    else:
-        g = 1.0 / raw_peak
-    x = x * g
-    if drive and drive > 0:
-        x = np.tanh(x * drive) / np.tanh(drive)
-    x = x * peak
+    g, mode = master_gain(x, spec, default_peak, default_drive, loop)
+    x = finish_master(x * g, drive, peak)
     over = float(np.max(np.abs(x)))
     if over > 0.999:
         x = np.clip(x, -0.999, 0.999)
     spec["_render_info"] = {
         "gain_db": round(20 * np.log10(g), 3),
-        "locked": "gain_db" in mq,
+        "locked": mode == "locked",
+        "gain_mode": mode,
         "peak_db": round(20 * np.log10(max(min(over, 0.999), 1e-9)), 2),
         "clipped": over > 0.999,
     }
+    spec["_render_gain"] = (g, peak)
     return x
 
 
@@ -807,7 +849,7 @@ def render_sfx(spec):
         send[s:s + ln] += x * e * tx.get("reverb", 0.0)
 
     if rv.get("level", 0.8) > 0:
-        master += circ_reverb(send, rv.get("seconds", 2.5), rv.get("damp", 6000), part_rng(spec, "reverb")) * rv.get("level", 0.8)
+        master += mono_lows(circ_reverb(send, rv.get("seconds", 2.5), rv.get("damp", 6000), part_rng(spec, "reverb"))) * rv.get("level", 0.8)
     master = master[:N]
     mq = spec.get("master", {})
     for ch in range(2):
@@ -817,16 +859,63 @@ def render_sfx(spec):
     return _finish_sfx(master, spec.get("fade_in", 0.0), spec.get("fade_out", 0.1))
 
 
-def render(spec):
-    if spec.get("type") == "sfx":
-        return render_sfx(spec)
+class Timeline:
+    """イントロ(1回だけ・普通の時間)と ループ(循環)の2区間で音を持つ。
+    イントロは余韻のために長めに確保し、最後にループ区間の先頭へつなぐ。"""
+
+    def __init__(self, I, Lp, pad):
+        self.I, self.Lp, self.pad = I, Lp, pad
+
+    def zeros(self, ch=None):
+        shape = lambda n: (n,) if ch is None else (n, ch)
+        intro = np.zeros(shape(self.I + self.pad)) if self.I else None
+        return [intro, np.zeros(shape(self.Lp))]
+
+    def map(self, fn, pair):
+        """区間ごとに同じ処理をする(循環処理は、余白のあるイントロ側では普通の処理になる)"""
+        a, b = pair
+        return [fn(a) if a is not None else None, fn(b)]
+
+    def assemble(self, pair, xfade_ms=30):
+        """イントロの頭〜I と ループ1周 を並べる。イントロの最後はループ末尾へ滑らかにつなぐ"""
+        a, b = pair
+        if a is None:
+            return b
+        head = a[: self.I].copy()
+        n = min(int(xfade_ms / 1000 * SR), self.I, self.Lp)
+        if n > 0:
+            w = np.linspace(0, 1, n)
+            if head.ndim == 2:
+                w = w[:, None]
+            head[-n:] = head[-n:] * (1 - w) + b[-n:] * w
+        return np.concatenate([head, b])
+
+
+def _delay_fx(mono, tr, spb):
+    d = tr["delay"]
+    ds = int(round(d.get("beats", 0.75) * spb * SR))
+    dl = circ_delay(mono, ds, d.get("feedback", 0.35))
+    return mono + circ_filter(dl, lo=200, hi=d.get("hi", 4000)) * d.get("mix", 0.4)
+
+
+def render_full(spec, stems=False):
+    """ループ曲をレンダリングする。
+    返り値: {"audio": (N,2), "loop_start": サンプル, "loop_length": サンプル, "stems": {名前: (N,2)} or None}
+    stems=True のとき、パートごとの音(そのパートのリバーブ込み)も同じ音量基準で返す。drive=0 なら全ステムの和が audio と一致する。"""
     validate(spec)
     bpm = spec["bpm"]
     bpb = spec.get("beats_per_bar", 4)
     bars = spec["bars"]
+    intro_bars = spec.get("intro_bars", 0)
     spb = 60.0 / bpm
-    L = int(round(bars * bpb * spb * SR))
+    intro_beats = intro_bars * bpb
+    I = int(round(intro_beats * spb * SR))
+    Lp = int(round((bars - intro_bars) * bpb * spb * SR))
     TAIL = int(8 * SR)
+    rv = spec.get("reverb", {"seconds": 4.0, "damp": 5000})
+    max_delay = max([t["delay"].get("beats", 0.75) * spb * 8 for t in spec["tracks"] if "delay" in t] + [0])
+    pad = TAIL + int((max_delay + rv.get("seconds", 4.0) + 1) * SR)
+    tl = Timeline(I, Lp, pad)
     swing = spec.get("swing", 0.0)
 
     def beat_to_sample(b):
@@ -836,28 +925,37 @@ def render(spec):
             b += swing * 0.5
         return int(round(b * spb * SR))
 
-    master = np.zeros((L, 2))
-    reverb_send = np.zeros(L)
-
+    parts = []  # (名前, 楽器, dry(ステレオ2区間), send(モノラル2区間))
     for i, tr in enumerate(spec["tracks"]):
         if tr.get("mute"):
             continue
-        rng = part_rng(spec, tr.get("name", f"track{i}"))
+        name = tr.get("name", f"track{i}")
+        rng = part_rng(spec, name)
         kind = tr["instrument"]
         params = tr.get("params", {})
         hum_t = tr.get("humanize_ms", 0 if kind in CHIP else 8) / 1000
         hum_v = tr.get("humanize_vel", 0 if kind in CHIP else 0.08)
-        buf = np.zeros(L + TAIL)
         strum = tr.get("strum_ms", 0) / 1000
         fast_arp = tr.get("fast_arp", 0)
+        buf_intro = np.zeros(I + pad) if I else None
+        buf_loop = np.zeros(Lp + TAIL)
+
+        def place(wav, s_abs, in_intro):
+            if in_intro:
+                s0 = max(0, s_abs)
+                end = min(len(buf_intro), s0 + len(wav))
+                buf_intro[s0:end] += wav[: end - s0]
+            else:
+                s0 = (s_abs - I) % Lp
+                end = min(len(buf_loop), s0 + len(wav))
+                buf_loop[s0:end] += wav[: end - s0]
 
         for (sb, ln, midis, v) in track_events(spec, tr):
+            in_intro = sb < intro_beats - 1e-9
             v = max(0.05, v * (1 + rng.uniform(-hum_v, hum_v)))
             start = beat_to_sample(sb) + int(rng.uniform(-hum_t, hum_t) * SR)
             if kind in PERC:
-                wav = PERC[kind](v, rng, params)
-                s = start % L
-                buf[s:s + len(wav)] += wav[: len(buf) - s]
+                place(PERC[kind](v, rng, params), start, in_intro)
                 continue
             gate = ln * spb
             if kind in CHIP and fast_arp and len(midis) > 1:
@@ -866,39 +964,72 @@ def render(spec):
             else:
                 waves = [(k, TONAL[kind](mtof(m), gate, v, rng, params)) for k, m in enumerate(midis)]
             for k, wav in waves:
-                s = (start + int(k * strum * SR)) % L
-                end = min(len(buf), s + len(wav))
-                buf[s:end] += wav[: end - s]
+                place(wav, start + int(k * strum * SR), in_intro)
 
-        mono = fold(buf, L) * part_volume(tr, 0.5)
+        vol = part_volume(tr, 0.5)
+        mono = [buf_intro * vol if I else None, fold(buf_loop, Lp) * vol]
+        if "eq" in tr:  # パートごとの簡単なEQ(低域・高域カット)。ぶつかりを減らすのに使う
+            e = tr["eq"]
+            mono = tl.map(lambda x: circ_filter(x, lo=e.get("low_cut"), hi=e.get("high_cut")), mono)
         if "delay" in tr:
-            d = tr["delay"]
-            ds = int(round(d.get("beats", 0.75) * spb * SR))
-            dl = circ_delay(mono, ds, d.get("feedback", 0.35))
-            mono = mono + circ_filter(dl, lo=200, hi=d.get("hi", 4000)) * d.get("mix", 0.4)
+            mono = tl.map(lambda x: _delay_fx(x, tr, spb), mono)
         gl, gr = pan_gains(tr.get("pan", 0))
-        master[:, 0] += mono * gl
-        master[:, 1] += mono * gr
-        reverb_send += mono * tr.get("reverb", 0.3)
+        dry = tl.map(lambda x: np.stack([x * gl, x * gr], 1), mono)
+        send = tl.map(lambda x: x * tr.get("reverb", 0.3), mono)
+        parts.append((name, kind, dry, send))
 
     for i, tx in enumerate(spec.get("textures", [])):
         if tx.get("mute"):
             continue
-        x = TEXTURE[tx["type"]](L, part_rng(spec, f"texture{i}:{tx['type']}"), tx.get("params", {}))
+        x = TEXTURE[tx["type"]](Lp, part_rng(spec, f"texture{i}:{tx['type']}"), tx.get("params", {}))
         x = x / (np.max(np.abs(x)) + 1e-9) * part_volume(tx, 0.05)
-        master[:, 0] += x
-        master[:, 1] += np.roll(x, L // 3)  # 左右でずらして広がり
+        low = circ_filter(x, hi=150)  # 低音は左右共通(モノラルで聴いても痩せない)、それより上だけ左右でずらして広げる
+        high = x - low
+        st = np.stack([low + high, low + np.roll(high, Lp // 3)], 1)
+        intro = None
+        if I:
+            idx = (np.arange(I) - I) % Lp  # ループを後ろ向きに延ばして、イントロ末尾がループ頭へ自然につながる
+            intro = np.zeros((I + pad, 2))
+            intro[:I] = st[idx]
+        parts.append((tx.get("name", f"texture{i}:{tx['type']}"), tx["type"], [intro, st], [None if not I else np.zeros(I + pad), np.zeros(Lp)]))
 
-    rv = spec.get("reverb", {"seconds": 4.0, "damp": 5000})
-    if rv.get("level", 1.0) > 0:
-        wet = circ_reverb(reverb_send, rv.get("seconds", 4.0), rv.get("damp", 5000), part_rng(spec, "reverb"))
-        master += wet * rv.get("level", 1.0)
-
-    # マスター: 循環EQ → 音量(固定 or ピーク合わせ) → ソフトサチュレーション
+    irs = make_reverb_ir(rv.get("seconds", 4.0), rv.get("damp", 5000), part_rng(spec, "reverb")) if rv.get("level", 1.0) > 0 else None
+    level = rv.get("level", 1.0)
     mq = spec.get("master", {})
-    for ch in range(2):
-        master[:, ch] = circ_filter(master[:, ch], lo=mq.get("low_cut", 30), hi=mq.get("high_cut", 14000))
-    return apply_master(master, spec, 0.89, 1.2)
+    eq = lambda x: np.stack([circ_filter(x[:, c], lo=mq.get("low_cut", 30), hi=mq.get("high_cut", 14000)) for c in range(2)], 1)
+
+    def wet_of(send):
+        if irs is None:
+            return tl.map(lambda x: np.zeros((len(x), 2)), send)
+        return tl.map(lambda x: mono_lows(apply_ir(x, irs)) * level, send)
+
+    mix = tl.zeros(2)
+    total_send = tl.zeros()
+    for _, _, dry, send in parts:
+        mix = [m + d if m is not None else None for m, d in zip(mix, dry)]
+        total_send = [t + s if t is not None else None for t, s in zip(total_send, send)]
+    wet = wet_of(total_send)
+    mix = [m + w if m is not None else None for m, w in zip(mix, wet)]
+    pre = tl.assemble(tl.map(eq, mix))
+
+    audio = apply_master(pre, spec, 0.89, 1.2, loop=(I == 0))
+    g, peak = spec["_render_gain"]
+    out = {"audio": audio, "loop_start": I, "loop_length": Lp, "stems": None}
+    if stems:
+        out["stems"] = {}
+        for name, kind, dry, send in parts:
+            w = wet_of(send)
+            st = tl.assemble(tl.map(eq, [d + x if d is not None else None for d, x in zip(dry, w)]))
+            out["stems"][name] = st * g * peak
+    spec["_render_info"]["loop_start"] = I
+    spec["_render_info"]["loop_length"] = Lp
+    return out
+
+
+def render(spec):
+    if spec.get("type") == "sfx":
+        return render_sfx(spec)
+    return render_full(spec)["audio"]
 
 
 def load_spec(path):

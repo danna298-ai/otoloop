@@ -8,6 +8,7 @@ import os
 import shutil
 import sys
 
+from .engine import load_spec
 from .io import render_file, example_path, list_examples, guide_text
 
 
@@ -28,6 +29,7 @@ def main(argv=None):
     r.add_argument("--solo", default=None, help="このトラック名だけ鳴らす")
     r.add_argument("--name", default=None, help="出力ファイル名の先頭(既定は指示書のファイル名)")
     r.add_argument("--seam", action="store_true", help="末尾5秒→先頭5秒をつないだ確認用WAVも出す")
+    r.add_argument("--stems", action="store_true", help="パートごとのループ音源と stems.json も書き出す(ゲーム内で重ねる用)")
     r.add_argument("--lock-gain", action="store_true", help="今の全体音量を指示書の master.gain_db に書き込んで固定する")
 
     e = sub.add_parser("example", help="見本の指示書をコピーする")
@@ -37,13 +39,23 @@ def main(argv=None):
 
     sub.add_parser("guide", help="指示書の書き方を表示する")
 
+    z = sub.add_parser("analyze", help="指示書(または書き出した音声)を点検してレポートを出す")
+    z.add_argument("target_file", help="指示書(.json)か音声ファイル(.wav/.ogg/.mp3)")
+    z.add_argument("--target", default="portable", help="ラウドネスの目安: mobile(-16) / portable(-18) / console(-24) / 数値")
+    z.add_argument("--json", action="store_true", help="JSONで出力する")
+    z.add_argument("--sfx", action="store_true", help="音声ファイルを効果音(ループしない)として点検する")
+
     a = ap.parse_args(argv)
     if a.cmd == "render":
         files, sec, info = render_file(a.spec, a.out, a.format.split(","), a.loops, a.solo, a.name,
-                                       seam=a.seam, lock_gain=a.lock_gain)
-        from .engine import load_spec
-        kind = "長さ" if load_spec(a.spec).get("type") == "sfx" else "ループ長"
-        print(f"{kind} {sec:.1f}秒")
+                                       seam=a.seam, lock_gain=a.lock_gain, stems=a.stems)
+        if load_spec(a.spec).get("type") == "sfx":
+            print(f"長さ {sec:.1f}秒")
+        elif info.get("loop_start"):
+            ls, ll = info["loop_start"], info["loop_length"]
+            print(f"全体 {sec:.1f}秒(イントロ {ls / 44100:.2f}秒 → ループ {ll / 44100:.2f}秒)  ループ位置: LOOPSTART={ls} LOOPLENGTH={ll}")
+        else:
+            print(f"ループ長 {sec:.1f}秒")
         for f in files:
             print(f"  {f}")
         if info:
@@ -68,6 +80,23 @@ def main(argv=None):
             sys.exit(f"{dest} は既にあります")
         shutil.copy(example_path(a.src), dest)
         print(f"見本 {a.src} を {dest} に作りました")
+    elif a.cmd == "analyze":
+        import json as _json
+        from .analysis import analyze_spec, analyze_file, text_report
+        tgt = a.target
+        try:
+            tgt = float(tgt)
+        except ValueError:
+            pass
+        if a.target_file.lower().endswith(".json"):
+            spec = load_spec(a.target_file)
+            rep = analyze_spec(spec, tgt)
+        else:
+            rep = analyze_file(a.target_file, tgt, loop=not a.sfx)
+        if a.json:
+            print(_json.dumps(rep, ensure_ascii=False, indent=2, default=float))
+        else:
+            print(text_report(rep, os.path.basename(a.target_file)))
     elif a.cmd == "guide":
         print(guide_text())
 
