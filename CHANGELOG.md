@@ -5,7 +5,7 @@
 - ライセンスを追加: コードは MIT、見本の指示書と書き出した音声は CC0 1.0
 - README にライセンスの範囲・AI 利用の注意・既知の制約を追記
 - pyproject.toml に作者・ライセンス・URL・キーワードを追加
-- GitHub Actions でテストを実行(Linux / Windows、Python 3.9 / 3.13)
+- GitHub Actions でテストを実行(Ubuntu 24.04 / Windows、Python 3.9 / 3.13)
 
 ## 0.6.0
 
