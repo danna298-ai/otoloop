@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,25 @@ version = "0.6.0"
 description = "JSONの指示書から継ぎ目のないループBGMを合成するツール(AIエージェントから使う前提)"
 readme = "README.md"
 requires-python = ">=3.9"
+license = "MIT AND CC0-1.0"
+license-files = ["LICENSE", "LICENSE-SAMPLES"]
+authors = [{ name = "danna298-ai" }]
+keywords = ["music", "bgm", "sound-effects", "game-audio", "loop", "synthesizer", "procedural-audio", "ai"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Multimedia :: Sound/Audio :: Sound Synthesis",
+    "Topic :: Games/Entertainment",
+]
 dependencies = ["numpy>=1.22", "scipy>=1.8"]
+
+[project.urls]
+Homepage = "https://github.com/danna298-ai/soundflow"
+Issues = "https://github.com/danna298-ai/soundflow/issues"
+Changelog = "https://github.com/danna298-ai/soundflow/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
 
 [project.scripts]
 soundflow = "soundflow.cli:main"

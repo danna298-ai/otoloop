@@ -1,0 +1,39 @@
+# 変更履歴
+
+## 未リリース
+
+- ライセンスを追加: コードは MIT、見本の指示書と書き出した音声は CC0 1.0
+- README にライセンスの範囲・AI 利用の注意・既知の制約を追記
+- pyproject.toml に作者・ライセンス・URL・キーワードを追加
+- GitHub Actions でテストを実行(Linux / Windows、Python 3.9 / 3.13)
+
+## 0.6.0
+
+- 生楽器系の音色(pluck / strings / choir)、コンプレッサーとダッキング
+- 試聴画面(`soundflow preview`)、鼻歌からメロディを起こす `soundflow hum`
+- 見本 `gb_town_01` `strings_choir_01` `acoustic_chill_01`
+
+## 0.5.0
+
+- 動く音(`pan_path` / `distance_path` / `gain_path`)と這う音(crawl)
+- バリエーション生成(`soundflow variant`)、効果音パック(`soundflow pack`: ui / industrial / horror)
+
+## 0.4.1
+
+- 環境音の定位(pan / width / reverb / name)と見本 `horror_room_01`
+
+## 0.4.0
+
+- ステム書き出し、イントロ+ループ構成、点検コマンド(`soundflow analyze`)
+
+## 0.3.0
+
+- 修正の安定化(パートごとの乱数、音量の固定)、つなぎ目確認、チップチューン、MIDI 書き出し
+
+## 0.2.0
+
+- ホラー向けの音色と効果音の書き出し
+
+## 0.1.0
+
+- JSON の指示書から継ぎ目のないループ BGM を合成する最初の版
