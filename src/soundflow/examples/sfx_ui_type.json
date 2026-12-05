@@ -1,0 +1,33 @@
+{
+  "type": "sfx",
+  "title": "UI: 文字送り(1文字)",
+  "duration": 0.08,
+  "seed": 25,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0,
+      "length": 0.03,
+      "pitch": "A5",
+      "vel": 0.6,
+      "volume": 0.4,
+      "reverb": 0,
+      "params": {
+        "wave": "square",
+        "decay": 0.03,
+        "cutoff": 5000
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.2,
+    "damp": 7000,
+    "level": 0.0
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.02
+}

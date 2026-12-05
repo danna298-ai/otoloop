@@ -1,0 +1,46 @@
+{
+  "type": "sfx",
+  "title": "レトロ: ダメージ",
+  "duration": 0.4,
+  "seed": 33,
+  "events": [
+    {
+      "instrument": "noise",
+      "at": 0,
+      "vel": 0.9,
+      "volume": 0.5,
+      "reverb": 0,
+      "params": {
+        "period": 8,
+        "decay": 2,
+        "length": 0.25
+      }
+    },
+    {
+      "instrument": "pulse",
+      "at": 0,
+      "length": 0.2,
+      "pitch": "E4",
+      "vel": 0.8,
+      "volume": 0.35,
+      "reverb": 0,
+      "params": {
+        "duty": 0.125,
+        "slide": -12,
+        "slide_time": 0.18,
+        "decay": 1
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.3,
+    "damp": 8000,
+    "level": 0.1
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}

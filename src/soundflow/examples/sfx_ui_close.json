@@ -1,0 +1,44 @@
+{
+  "type": "sfx",
+  "title": "UI: ウィンドウを閉じる",
+  "duration": 0.35,
+  "seed": 22,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0,
+      "length": 0.18,
+      "pitch": "G5",
+      "vel": 0.8,
+      "volume": 0.5,
+      "reverb": 0.1,
+      "params": {
+        "wave": "sine",
+        "slide": -7,
+        "slide_time": 0.12,
+        "decay": 0.2
+      }
+    },
+    {
+      "instrument": "click",
+      "at": 0.12,
+      "vel": 0.5,
+      "volume": 0.3,
+      "reverb": 0.1,
+      "params": {
+        "tone": 2200
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.5,
+    "damp": 7000,
+    "level": 0.25
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}

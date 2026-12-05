@@ -1,0 +1,44 @@
+{
+  "type": "sfx",
+  "title": "レトロ: コイン",
+  "duration": 0.45,
+  "seed": 32,
+  "events": [
+    {
+      "instrument": "pulse",
+      "at": 0,
+      "length": 0.06,
+      "pitch": "B5",
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5
+      }
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.06,
+      "length": 0.32,
+      "pitch": "E6",
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5,
+        "decay": 2
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.3,
+    "damp": 8000,
+    "level": 0.1
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}

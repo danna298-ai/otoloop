@@ -105,11 +105,12 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 
 | パック | 中身 |
 |---|---|
-| `ui` | `sfx_ui_click` `_hover` `_confirm` `_cancel` `_error` `_coin` `_levelup` `_notify` `_upgrade` |
+| `ui` | `sfx_ui_click` `_hover` `_confirm` `_cancel` `_error` `_coin` `_levelup` `_notify` `_upgrade` `_open` `_close` `_toggle` `_page` `_type` |
 | `industrial` | `sfx_ind_press` `_steam` `_clank` `_gear` `_alarm` `_complete` `_drill`、環境音ループ `ind_factory_loop` `ind_machine_room_loop` |
 | `horror` | `sfx_jumpscare` `sfx_door_knock` `sfx_whoosh` `sfx_metal_hit` `sfx_horror_crawl_pass` `sfx_horror_drag` |
 | `action` | `sfx_act_explosion_small` `_explosion_big` `_sword_swing` `_hit` `_heal` `_magic_cast` `_item_get` |
 | `footsteps` | `sfx_step_wood` `_stone` `_grass` `_gravel`(4歩ずつ) |
+| `retro` | `sfx_retro_jump` `_coin` `_hit` `_powerup`(ファミコン風) |
 
 ### 品質基準
 

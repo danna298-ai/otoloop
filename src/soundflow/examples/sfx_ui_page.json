@@ -1,0 +1,42 @@
+{
+  "type": "sfx",
+  "title": "UI: ページをめくる",
+  "duration": 0.4,
+  "seed": 24,
+  "events": [
+    {
+      "instrument": "whoosh",
+      "at": 0,
+      "length": 0.2,
+      "pitch": "C6",
+      "vel": 0.6,
+      "volume": 0.5,
+      "reverb": 0.1,
+      "params": {
+        "sharpness": 0.3
+      }
+    },
+    {
+      "instrument": "click",
+      "at": 0.16,
+      "vel": 0.4,
+      "volume": 0.25,
+      "reverb": 0.1,
+      "params": {
+        "tone": 4000,
+        "length": 0.02
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.5,
+    "damp": 7000,
+    "level": 0.25
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}

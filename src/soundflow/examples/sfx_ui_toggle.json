@@ -1,0 +1,41 @@
+{
+  "type": "sfx",
+  "title": "UI: スイッチの切り替え",
+  "duration": 0.2,
+  "seed": 23,
+  "events": [
+    {
+      "instrument": "click",
+      "at": 0,
+      "vel": 0.9,
+      "volume": 0.6,
+      "reverb": 0.1,
+      "params": {
+        "tone": 1800,
+        "length": 0.025
+      }
+    },
+    {
+      "instrument": "click",
+      "at": 0.035,
+      "vel": 0.6,
+      "volume": 0.45,
+      "reverb": 0.1,
+      "params": {
+        "tone": 2600,
+        "length": 0.02
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.5,
+    "damp": 7000,
+    "level": 0.25
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}

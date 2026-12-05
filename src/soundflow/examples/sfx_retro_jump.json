@@ -1,0 +1,34 @@
+{
+  "type": "sfx",
+  "title": "レトロ: ジャンプ",
+  "duration": 0.3,
+  "seed": 31,
+  "events": [
+    {
+      "instrument": "pulse",
+      "at": 0,
+      "length": 0.22,
+      "pitch": "C4",
+      "vel": 0.9,
+      "volume": 0.5,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5,
+        "slide": 14,
+        "slide_time": 0.18,
+        "decay": 2
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.3,
+    "damp": 8000,
+    "level": 0.1
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}

@@ -533,3 +533,4 @@ def test_new_packs():
     from soundflow.io import pack_members
     assert len(pack_members("footsteps")) >= 4
     assert len(pack_members("action")) >= 7
+    assert len(pack_members("retro")) >= 4

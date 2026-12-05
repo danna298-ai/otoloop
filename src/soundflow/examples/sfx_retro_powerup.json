@@ -1,0 +1,123 @@
+{
+  "type": "sfx",
+  "title": "レトロ: パワーアップ",
+  "duration": 0.75,
+  "seed": 34,
+  "events": [
+    {
+      "instrument": "pulse",
+      "at": 0.0,
+      "length": 0.07,
+      "pitch": "C5",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0,
+      "params": {
+        "duty": 0.25,
+        "decay": 0
+      }
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.06,
+      "length": 0.07,
+      "pitch": "E5",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0,
+      "params": {
+        "duty": 0.25,
+        "decay": 0
+      }
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.12,
+      "length": 0.07,
+      "pitch": "G5",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0,
+      "params": {
+        "duty": 0.25,
+        "decay": 0
+      }
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.18,
+      "length": 0.07,
+      "pitch": "C6",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0,
+      "params": {
+        "duty": 0.25,
+        "decay": 0
+      }
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.24,
+      "length": 0.07,
+      "pitch": "D5",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0,
+      "params": {
+        "duty": 0.25,
+        "decay": 0
+      }
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.3,
+      "length": 0.07,
+      "pitch": "F#5",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0,
+      "params": {
+        "duty": 0.25,
+        "decay": 0
+      }
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.36,
+      "length": 0.07,
+      "pitch": "A5",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0,
+      "params": {
+        "duty": 0.25,
+        "decay": 0
+      }
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.42,
+      "length": 0.25,
+      "pitch": "D6",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0,
+      "params": {
+        "duty": 0.25,
+        "decay": 1
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.3,
+    "damp": 8000,
+    "level": 0.1
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}
