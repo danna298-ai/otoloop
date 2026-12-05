@@ -1,0 +1,32 @@
+{
+  "type": "sfx",
+  "title": "剣を振る",
+  "duration": 0.45,
+  "seed": 10,
+  "events": [
+    {
+      "instrument": "whoosh",
+      "at": 0.0,
+      "length": 0.22,
+      "pitch": "C5",
+      "vel": 0.9,
+      "volume": 0.8,
+      "reverb": 0.1,
+      "params": {
+        "down": true,
+        "sharpness": 0.8
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.5,
+    "damp": 6000,
+    "level": 0.2
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.08
+}

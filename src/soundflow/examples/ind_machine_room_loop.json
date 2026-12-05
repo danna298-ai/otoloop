@@ -12,5 +12,5 @@
     {"name": "room", "type": "rumble", "volume": 0.05}
   ],
   "reverb": {"seconds": 2.5, "damp": 4000, "level": 0.6},
-  "master": {"low_cut": 25, "high_cut": 13000, "drive": 0, "peak": 0.89, "target_lufs": -22}
+  "master": {"low_cut": 25, "high_cut": 13000, "drive": 0, "peak": 0.89, "target_lufs": -20}
 }

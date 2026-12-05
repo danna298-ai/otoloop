@@ -1,0 +1,59 @@
+{
+  "type": "sfx",
+  "title": "回復魔法",
+  "duration": 1.8,
+  "seed": 7,
+  "events": [
+    {
+      "instrument": "sparkle",
+      "at": 0.0,
+      "length": 0.9,
+      "pitch": "C6",
+      "vel": 0.8,
+      "volume": 0.6,
+      "reverb": 0.5,
+      "params": {
+        "density": 28,
+        "rise": 0.8,
+        "shimmer": 0.4
+      }
+    },
+    {
+      "instrument": "bell",
+      "at": 0.0,
+      "length": 0.5,
+      "pitch": [
+        "C5",
+        "E5",
+        "G5"
+      ],
+      "vel": 0.5,
+      "volume": 0.35,
+      "reverb": 0.5
+    },
+    {
+      "instrument": "bell",
+      "at": 0.25,
+      "length": 0.8,
+      "pitch": [
+        "F5",
+        "A5",
+        "C6"
+      ],
+      "vel": 0.55,
+      "volume": 0.35,
+      "reverb": 0.5
+    }
+  ],
+  "reverb": {
+    "seconds": 1.8,
+    "damp": 8000,
+    "level": 0.6
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.5
+}

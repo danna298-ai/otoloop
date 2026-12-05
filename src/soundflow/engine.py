@@ -540,6 +540,119 @@ def inst_clank(vel, rng, p):
     return np.tanh(out * 1.5) * vel * 0.6
 
 
+def _grains(n, rng, count, lo, hi, decay=900.0, spread=None):
+    """細かい粒(パキッ・ジャリッ)を count 個ばらまいた音。spread 秒の範囲に、前ほど密に置く"""
+    out = np.zeros(n)
+    if count <= 0:
+        return out
+    m = int(0.006 * SR)
+    tt = np.arange(m) / SR
+    span = int((spread if spread is not None else n / SR) * SR)
+    pos = (rng.power(0.6, count) * max(span - m, 1)).astype(int)
+    for i in pos:
+        g = rng.normal(0, 1, m) * np.exp(-tt * decay * rng.uniform(0.6, 1.4))
+        out[i:i + m] += g[: n - i] * rng.uniform(0.3, 1.0)
+    return bp(out, lo, min(hi, SR * 0.45))
+
+
+FOOT_SURFACES = ("wood", "stone", "grass", "gravel", "metal", "snow")
+
+
+def inst_footstep(vel, rng, p):
+    """足音1歩(かかと→つま先)。surface: wood / stone / grass / gravel / metal / snow、
+    weight(0.5〜1.5。重いほど低く強い)、roll(かかとからつま先までの秒。走るなら短く)。
+    同じ指示でも1歩ごとに少しずつ変わる"""
+    surf = p.get("surface", "stone")
+    if surf not in FOOT_SURFACES:
+        raise ValueError(f"footstep の surface は {', '.join(FOOT_SURFACES)} のどれか(指定: {surf})")
+    w = float(p.get("weight", 1.0))
+    roll = p.get("roll", 0.05) * rng.uniform(0.8, 1.25)
+    n = int(0.45 * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for off, amp in [(0.0, 1.0), (roll, rng.uniform(0.45, 0.7))]:
+        k = int(off * SR)
+        tt = t[: n - k]
+        thud = np.sin(2 * np.pi * (70 + 40 / w) * rng.uniform(0.9, 1.1) * tt) * np.exp(-tt * 45 / w)
+        if surf == "wood":
+            body = rng.uniform(150, 230) / w ** 0.5
+            x = (0.8 * np.sin(2 * np.pi * body * tt) * np.exp(-tt * 30)
+                 + 0.35 * np.sin(2 * np.pi * body * 2.7 * tt) * np.exp(-tt * 55)
+                 + 0.5 * bp(rng.normal(0, 1, len(tt)), 900, 4500) * np.exp(-tt * 160) + 0.6 * thud)
+        elif surf == "stone":
+            x = (0.9 * thud + 0.7 * bp(rng.normal(0, 1, len(tt)), 1500, 7000) * np.exp(-tt * 260)
+                 + 0.25 * bp(rng.normal(0, 1, len(tt)), 300, 1200) * np.exp(-tt * 90))
+        elif surf == "metal":
+            f0 = rng.uniform(300, 420) / w ** 0.5
+            ring = sum(np.sin(2 * np.pi * f0 * r * tt) * np.exp(-tt * (14 + 6 * j)) / (j + 1)
+                       for j, r in enumerate(METAL_RATIOS[:4]))
+            x = 0.6 * thud + 0.35 * ring + 0.5 * bp(rng.normal(0, 1, len(tt)), 2000, 9000) * np.exp(-tt * 300)
+        elif surf == "grass":
+            x = (0.35 * thud + 0.6 * bp(rng.normal(0, 1, len(tt)), 2500, 9000) * np.exp(-tt * 28)
+                 * (1 + 0.8 * lp(rng.normal(0, 1, len(tt)), 60, 1) * 15)
+                 + _grains(len(tt), rng, 10, 2500, 9000, 1400, 0.12))
+        elif surf == "gravel":
+            x = 0.5 * thud + 1.1 * _grains(len(tt), rng, 45, 1200, 7000, 1100, 0.16)
+        else:  # snow
+            x = (0.4 * thud + 0.7 * bp(rng.normal(0, 1, len(tt)), 600, 3500) * np.exp(-tt * 18)
+                 * np.clip(1 + lp(rng.normal(0, 1, len(tt)), 120, 1) * 20, 0, None)
+                 + 0.6 * _grains(len(tt), rng, 25, 1500, 5000, 700, 0.18))
+        out[k:] += x * amp
+    # 粒や「コツッ」の頭だけが飛び出すと、音量を揃えたときに全体が小さくなるので、頭を軽く丸める
+    out = lp(out, 11000)
+    pk = float(np.max(np.abs(out))) + 1e-12
+    out = np.tanh(out / pk * 2.2) / np.tanh(2.2) * pk
+    return out * vel * 0.9 * min(w, 1.3)
+
+
+def inst_explosion(vel, rng, p):
+    """爆発。size(0.3〜2。大きいほど低く長い)、length(秒)、debris(0〜1。破片が落ちる音)、
+    crack(0〜1。最初の破裂の鋭さ)"""
+    size = float(p.get("size", 1.0))
+    dur = p.get("length", 1.2 + 1.8 * size)
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    fr = (30 + 90 * np.exp(-t * 6 / size)) / size ** 0.3
+    boom = np.sin(_phase(fr)) * np.exp(-t * 2.5 / size)
+    burst = rng.normal(0, 1, n) * np.exp(-t * 35 / size ** 0.5)
+    burst = lp(burst, 6000) * p.get("crack", 0.7) + 0.2 * hp(burst, 6000)
+    roll = lp(pink_noise(n, rng), 400 / size ** 0.5) * np.exp(-t * 1.6 / size)
+    roll *= 1 + 0.5 * lp(rng.normal(0, 1, n), 4, 1) * 40
+    x = np.tanh(2.2 * (boom * 1.2 + burst + roll * 3.0))
+    deb = p.get("debris", 0.4)
+    if deb > 0:
+        start = int(min(0.25 * size, dur * 0.3) * SR)
+        g = _grains(n - start, rng, int(60 * deb * size), 1500, 9000, 600, dur * 0.7)
+        x[start:] += g * deb * 1.2 * np.exp(-t[: n - start] * 1.5)
+    return x * vel * 0.9
+
+
+def inst_sparkle(f, gate, vel, rng, p):
+    """キラキラ(魔法・回復・アイテム取得)。音符の長さのあいだ高い粒が鳴る。音程は粒の基準。
+    density(1秒あたりの粒の数)、rise(0〜1。だんだん上がる)、shimmer(0〜1。後ろのザーッという空気感)"""
+    dens = p.get("density", 30)
+    rise = p.get("rise", 0.5)
+    rel = p.get("release", 0.6)
+    n = int((gate + rel) * SR)
+    out = np.zeros(n)
+    count = max(int(dens * gate), 3)
+    ratios = np.array([2, 3, 4, 5, 6, 8, 10, 12], float)
+    m = int(rel * SR)
+    tt = np.arange(m) / SR
+    for i in range(count):
+        pos = rng.uniform(0, gate)
+        prog = pos / max(gate, 1e-6)
+        r = ratios[min(int(rng.uniform(0, 1 - rise * 0.5) * len(ratios) + rise * prog * 4), len(ratios) - 1)]
+        fr = min(f * r * rng.uniform(0.995, 1.005), SR * 0.42)
+        ping = np.sin(2 * np.pi * fr * tt) * np.exp(-tt * rng.uniform(10, 25))
+        ping[: int(0.002 * SR)] *= np.linspace(0, 1, int(0.002 * SR))
+        k = int(pos * SR)
+        out[k:k + m] += ping[: n - k] * rng.uniform(0.3, 1.0)
+    air = hp(rng.normal(0, 1, n), 6000) * env_adsr(n, gate * 0.3, 0.1, 0.6, rel, gate)
+    out = out / np.sqrt(max(count / 8, 1)) + air * p.get("shimmer", 0.3) * 0.4
+    return out * vel * 0.6
+
+
 # ---------------------------------------------------------------- ダイナミクス(コンプレッサー・ダッキング)
 BLOCK = 32  # 音量を測る単位(サンプル)。0.7ms
 
@@ -810,10 +923,12 @@ TONAL = {"pad": inst_pad, "epiano": inst_epiano, "bass": inst_bass, "bell": inst
          "riser": inst_riser, "whoosh": inst_whoosh, "crawl": inst_crawl,
          "tone": inst_tone, "hiss": inst_hiss,
          "pluck": inst_pluck, "strings": inst_strings, "choir": inst_choir,
-         "pulse": inst_pulse, "triangle": inst_triangle, "wave": inst_wave}
+         "pulse": inst_pulse, "triangle": inst_triangle, "wave": inst_wave,
+         "sparkle": inst_sparkle}
 PERC = {"kick": inst_kick, "rim": inst_rim, "hat": inst_hat, "shaker": inst_shaker,
         "heartbeat": inst_heartbeat, "knock": inst_knock, "impact": inst_impact,
-        "noise": inst_noise, "click": inst_click, "clank": inst_clank}
+        "noise": inst_noise, "click": inst_click, "clank": inst_clank,
+        "footstep": inst_footstep, "explosion": inst_explosion}
 
 
 # ---------------------------------------------------------------- 環境音
@@ -1109,7 +1224,9 @@ def master_gain(x, spec, default_peak, default_drive, loop=False):
     drive = mq.get("drive", default_drive)
     if "gain_db" in mq:
         return db_to_gain(mq["gain_db"]), "locked"
-    g = 1.0 / (float(np.max(np.abs(x))) + 1e-12)
+    from .loudness import true_peak_db
+    # ピーク合わせはサンプル間のピーク(true peak)で測る。サンプル値で合わせると、短く鋭い音で -1 dBTP を超える
+    g = db_to_gain(-true_peak_db(x))
     if "target_lufs" in mq:
         from .loudness import lufs
         g_peak = g

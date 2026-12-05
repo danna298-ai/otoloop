@@ -8,5 +8,6 @@
      "params": {"bowed": false, "ring": 4.0, "cutoff": 6000}}
   ],
   "reverb": {"seconds": 4.5, "damp": 3000, "level": 1.0},
-  "fade_out": 0.8
+  "fade_out": 0.8,
+  "master": {"target_lufs": -18}
 }

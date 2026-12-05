@@ -108,6 +108,22 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 | `ui` | `sfx_ui_click` `_hover` `_confirm` `_cancel` `_error` `_coin` `_levelup` `_notify` `_upgrade` |
 | `industrial` | `sfx_ind_press` `_steam` `_clank` `_gear` `_alarm` `_complete` `_drill`、環境音ループ `ind_factory_loop` `ind_machine_room_loop` |
 | `horror` | `sfx_jumpscare` `sfx_door_knock` `sfx_whoosh` `sfx_metal_hit` `sfx_horror_crawl_pass` `sfx_horror_drag` |
+| `action` | `sfx_act_explosion_small` `_explosion_big` `_sword_swing` `_hit` `_heal` `_magic_cast` `_item_get` |
+| `footsteps` | `sfx_step_wood` `_stone` `_grass` `_gravel`(4歩ずつ) |
+
+### 品質基準
+
+見本はすべて次の基準を満たしていて、CI(`python tools/quality.py`)で毎回確かめています。
+
+| 種類 | ラウドネスの目安 | ピーク | ループのつなぎ目 |
+|---|---|---|---|
+| BGM | -18 LUFS ±1 | -1 dBTP 以下 | 段差の比 1 未満 |
+| 環境音ループ(`ind_` など) | -20 LUFS ±1 | 同上 | 同上 |
+| 効果音(UI・工場・アクション) | -16 LUFS ±1 | 同上 | — |
+| 効果音(ホラー) | -18 LUFS ±1(ジャンプスケアは -14) | 同上 | — |
+| 足音 | -20 LUFS ±1 | 同上 | — |
+
+ゲームに入れるときに音量の基準がそろっているので、まずはそのまま並べて使えます。
 
 ## ゲームでの使い方
 

@@ -1,0 +1,30 @@
+{
+  "type": "sfx",
+  "title": "爆発(小)",
+  "duration": 1.8,
+  "seed": 5,
+  "events": [
+    {
+      "instrument": "explosion",
+      "at": 0.0,
+      "vel": 0.9,
+      "volume": 0.8,
+      "reverb": 0.25,
+      "params": {
+        "size": 0.5,
+        "debris": 0.3
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 1.2,
+    "damp": 4000,
+    "level": 0.5
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.4
+}

@@ -106,6 +106,17 @@ soundflow は JSON の「指示書」を読み、numpy だけで音を合成し�
 | `click` | 短いクリック(打楽器扱い) | `tone`(音の高さ Hz), `length`(秒) |
 | `clank` | 金属がぶつかる短い音(打楽器扱い。歯車・レバー・工具) | `size`(大きいほど低く長い) |
 
+### アクション・環境の効果音向け
+
+| 名前 | 音 | 主な params |
+|---|---|---|
+| `footstep` | 足音1歩(かかと→つま先。打楽器扱い)。1歩ごとに少しずつ変わる | `surface`(wood / stone / grass / gravel / metal / snow), `weight`(0.5〜1.5。重いほど低く強い), `roll`(かかと→つま先の秒。走るなら 0.02〜0.03) |
+| `explosion` | 爆発(打楽器扱い) | `size`(0.3〜2。大きいほど低く長い), `length`(秒), `debris`(0〜1。破片が落ちる音), `crack`(0〜1。最初の破裂の鋭さ) |
+| `sparkle` | キラキラ(魔法・回復・アイテム取得)。音符の長さのあいだ高い粒が鳴る。音名は粒の基準の高さ | `density`(1秒あたりの粒の数), `rise`(0〜1。だんだん上がる), `shimmer`(0〜1。空気感), `release` |
+
+- 歩く足音は `at` を 0.45〜0.55 秒おき、走る足音は 0.28〜0.32 秒おきに並べ、`pan` を左右に少し振ると自然
+- 爆発の大きさは `size` で決め、遠くの爆発は `volume` を下げて `reverb` を多めにする
+
 ### チップチューン(ファミコン / ゲームボーイ風)
 
 音量と音程は 1/60 秒(1フレーム)単位で変わり、音量は16段階。人間らしい揺らぎ(humanize)は既定で 0。
@@ -119,7 +130,7 @@ soundflow は JSON の「指示書」を読み、numpy だけで音を合成し�
 
 ファミコン風なら pulse×2(メロディ+和音)、triangle(ベース)、noise(ドラム)の4音、ゲームボーイ風なら pulse×2、wave、noise が基本の編成。リバーブは控えめ(level 0.3〜0.5、seconds 1前後)、`master.drive` は 0 にすると素直な音になる。
 
-打楽器(kick〜shaker, heartbeat, knock, impact)は `pattern_steps` か `notes` で鳴らす。`notes` の場合、音名は無視される(`"C4"` などを入れておけばよい)。
+打楽器(kick〜shaker, heartbeat, knock, impact, click, clank, noise, footstep, explosion)は `pattern_steps` か `notes` で鳴らす。`notes` の場合、音名は無視される(`"C4"` などを入れておけばよい)。
 
 ## textures(環境音)
 

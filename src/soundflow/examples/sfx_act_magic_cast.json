@@ -1,0 +1,70 @@
+{
+  "type": "sfx",
+  "title": "魔法の詠唱→発動",
+  "duration": 2.0,
+  "seed": 9,
+  "events": [
+    {
+      "instrument": "riser",
+      "at": 0.0,
+      "length": 0.9,
+      "pitch": "C4",
+      "vel": 0.7,
+      "volume": 0.4,
+      "reverb": 0.4,
+      "params": {
+        "semitones": 19,
+        "noise": 0.4
+      }
+    },
+    {
+      "instrument": "sparkle",
+      "at": 0.3,
+      "length": 0.6,
+      "pitch": "G5",
+      "vel": 0.6,
+      "volume": 0.45,
+      "reverb": 0.5,
+      "params": {
+        "density": 25,
+        "rise": 1.0
+      }
+    },
+    {
+      "instrument": "impact",
+      "at": 0.9,
+      "vel": 0.5,
+      "volume": 0.35,
+      "reverb": 0.4,
+      "params": {
+        "length": 0.9,
+        "crack": 0.4
+      }
+    },
+    {
+      "instrument": "sparkle",
+      "at": 0.9,
+      "length": 0.3,
+      "pitch": "C6",
+      "vel": 0.9,
+      "volume": 0.5,
+      "reverb": 0.6,
+      "params": {
+        "density": 60,
+        "rise": 0.0,
+        "shimmer": 0.6
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 2.0,
+    "damp": 7000,
+    "level": 0.6
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.5
+}

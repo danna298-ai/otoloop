@@ -501,3 +501,35 @@ def test_hum_transcribe(tmp_path):
     assert [n[:3] for n in notes] == [[b, l, midi_to_name(m)] for b, l, m in truth]
     spec, how = insert_into_spec(tiny_spec(), notes, "hummed", "bell", 4)
     assert how == "added" and spec["tracks"][-1]["notes"][0][0] == 4
+
+
+def test_footstep_surfaces_differ():
+    import numpy as np
+    from soundflow.engine import inst_footstep
+    from soundflow.analysis import band_shares
+    rng = lambda: np.random.default_rng(0)
+    hi = {}
+    for s in ("wood", "stone", "grass", "gravel", "metal", "snow"):
+        x = inst_footstep(0.9, rng(), {"surface": s})
+        assert np.isfinite(x).all() and np.max(np.abs(x)) > 0.05
+        sh = band_shares(x)
+        hi[s] = sh["高域"] + sh["超高域"]
+    assert hi["grass"] > hi["wood"]  # 草は木より高い成分が多い
+    with pytest.raises(ValueError):
+        inst_footstep(0.9, rng(), {"surface": "lava"})
+
+
+def test_explosion_and_sparkle():
+    import numpy as np
+    from soundflow.engine import inst_explosion, inst_sparkle
+    small = inst_explosion(0.9, np.random.default_rng(1), {"size": 0.5})
+    big = inst_explosion(0.9, np.random.default_rng(1), {"size": 1.6})
+    assert len(big) > len(small)
+    sp = inst_sparkle(1046.5, 0.6, 0.8, np.random.default_rng(2), {"density": 30})
+    assert np.isfinite(sp).all() and np.max(np.abs(sp)) > 0.01
+
+
+def test_new_packs():
+    from soundflow.io import pack_members
+    assert len(pack_members("footsteps")) >= 4
+    assert len(pack_members("action")) >= 7

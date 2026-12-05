@@ -7,7 +7,7 @@
 - 依存は numpy / scipy のみに保つ。ffmpeg は任意(無ければ WAV だけ出す)
 - テスト: `python -m pytest -q`(継ぎ目の段差と見本のレンダリングを確認する)
 - 効果音(`"type": "sfx"`)は `render_sfx` で処理する。こちらはループしないので、余白を足して循環処理を普通の畳み込みとして使い、最後に `duration` で切ってフェードする
-- 見本を追加したら README の表にも足す(`test_all_examples_valid` は examples/ を自動で全部見る)。効果音パックに入れるなら名前の頭を `sfx_ui_` / `sfx_ind_` / `ind_` / `sfx_horror_` にする(`io.PACKS` が名前で振り分ける)
+- 見本を追加したら README の表にも足す(`test_all_examples_valid` は examples/ を自動で全部見る)。効果音パックに入れるなら名前の頭を `sfx_ui_` / `sfx_ind_` / `ind_` / `sfx_horror_` にする(`io.PACKS` が名前で振り分ける)。ほかに `sfx_act_`(アクション)/ `sfx_step_`(足音)/ `sfx_retro_`(レトロ)
 - 乱数は `part_rng(spec, トラック名)` でパートごとに作る。全体で1つの乱数を共有しないこと(1パートの修正が他パートの揺らぎを変えてしまう)
 - 音量の最終処理は `apply_master` に集約。`master.gain_db` があればその値で固定し、無ければピークに合わせる
 - チップ音源は `CHIP` にも登録する(humanize の既定が 0 になり、`fast_arp` が使える)
@@ -22,3 +22,4 @@
 - コンプ・ダッキングは `compress` / `duck_gain`(ブロック単位で音量を測る)。ループ区間は `_smooth(..., loop=True)` で2周回して定常状態にする。トラック処理は2周: 1周目で各トラックのモノラル音を集め、2周目でコンプ→ダッキング→ディレイ→定位
 - FFT は `scipy.fft`(`sfft`)を使う。ループ長は大きな素数を含むことが多く、numpy の FFT だと数倍遅い
 - 試聴画面は `preview.py`(テンプレートは同ファイル内)。鼻歌は `hum.py`(YIN 法)
+- 見本を足したら `python tools/quality.py <名前>` で品質基準(ラウドネス・true peak・つなぎ目)を確かめる。基準は tools/quality.py と README の「品質基準」。外れたら指示書の `master.target_lufs` / `peak` で合わせる

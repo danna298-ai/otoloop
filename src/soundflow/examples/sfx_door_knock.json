@@ -9,5 +9,6 @@
     {"instrument": "knock", "at": 0.8,  "vel": 0.95, "volume": 0.8, "reverb": 0.35, "params": {"body": 148}}
   ],
   "reverb": {"seconds": 1.6, "damp": 4000, "level": 0.7},
-  "fade_out": 0.3
+  "fade_out": 0.3,
+  "master": {"target_lufs": -18}
 }

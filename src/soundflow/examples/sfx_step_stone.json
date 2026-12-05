@@ -1,0 +1,67 @@
+{
+  "type": "sfx",
+  "title": "足音: 石の廊下を歩く",
+  "duration": 2.35,
+  "seed": 2,
+  "events": [
+    {
+      "instrument": "footstep",
+      "at": 0.05,
+      "vel": 0.95,
+      "volume": 0.8,
+      "pan": -0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "stone",
+        "weight": 1.0
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 0.55,
+      "vel": 0.85,
+      "volume": 0.8,
+      "pan": 0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "stone",
+        "weight": 1.0
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 1.05,
+      "vel": 0.95,
+      "volume": 0.8,
+      "pan": -0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "stone",
+        "weight": 1.0
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 1.55,
+      "vel": 0.85,
+      "volume": 0.8,
+      "pan": 0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "stone",
+        "weight": 1.0
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 1.4,
+    "damp": 5000,
+    "level": 0.4
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  },
+  "fade_out": 0.1
+}

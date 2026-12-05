@@ -192,6 +192,9 @@ PACKS = {
                    lambda n: n.startswith("sfx_ind_") or n.startswith("ind_")),
     "horror": ("ホラー(ジャンプスケア・ノック・横切る音・金属音・這う音・引きずる音)",
                lambda n: n.startswith("sfx_horror_") or n in ("sfx_jumpscare", "sfx_door_knock", "sfx_whoosh", "sfx_metal_hit")),
+    "action": ("アクション・魔法(爆発・剣・打撃・回復・詠唱・アイテム入手)", lambda n: n.startswith("sfx_act_")),
+    "footsteps": ("足音(木・石・草・砂利)", lambda n: n.startswith("sfx_step_")),
+    "retro": ("レトロ(8bit風のジャンプ・コイン・ダメージ・パワーアップ)", lambda n: n.startswith("sfx_retro_")),
     "bgm": ("BGMの見本(チル・ホラー・ファミコン風)",
             lambda n: not n.startswith("sfx_") and not n.startswith("ind_")),
 }

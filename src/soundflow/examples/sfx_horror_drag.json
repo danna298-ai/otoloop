@@ -48,7 +48,7 @@
   },
   "master": {
     "drive": 0,
-    "peak": 0.89,
+    "peak": 0.86,
     "target_lufs": -18
   },
   "fade_out": 0.6

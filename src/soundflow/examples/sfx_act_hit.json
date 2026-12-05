@@ -1,0 +1,40 @@
+{
+  "type": "sfx",
+  "title": "打撃が当たる",
+  "duration": 0.6,
+  "seed": 11,
+  "events": [
+    {
+      "instrument": "impact",
+      "at": 0.0,
+      "vel": 0.8,
+      "volume": 0.7,
+      "reverb": 0.1,
+      "params": {
+        "length": 0.35,
+        "crack": 0.9
+      }
+    },
+    {
+      "instrument": "click",
+      "at": 0.0,
+      "vel": 0.8,
+      "volume": 0.5,
+      "params": {
+        "tone": 1800,
+        "length": 0.04
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.5,
+    "damp": 5000,
+    "level": 0.2
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.1
+}

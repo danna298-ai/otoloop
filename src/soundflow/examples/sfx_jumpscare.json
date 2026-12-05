@@ -17,6 +17,6 @@
     {"type": "static", "at": 0.75, "length": 0.8, "volume": 0.35, "fade": 0.02}
   ],
   "reverb": {"seconds": 3.0, "damp": 5000, "level": 0.8},
-  "master": {"drive": 1.6, "peak": 0.89},
+  "master": {"drive": 1.6, "peak": 0.89, "target_lufs": -14},
   "fade_out": 0.4
 }

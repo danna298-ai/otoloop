@@ -51,5 +51,5 @@
   ],
 
   "reverb": {"seconds": 6.0, "damp": 3500, "level": 1.0},
-  "master": {"low_cut": 25, "high_cut": 11000, "drive": 1.4, "peak": 0.85}
+  "master": {"low_cut": 25, "high_cut": 11000, "drive": 1.4, "peak": 0.85, "target_lufs": -18}
 }

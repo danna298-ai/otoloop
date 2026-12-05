@@ -8,5 +8,6 @@
     {"instrument": "whoosh", "at": 0.15, "length": 0.8, "pitch": "C5", "vel": 0.7, "volume": 0.6, "pan": 0.6, "reverb": 0.4, "params": {"down": true}}
   ],
   "reverb": {"seconds": 1.5, "damp": 6000, "level": 0.6},
-  "fade_out": 0.2
+  "fade_out": 0.2,
+  "master": {"target_lufs": -18}
 }
