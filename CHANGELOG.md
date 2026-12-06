@@ -2,7 +2,7 @@
 
 ## 未リリース
 
-- 名前を soundflow から **OtoLoop** に変更。パッケージ名・import 名・コマンドは `otoloop`(同名の音楽ソフトとの混同を避けるため)
+- 名前を soundflow から **OtoLoop** に変更(リポジトリも danna298-ai/otoloop に移動)。パッケージ名・import 名・コマンドは `otoloop`(同名の音楽ソフトとの混同を避けるため)
 - ライセンスを追加: コードは MIT、見本の指示書と書き出した音声は CC0 1.0
 - README にライセンスの範囲・AI 利用の注意・既知の制約を追記
 - pyproject.toml に作者・ライセンス・URL・キーワードを追加

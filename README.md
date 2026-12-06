@@ -20,11 +20,11 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 ## インストール
 
 ```bash
-pip install git+https://github.com/danna298-ai/soundflow.git
+pip install git+https://github.com/danna298-ai/otoloop.git
 ```
 
-更新するときは `pip install -U --force-reinstall git+https://github.com/danna298-ai/soundflow.git`。
-プロジェクトの `requirements.txt` に `otoloop @ git+https://github.com/danna298-ai/soundflow.git` と書いても入ります。
+更新するときは `pip install -U --force-reinstall git+https://github.com/danna298-ai/otoloop.git`。
+プロジェクトの `requirements.txt` に `otoloop @ git+https://github.com/danna298-ai/otoloop.git` と書いても入ります。
 
 OGG / MP3 も出すなら ffmpeg を入れてください(Windows: `winget install Gyan.FFmpeg`)。
 
@@ -75,7 +75,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 
 ```markdown
 ## BGM・効果音
-- BGMは OtoLoop で作る(`pip install git+https://github.com/danna298-ai/soundflow.git`)
+- BGMは OtoLoop で作る(`pip install git+https://github.com/danna298-ai/otoloop.git`)
 - 書き方は `otoloop guide` を実行して読む
 - 指示書は `audio/specs/*.json`、出力は `audio/bgm/` に置く
 - 修正を頼まれたら、該当パートだけ指示書を直して `otoloop render` し直す

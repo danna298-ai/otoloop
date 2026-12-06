@@ -21,9 +21,9 @@ classifiers = [
 dependencies = ["numpy>=1.22", "scipy>=1.8"]
 
 [project.urls]
-Homepage = "https://github.com/danna298-ai/soundflow"
-Issues = "https://github.com/danna298-ai/soundflow/issues"
-Changelog = "https://github.com/danna298-ai/soundflow/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/danna298-ai/otoloop"
+Issues = "https://github.com/danna298-ai/otoloop/issues"
+Changelog = "https://github.com/danna298-ai/otoloop/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
