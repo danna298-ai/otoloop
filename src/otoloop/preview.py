@@ -50,7 +50,7 @@ def build_preview(spec, compare_spec=None, title=None):
     """試聴画面の HTML 文字列を返す"""
     r = _render(spec)
     data = {
-        "title": title or spec.get("title", "soundflow"),
+        "title": title or spec.get("title", "OtoLoop"),
         "sfx": r["sfx"],
         "bpm": spec.get("bpm"),
         "beatsPerBar": spec.get("beats_per_bar", 4),

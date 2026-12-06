@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
-from soundflow import render_spec, load_spec, example_path, note_to_midi, SR
-from soundflow.engine import validate
+from otoloop import render_spec, load_spec, example_path, note_to_midi, SR
+from otoloop.engine import validate
 
 
 def tiny_spec():
@@ -93,18 +93,18 @@ def test_sfx_render():
 
 
 def test_sfx_validate():
-    from soundflow.engine import validate_sfx
+    from otoloop.engine import validate_sfx
     with pytest.raises(ValueError, match="pitch"):
         validate_sfx({"type": "sfx", "duration": 1, "events": [{"instrument": "metal"}]})
 
 
-from soundflow import list_examples as _list_examples
+from otoloop import list_examples as _list_examples
 
 
 @pytest.mark.parametrize("name", _list_examples())
 def test_all_examples_valid(name):
-    from soundflow.engine import validate_sfx
-    from soundflow import list_examples
+    from otoloop.engine import validate_sfx
+    from otoloop import list_examples
     assert name in list_examples()
     s = load_spec(example_path(name))
     (validate_sfx if s.get("type") == "sfx" else validate)(s)
@@ -153,7 +153,7 @@ def test_drum_minus_6db_changes_only_drums():
 
 def test_render_info_and_lock(tmp_path):
     import json
-    from soundflow import render_file
+    from otoloop import render_file
     p = tmp_path / "song.json"
     p.write_text(json.dumps(tiny_spec(), ensure_ascii=False, indent=2), encoding="utf-8")
     files, sec, info = render_file(str(p), str(tmp_path / "out"), ["wav"], lock_gain=True, seam=True)
@@ -169,7 +169,7 @@ def test_render_info_and_lock(tmp_path):
 
 # ---------------------------------------------------------------- チップチューン・MIDI
 def test_chip_instruments():
-    from soundflow.engine import inst_pulse, inst_triangle, inst_wave, inst_noise
+    from otoloop.engine import inst_pulse, inst_triangle, inst_wave, inst_noise
     r = np.random.default_rng(0)
     for y in [inst_pulse(440, 0.3, 0.8, r, {"duty": 0.125, "decay": 3}),
               inst_pulse(440, 0.3, 0.8, r, {"duty_seq": [0.125, 0.5], "_arp": [261.6, 329.6, 392.0], "_arp_frames": 1}),
@@ -180,7 +180,7 @@ def test_chip_instruments():
 
 
 def test_midi_export():
-    from soundflow.midi import spec_to_midi
+    from otoloop.midi import spec_to_midi
     data = spec_to_midi(load_spec(example_path("chip_field_01")))
     assert data[:4] == b"MThd"
     assert data.count(b"MTrk") == 7
@@ -198,7 +198,7 @@ def intro_spec():
 
 
 def test_intro_loop_structure():
-    from soundflow.engine import render_full
+    from otoloop.engine import render_full
     r = render_full(intro_spec())
     a, I, Lp = r["audio"], r["loop_start"], r["loop_length"]
     assert I == int(round(4 * 0.5 * SR)) and len(a) == I + Lp
@@ -216,7 +216,7 @@ def test_intro_bars_validation():
 
 
 def test_stems_sum_to_mix_when_no_drive():
-    from soundflow.engine import render_full
+    from otoloop.engine import render_full
     s = intro_spec()
     s["master"] = {"drive": 0}
     r = render_full(s, stems=True)
@@ -227,8 +227,8 @@ def test_stems_sum_to_mix_when_no_drive():
 
 def test_loop_metadata_files(tmp_path):
     import json, struct, shutil
-    from soundflow import render_file
-    from soundflow.analysis import read_loop_points
+    from otoloop import render_file
+    from otoloop.analysis import read_loop_points
     p = tmp_path / "song.json"
     p.write_text(json.dumps(intro_spec()), encoding="utf-8")
     fmts = ["wav", "ogg"] if shutil.which("ffmpeg") else ["wav"]
@@ -244,7 +244,7 @@ def test_loop_metadata_files(tmp_path):
 
 
 def test_target_lufs():
-    from soundflow.loudness import lufs
+    from otoloop.loudness import lufs
     s = tiny_spec()
     s["master"] = {"target_lufs": -20}
     a = render_spec(s)
@@ -261,12 +261,12 @@ def test_track_eq():
     a = render_spec(s)
     s["tracks"][0]["eq"] = {"high_cut": 300}
     b = render_spec(s)
-    from soundflow.analysis import band_shares
+    from otoloop.analysis import band_shares
     assert band_shares(b.mean(1))["中低域"] < band_shares(a.mean(1))["中低域"]
 
 
 def test_analyze_spec_report():
-    from soundflow.analysis import analyze_spec, text_report
+    from otoloop.analysis import analyze_spec, text_report
     rep = analyze_spec(intro_spec())
     assert {"lufs", "true_peak_db", "bands", "parts", "clashes", "score", "suggestions", "bars_rms_db"} <= set(rep)
     assert len(rep["bars_rms_db"]) == 4
@@ -278,7 +278,7 @@ def test_analyze_spec_report():
 
 
 def test_texture_pan():
-    from soundflow.engine import render_full, circ_filter
+    from otoloop.engine import render_full, circ_filter
     s = tiny_spec()
     s["tracks"] = [s["tracks"][0]]
     s["textures"] = [{"name": "r", "type": "wind", "volume": 0.1, "pan": 0.9, "width": 0.1},
@@ -299,14 +299,14 @@ def test_texture_pan():
 
 # ---------------------------------------------------------------- 動き・這う音
 def test_path_curve_wraps_in_loop():
-    from soundflow.engine import path_curve
+    from otoloop.engine import path_curve
     c = path_curve([[0, -1], [2, 1], [3, 0]], 100, 400, offset=0, loop=(0, 400))
     assert c[0] == -1 and abs(c[200] - 1) < 1e-9 and abs(c[300]) < 1e-9
     assert abs(c[399] - (-1)) < 0.02  # 最後の点から最初の点へ回り込む
 
 
 def test_moving_source_and_seam():
-    from soundflow.engine import render_full
+    from otoloop.engine import render_full
     s = tiny_spec()
     s["tracks"] = [{"name": "crawler", "instrument": "crawl", "volume": 0.6, "reverb": 0.0,
                     "notes": [[0, 8, "A2", 0.9]], "params": {"speed": 3},
@@ -327,7 +327,7 @@ def test_moving_source_and_seam():
 
 
 def test_new_instruments_and_textures():
-    from soundflow.engine import inst_crawl, inst_tone, inst_hiss, inst_click, inst_clank, TEXTURE
+    from otoloop.engine import inst_crawl, inst_tone, inst_hiss, inst_click, inst_clank, TEXTURE
     r = np.random.default_rng(0)
     for y in [inst_crawl(110, 2.0, 0.8, r, {"wet": 0.5}), inst_tone(880, 0.1, 1, r, {"wave": "square", "slide": 12}),
               inst_tone(440, 0.2, 1, r, {"wave": "saw"}), inst_hiss(0, 0.5, 1, r, {}), inst_click(1, r, {}), inst_clank(1, r, {"size": 1.5})]:
@@ -348,7 +348,7 @@ def test_sfx_motion():
 
 
 def test_lufs_peak_cap():
-    from soundflow.engine import render_sfx
+    from otoloop.engine import render_sfx
     spec = {"type": "sfx", "duration": 0.15, "events": [{"instrument": "click", "at": 0}], "master": {"target_lufs": -6, "drive": 0}}
     a = render_sfx(spec)
     assert np.abs(a).max() <= 0.9
@@ -358,7 +358,7 @@ def test_lufs_peak_cap():
 # ---------------------------------------------------------------- バリエーション・パック
 @pytest.mark.parametrize("preset", ["night", "tense", "calm", "chip", "title"])
 def test_variants_valid(preset):
-    from soundflow.variant import make_variant
+    from otoloop.variant import make_variant
     base = load_spec(example_path("chill_ambient_01"))
     v, log = make_variant(base, preset)
     validate(v)
@@ -367,7 +367,7 @@ def test_variants_valid(preset):
 
 
 def test_variant_transpose_and_chip_render():
-    from soundflow.variant import make_variant
+    from otoloop.variant import make_variant
     base = tiny_spec()
     v, _ = make_variant(base, None, semitones=2)
     assert v["progression"][0]["notes"][0] == "D4"
@@ -379,7 +379,7 @@ def test_variant_transpose_and_chip_render():
 
 def test_pack(tmp_path):
     import json
-    from soundflow.io import pack_members, render_pack
+    from otoloop.io import pack_members, render_pack
     ui = pack_members("ui")
     assert "sfx_ui_click" in ui and all(n.startswith("sfx_ui_") for n in ui)
     files, index = render_pack("ui", str(tmp_path), ["wav"])
@@ -390,7 +390,7 @@ def test_pack(tmp_path):
 
 # ---------------------------------------------------------------- 音色・ダイナミクス・試聴画面・鼻歌
 def test_pluck_tuning():
-    from soundflow.engine import inst_pluck, mtof
+    from otoloop.engine import inst_pluck, mtof
     r = np.random.default_rng(0)
     for note in (45, 57, 69, 81):
         f = mtof(note)
@@ -403,7 +403,7 @@ def test_pluck_tuning():
 
 
 def test_strings_choir():
-    from soundflow.engine import inst_strings, inst_choir
+    from otoloop.engine import inst_strings, inst_choir
     r = np.random.default_rng(0)
     for v in ("a", "o", "u", "e", "i"):
         y = inst_choir(220, 0.5, 0.8, r, {"vowel": v, "voices": 2})
@@ -423,7 +423,7 @@ def dyn_spec():
 
 
 def test_duck_depth():
-    from soundflow.engine import render_full
+    from otoloop.engine import render_full
     import copy
     s = dyn_spec()
     a = render_full(copy.deepcopy(s), stems=True)["stems"]["pad"].mean(1)
@@ -444,7 +444,7 @@ def test_duck_missing_source():
 
 
 def test_compressor_reduces_peaks():
-    from soundflow.engine import render_full
+    from otoloop.engine import render_full
     import copy
     s = dyn_spec()
     a = render_full(copy.deepcopy(s), stems=True)["stems"]["bass"]
@@ -464,7 +464,7 @@ def test_dynamics_keep_seam():
 
 
 def test_preview_html():
-    from soundflow.preview import build_preview
+    from otoloop.preview import build_preview
     s = tiny_spec()
     h = build_preview(s, compare_spec=tiny_spec())
     assert h.startswith("<!DOCTYPE html>")
@@ -491,13 +491,13 @@ def _synth_hum(truth, bpm, seed=3):
 
 def test_hum_transcribe(tmp_path):
     from scipy.io import wavfile
-    from soundflow.hum import transcribe, load_audio, insert_into_spec
+    from otoloop.hum import transcribe, load_audio, insert_into_spec
     truth = [(0, 1, 60), (1, 0.5, 62), (1.5, 0.5, 64), (2, 1, 65), (3, 1, 67), (4, 0.5, 67), (4.5, 0.5, 69), (5, 1.5, 67)]
     x = _synth_hum(truth, 100)
     p = tmp_path / "hum.wav"
     wavfile.write(p, SR, (x * 32767).astype(np.int16))
     notes, info = transcribe(load_audio(str(p)), bpm=100, grid=0.5)
-    from soundflow.variant import midi_to_name
+    from otoloop.variant import midi_to_name
     assert [n[:3] for n in notes] == [[b, l, midi_to_name(m)] for b, l, m in truth]
     spec, how = insert_into_spec(tiny_spec(), notes, "hummed", "bell", 4)
     assert how == "added" and spec["tracks"][-1]["notes"][0][0] == 4
@@ -505,8 +505,8 @@ def test_hum_transcribe(tmp_path):
 
 def test_footstep_surfaces_differ():
     import numpy as np
-    from soundflow.engine import inst_footstep
-    from soundflow.analysis import band_shares
+    from otoloop.engine import inst_footstep
+    from otoloop.analysis import band_shares
     rng = lambda: np.random.default_rng(0)
     hi = {}
     for s in ("wood", "stone", "grass", "gravel", "metal", "snow"):
@@ -521,7 +521,7 @@ def test_footstep_surfaces_differ():
 
 def test_explosion_and_sparkle():
     import numpy as np
-    from soundflow.engine import inst_explosion, inst_sparkle
+    from otoloop.engine import inst_explosion, inst_sparkle
     small = inst_explosion(0.9, np.random.default_rng(1), {"size": 0.5})
     big = inst_explosion(0.9, np.random.default_rng(1), {"size": 1.6})
     assert len(big) > len(small)
@@ -530,7 +530,7 @@ def test_explosion_and_sparkle():
 
 
 def test_new_packs():
-    from soundflow.io import pack_members
+    from otoloop.io import pack_members
     assert len(pack_members("footsteps")) >= 4
     assert len(pack_members("action")) >= 7
     assert len(pack_members("retro")) >= 4

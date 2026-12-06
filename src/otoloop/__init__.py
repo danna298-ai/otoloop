@@ -1,6 +1,6 @@
-"""soundflow: JSONの指示書から継ぎ目のないループBGMを合成する。
+"""otoloop: JSONの指示書から継ぎ目のないループBGMを合成する。
 
-    from soundflow import render_spec, save_audio, load_spec
+    from otoloop import render_spec, save_audio, load_spec
     audio = render_spec(load_spec("bgm.json"))     # (サンプル数, 2) の float 配列
     save_audio(audio, "out/bgm", formats=["wav", "ogg"])
     write_midi(spec, "out/bgm.mid")

@@ -8,9 +8,9 @@
 """
 import json, sys
 from concurrent.futures import ProcessPoolExecutor
-from soundflow.engine import load_spec
-from soundflow.io import list_examples
-from soundflow.analysis import analyze_spec
+from otoloop.engine import load_spec
+from otoloop.io import list_examples
+from otoloop.analysis import analyze_spec
 import importlib.resources as ir
 
 BGM_LUFS = -18.0
@@ -41,7 +41,7 @@ def sfx_target(name):
 
 
 def check(name):
-    path = ir.files("soundflow") / "examples" / f"{name}.json"
+    path = ir.files("otoloop") / "examples" / f"{name}.json"
     spec = load_spec(str(path))
     rep = analyze_spec(spec)
     sfx = rep["kind"] == "sfx"

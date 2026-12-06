@@ -51,7 +51,7 @@ def save_audio(audio, base_path, formats=("wav", "ogg"), loop=None):
                 _add_smpl_chunk(path, *loop)
         elif fmt in CODECS:
             if not ffmpeg:
-                print(f"[soundflow] ffmpeg が見つからないため {fmt} を出力しませんでした")
+                print(f"[otoloop] ffmpeg が見つからないため {fmt} を出力しませんでした")
                 continue
             if tmp_wav is None:
                 fd, tmp_wav = tempfile.mkstemp(suffix=".wav")
@@ -228,13 +228,13 @@ def render_pack(pack, out_dir="out", formats=("ogg",)):
 
 
 def example_path(name="chill_ambient_01"):
-    return str(resources.files("soundflow") / "examples" / f"{name}.json")
+    return str(resources.files("otoloop") / "examples" / f"{name}.json")
 
 
 def list_examples():
-    d = resources.files("soundflow") / "examples"
+    d = resources.files("otoloop") / "examples"
     return sorted(f.name[:-5] for f in d.iterdir() if f.name.endswith(".json"))
 
 
 def guide_text():
-    return (resources.files("soundflow") / "GUIDE.md").read_text(encoding="utf-8")
+    return (resources.files("otoloop") / "GUIDE.md").read_text(encoding="utf-8")

@@ -1,6 +1,6 @@
 """指示書から標準MIDIファイル(SMF タイプ1)を書き出す。外部ライブラリなし。
 
-soundflow の音色は MIDI に入らないので、GM音色に近いものを割り当てる。
+OtoLoop の音色は MIDI に入らないので、GM音色に近いものを割り当てる。
 DAW で開いて好きな音源(SoundFont / VST)に差し替える前提。
 """
 import struct
@@ -9,7 +9,7 @@ from .engine import track_events, part_volume, note_to_midi
 
 TPQ = 480  # 4分音符あたりの tick 数
 
-# soundflow の楽器 → GM 音色番号(0始まり)
+# OtoLoop の楽器 → GM 音色番号(0始まり)
 GM_PROGRAM = {
     "pad": 89, "epiano": 4, "bass": 38, "bell": 9, "drone": 94, "metal": 14,
     "musicbox": 10, "riser": 101, "whoosh": 121, "crawl": 122, "tone": 80, "hiss": 121, "pluck": 24, "strings": 48, "choir": 52, "pulse": 80, "triangle": 38, "wave": 81,
@@ -66,7 +66,7 @@ def spec_to_midi(spec):
 
     head = [(0, 0, b"\xff\x51\x03" + tempo.to_bytes(3, "big")),
             (0, 0, bytes([0xFF, 0x58, 0x04, bpb, 2, 24, 8])),
-            (0, 0, _meta_text(0x03, spec.get("title", "soundflow")))]
+            (0, 0, _meta_text(0x03, spec.get("title", "OtoLoop")))]
     if not is_sfx:
         end_tick = int(round(spec["bars"] * bpb * TPQ))
         if spec.get("intro_bars"):

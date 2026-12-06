@@ -1,15 +1,15 @@
-# soundflow 指示書ガイド(AIエージェント向け)
+# OtoLoop 指示書ガイド(AIエージェント向け)
 
-soundflow は JSON の「指示書」を読み、numpy だけで音を合成して **継ぎ目のないループ** を書き出す。
-曲を作る・直すときは、指示書の JSON を書き換えて `soundflow render` を実行する。
+OtoLoop は JSON の「指示書」を読み、numpy だけで音を合成して **継ぎ目のないループ** を書き出す。
+曲を作る・直すときは、指示書の JSON を書き換えて `otoloop render` を実行する。
 音源ファイルは使わないので、出力は自由に使える(著作権の心配がない)。
 
 ## 基本の流れ
 
-1. `soundflow example my_song.json` で見本をコピー(または一から書く)
+1. `otoloop example my_song.json` で見本をコピー(または一から書く)
 2. 依頼された雰囲気に合わせて JSON を編集
-3. `soundflow render my_song.json --out audio/bgm --loops 3`
-4. **`soundflow analyze my_song.json` で点検し、提案を見て直す**(あなたは音を聴けないので、これが耳の代わり。下の「点検(analyze)」参照)
+3. `otoloop render my_song.json --out audio/bgm --loops 3`
+4. **`otoloop analyze my_song.json` で点検し、提案を見て直す**(あなたは音を聴けないので、これが耳の代わり。下の「点検(analyze)」参照)
 5. 曲の形が決まったら `--lock-gain` を付けて一度書き出し、全体音量を固定する
 6. 「ここを直して」と言われたら、該当パートだけ JSON を直して再レンダリング(他のパートは触らない。下の「修正のルール」参照)
 
@@ -199,7 +199,7 @@ soundflow は JSON の「指示書」を読み、numpy だけで音を合成し�
 - 「全体を包む」音は、中央の低い音 + 左右に少しずらした高めの音(音程やうなりを左右で変える)で作る。1つのパートを広げるより自然に広がる
 - 「どこかにある」音は pan を ±0.8 前後、width を 0〜0.2 にする。±1 にすると片耳だけで鳴って不自然になりやすい
 - 物の音(テレビ・窓)のリバーブは少なめ、部屋全体の音は多めにすると、手前と奥ができる
-- 確認は `--stems` で書き出したパートを聴くか、`soundflow analyze` の「左右の相関」を見る
+- 確認は `--stems` で書き出したパートを聴くか、`otoloop analyze` の「左右の相関」を見る
 
 ## 動かす(位置・距離・音量の時間変化)
 
@@ -251,7 +251,7 @@ soundflow は JSON の「指示書」を読み、numpy だけで音を合成し�
 
 ## 修正のルール
 
-- 修正の前に全体音量を固定しておく(`soundflow render 曲.json --lock-gain`)。固定していないと、あるパートを小さくしたとき全体が持ち上がって、他のパートが大きく聞こえてしまう
+- 修正の前に全体音量を固定しておく(`otoloop render 曲.json --lock-gain`)。固定していないと、あるパートを小さくしたとき全体が持ち上がって、他のパートが大きく聞こえてしまう
 - 音量の修正は `gain_db` で。「ドラムを6dB下げて」なら、ドラムの各トラックに `"gain_db": -6` を足すだけ
 - 乱数はトラック名(`name`)と `seed` から決まる。**`seed` と、触らないトラックの `name` は変えない**。そうすれば、触らないパートの音は1サンプルも変わらない
 - 「前半はそのまま、後半だけ」→ 後半用のトラックを新しく足して `bars` で範囲を絞るか、既存トラックの後半の notes だけを書き換える。前半の notes には触らない
@@ -280,10 +280,10 @@ soundflow は JSON の「指示書」を読み、numpy だけで音を合成し�
 ## 点検(analyze)
 
 ```
-soundflow analyze 曲.json                 # 指示書を点検(パートごとの情報も出る)
-soundflow analyze 曲.json --target mobile # ラウドネスの目安: mobile(-16) / portable(-18, 既定) / console(-24) / 数値
-soundflow analyze audio/bgm/曲_loop.ogg   # 書き出した音声も点検できる(ループ位置を自動で読む)
-soundflow analyze 曲.json --json          # 機械で読みやすい形
+otoloop analyze 曲.json                 # 指示書を点検(パートごとの情報も出る)
+otoloop analyze 曲.json --target mobile # ラウドネスの目安: mobile(-16) / portable(-18, 既定) / console(-24) / 数値
+otoloop analyze audio/bgm/曲_loop.ogg   # 書き出した音声も点検できる(ループ位置を自動で読む)
+otoloop analyze 曲.json --json          # 機械で読みやすい形
 ```
 
 読み方と直し方:
@@ -305,10 +305,10 @@ soundflow analyze 曲.json --json          # 機械で読みやすい形
 ## バリエーション(雰囲気違いの版を作る)
 
 ```
-soundflow variant 曲.json --preset night            # 曲_night.json を作る
-soundflow variant 曲.json --preset tense --render   # 作ってそのまま書き出す
-soundflow variant 曲.json --transpose -3 --tempo 0.9 -o 曲_low.json
-soundflow variant --list                            # プリセット一覧
+otoloop variant 曲.json --preset night            # 曲_night.json を作る
+otoloop variant 曲.json --preset tense --render   # 作ってそのまま書き出す
+otoloop variant 曲.json --transpose -3 --tempo 0.9 -o 曲_low.json
+otoloop variant --list                            # プリセット一覧
 ```
 
 | プリセット | 変わること |
@@ -325,23 +325,23 @@ soundflow variant --list                            # プリセット一覧
 ## 効果音パック
 
 ```
-soundflow pack --list                         # パックと中身
-soundflow pack ui --out audio/sfx             # UI音をまとめて書き出す(一覧 pack.json つき)
-soundflow pack industrial --format ogg,wav    # 工場・機械の音
-soundflow pack horror                         # ホラーの効果音
+otoloop pack --list                         # パックと中身
+otoloop pack ui --out audio/sfx             # UI音をまとめて書き出す(一覧 pack.json つき)
+otoloop pack industrial --format ogg,wav    # 工場・機械の音
+otoloop pack horror                         # ホラーの効果音
 ```
 
 - `ui` … クリック・カーソル・決定・キャンセル・エラー・コイン・レベルアップ・通知・購入
 - `industrial` … プレス・蒸気・金属音・歯車・警報・生産完了・ドリル + 工場/機械室の環境音ループ
 - `horror` … ジャンプスケア・ノック・横切る音・金属音・這って横切る音・引きずって近づく音
 - UI と工場の効果音は -16 LUFS に揃えてある(`master.target_lufs`)。とても短い音はピークで止まるので少し小さめ
-- 音を変えたいときは `soundflow example --from sfx_ui_coin` でコピーして直す
+- 音を変えたいときは `otoloop example --from sfx_ui_coin` でコピーして直す
 
 ## 試聴画面(preview)
 
 ```
-soundflow preview 曲.json                       # 曲_preview.html を作る
-soundflow preview 曲.json --compare 修正前.json  # A/B で聴き比べ
+otoloop preview 曲.json                       # 曲_preview.html を作る
+otoloop preview 曲.json --compare 修正前.json  # A/B で聴き比べ
 ```
 
 - パートごとの音を埋め込んだ HTML 1ファイル。ブラウザ(Chrome / Edge / Firefox)で開くと、ループ再生しながらパートごとにミュート(M)・ソロ(S)・音量を変えられる
@@ -351,9 +351,9 @@ soundflow preview 曲.json --compare 修正前.json  # A/B で聴き比べ
 ## 鼻歌からメロディ(hum)
 
 ```
-soundflow hum 録音.wav --bpm 100                                  # notes を表示
-soundflow hum 録音.m4a --bpm 100 --key "C major" --octave 1 -o melody.json
-soundflow hum 録音.wav --bpm 100 --into 曲.json --track melody --at 16   # 曲の17拍目からに書き込む
+otoloop hum 録音.wav --bpm 100                                  # notes を表示
+otoloop hum 録音.m4a --bpm 100 --key "C major" --octave 1 -o melody.json
+otoloop hum 録音.wav --bpm 100 --into 曲.json --track melody --at 16   # 曲の17拍目からに書き込む
 ```
 
 - 鼻歌・ハミング・口笛・楽器の単音を、`notes`([開始拍, 長さ, 音名, 強さ])に起こす
@@ -375,7 +375,7 @@ soundflow hum 録音.wav --bpm 100 --into 曲.json --track melody --at 16   # �
 - 用途:〈どの場面で流すか。例: ホラーゲームの探索パート〉
 - 雰囲気:〈例: 静かで不穏、何かがいる気配〉
 - 音のスタイル:〈例: アンビエント / ファミコン風 / ゲームボーイ風〉
-- 参考にする見本:〈soundflow example --list から。例: horror_ambient_01〉
+- 参考にする見本:〈otoloop example --list から。例: horror_ambient_01〉
 
 ## 仕様
 - 長さ:〈約30〜60秒〉。末尾から先頭へ継ぎ目なくループすること
@@ -385,9 +385,9 @@ soundflow hum 録音.wav --bpm 100 --into 曲.json --track melody --at 16   # �
 - 音量:〈例: target_lufs -18〉
 
 ## 手順と完了条件
-1. `soundflow guide` を読んでから、`audio/specs/〈名前〉.json` に指示書を書く
-2. `soundflow render audio/specs/〈名前〉.json --out audio/bgm --loops 3 --seam --lock-gain`
-3. `soundflow analyze audio/specs/〈名前〉.json` で点検し、提案のうち曲の狙いに合わないものを直して、もう一度書き出す
+1. `otoloop guide` を読んでから、`audio/specs/〈名前〉.json` に指示書を書く
+2. `otoloop render audio/specs/〈名前〉.json --out audio/bgm --loops 3 --seam --lock-gain`
+3. `otoloop analyze audio/specs/〈名前〉.json` で点検し、提案のうち曲の狙いに合わないものを直して、もう一度書き出す
 4. 表示されたピークが -1〜-3 dBFS に収まり、つなぎ目の段差の比が1未満であること(target_lufs を使うならピークはそれより低くてよい)
 5. 曲の構成(テンポ・キー・コード進行・各パートの役割)と、点検で直した点・あえて残した点を短く報告する
 ```
@@ -400,5 +400,5 @@ soundflow hum 録音.wav --bpm 100 --into 曲.json --track melody --at 16   # �
 - 直したいこと:〈例: ドラムの音量だけ6dB下げる / 前半8小節とメロディはそのまま、後半8小節だけ盛り上げる〉
 - 守ること:直す部分以外の音は変えない(seed と、触らないトラックの name・notes・音量を変えない)
 - 手順:master.gain_db が無ければ、修正前に一度 `--lock-gain` で固定してから直す
-- 完了条件:変更したトラックと変更内容を一覧で報告する。修正前後で `soundflow analyze` を比べ、狙った変化(例: ドラムのパートだけ -6 dB)になっていることを確認する
+- 完了条件:変更したトラックと変更内容を一覧で報告する。修正前後で `otoloop analyze` を比べ、狙った変化(例: ドラムのパートだけ -6 dB)になっていることを確認する
 ```

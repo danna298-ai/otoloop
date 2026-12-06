@@ -1,6 +1,6 @@
-soundflow sample specs and rendered audio
+OtoLoop sample specs and rendered audio
 
-The files in src/soundflow/examples/ and all audio rendered from them
+The files in src/otoloop/examples/ and all audio rendered from them
 (including the audio distributed on GitHub Releases) are dedicated to the
 public domain under CC0 1.0 Universal. The program code is under the MIT
 License (see LICENSE).

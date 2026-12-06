@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "soundflow"
+name = "otoloop"
 version = "0.6.0"
 description = "JSONの指示書から継ぎ目のないループBGMを合成するツール(AIエージェントから使う前提)"
 readme = "README.md"
@@ -29,10 +29,10 @@ Changelog = "https://github.com/danna298-ai/soundflow/blob/main/CHANGELOG.md"
 test = ["pytest>=7"]
 
 [project.scripts]
-soundflow = "soundflow.cli:main"
+otoloop = "otoloop.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-soundflow = ["examples/*.json", "GUIDE.md"]
+otoloop = ["examples/*.json", "GUIDE.md"]

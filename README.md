@@ -1,4 +1,4 @@
-# soundflow
+# OtoLoop
 
 JSONの「指示書」から、**継ぎ目のないループBGM** と **効果音(SE)** を合成するツールです。
 曲はAI(Claude Code / Codex など)に指示書を書かせて作ります。気に入らない部分は、そのパートの指示書だけ直して作り直せます。
@@ -15,7 +15,7 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 - UI音・工場/機械の音・ホラーの効果音パックをまとめて書き出せる
 - 試聴画面: パートごとにミュート・ソロ・音量、修正前後の A/B 比較ができる HTML を作る
 - 鼻歌の録音からメロディを起こして、指示書に書き込める
-- `soundflow analyze` で、ラウドネス・帯域バランス・埋もれ・ぶつかり・つなぎ目などを点検し、直し方まで提案(AIが音を聴かずに品質を確かめるため)
+- `otoloop analyze` で、ラウドネス・帯域バランス・埋もれ・ぶつかり・つなぎ目などを点検し、直し方まで提案(AIが音を聴かずに品質を確かめるため)
 
 ## インストール
 
@@ -24,37 +24,37 @@ pip install git+https://github.com/danna298-ai/soundflow.git
 ```
 
 更新するときは `pip install -U --force-reinstall git+https://github.com/danna298-ai/soundflow.git`。
-プロジェクトの `requirements.txt` に `soundflow @ git+https://github.com/danna298-ai/soundflow.git` と書いても入ります。
+プロジェクトの `requirements.txt` に `otoloop @ git+https://github.com/danna298-ai/soundflow.git` と書いても入ります。
 
 OGG / MP3 も出すなら ffmpeg を入れてください(Windows: `winget install Gyan.FFmpeg`)。
 
 ## 使い方
 
 ```bash
-soundflow example --list                               # 見本の一覧
-soundflow example my_bgm.json                          # 見本の指示書をコピー
-soundflow example scare.json --from sfx_jumpscare      # 見本を選んでコピー
-soundflow render my_bgm.json --out audio --loops 3     # ループ音源 + 試聴用MP3
-soundflow render my_bgm.json --solo bass               # ベースだけ鳴らして確認
-soundflow render my_bgm.json --seam                    # 末尾→先頭のつなぎ目を聴く確認用WAVも出す
-soundflow render my_bgm.json --lock-gain               # 全体音量を指示書に書き込んで固定(修正前に一度)
-soundflow render my_bgm.json --format wav,ogg,mid      # MIDIも出してDAWで仕上げる
-soundflow render my_bgm.json --stems                   # パートごとのループ音源 + stems.json
-soundflow analyze my_bgm.json                          # 点検レポート(--target mobile/portable/console)
-soundflow analyze out/my_bgm_loop.ogg                  # 書き出した音声も点検できる
-soundflow variant my_bgm.json --preset night           # 夜版の指示書を作る(night/tense/calm/chip/title)
-soundflow pack ui --out audio/sfx                      # 効果音パックをまとめて書き出す(ui/industrial/horror/bgm/all)
-soundflow preview my_bgm.json --compare old.json       # 試聴画面(HTML)。ミュート・ソロ・A/B比較
-soundflow hum humming.wav --bpm 100 --into my_bgm.json # 鼻歌からメロディを起こして書き込む
-soundflow guide                                        # 指示書の書き方を表示
+otoloop example --list                               # 見本の一覧
+otoloop example my_bgm.json                          # 見本の指示書をコピー
+otoloop example scare.json --from sfx_jumpscare      # 見本を選んでコピー
+otoloop render my_bgm.json --out audio --loops 3     # ループ音源 + 試聴用MP3
+otoloop render my_bgm.json --solo bass               # ベースだけ鳴らして確認
+otoloop render my_bgm.json --seam                    # 末尾→先頭のつなぎ目を聴く確認用WAVも出す
+otoloop render my_bgm.json --lock-gain               # 全体音量を指示書に書き込んで固定(修正前に一度)
+otoloop render my_bgm.json --format wav,ogg,mid      # MIDIも出してDAWで仕上げる
+otoloop render my_bgm.json --stems                   # パートごとのループ音源 + stems.json
+otoloop analyze my_bgm.json                          # 点検レポート(--target mobile/portable/console)
+otoloop analyze out/my_bgm_loop.ogg                  # 書き出した音声も点検できる
+otoloop variant my_bgm.json --preset night           # 夜版の指示書を作る(night/tense/calm/chip/title)
+otoloop pack ui --out audio/sfx                      # 効果音パックをまとめて書き出す(ui/industrial/horror/bgm/all)
+otoloop preview my_bgm.json --compare old.json       # 試聴画面(HTML)。ミュート・ソロ・A/B比較
+otoloop hum humming.wav --bpm 100 --into my_bgm.json # 鼻歌からメロディを起こして書き込む
+otoloop guide                                        # 指示書の書き方を表示
 ```
 
-`soundflow` コマンドが見つからないときは `python -m soundflow ...` でも動きます。
+`otoloop` コマンドが見つからないときは `python -m otoloop ...` でも動きます。
 
 ### Python から
 
 ```python
-from soundflow import load_spec, render_spec, save_audio, write_midi, render_file
+from otoloop import load_spec, render_spec, save_audio, write_midi, render_file
 
 spec = load_spec("my_bgm.json")
 audio = render_spec(spec)                         # shape (サンプル数, 2), 44.1kHz
@@ -65,7 +65,7 @@ write_midi(spec, "assets/bgm/title.mid")
 files, seconds, info = render_file("my_bgm.json", "out", ["wav", "ogg"], seam=True, stems=True)
 
 # 点検
-from soundflow.analysis import analyze_spec, text_report
+from otoloop.analysis import analyze_spec, text_report
 print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 ```
 
@@ -75,17 +75,17 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 
 ```markdown
 ## BGM・効果音
-- BGMは soundflow で作る(`pip install git+https://github.com/danna298-ai/soundflow.git`)
-- 書き方は `soundflow guide` を実行して読む
+- BGMは OtoLoop で作る(`pip install git+https://github.com/danna298-ai/soundflow.git`)
+- 書き方は `otoloop guide` を実行して読む
 - 指示書は `audio/specs/*.json`、出力は `audio/bgm/` に置く
-- 修正を頼まれたら、該当パートだけ指示書を直して `soundflow render` し直す
+- 修正を頼まれたら、該当パートだけ指示書を直して `otoloop render` し直す
 ```
 
-効果音は指示書に `"type": "sfx"` と書くだけで、同じ `soundflow render` で単発の音として書き出せます。
+効果音は指示書に `"type": "sfx"` と書くだけで、同じ `otoloop render` で単発の音として書き出せます。
 
 ## 収録している見本
 
-`soundflow example --list` で一覧、`soundflow pack --list` でパックごとの中身が見られます。
+`otoloop example --list` で一覧、`otoloop pack --list` でパックごとの中身が見られます。
 
 ### BGM
 
@@ -133,28 +133,28 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 
 ## AIへの頼み方
 
-`soundflow guide` の最後に「依頼テンプレート」(新しく作る / 直す)があります。
+`otoloop guide` の最後に「依頼テンプレート」(新しく作る / 直す)があります。
 出力形式・ピーク・つなぎ目の確認まで完了条件に入っているので、そのまま貼って使えます。
 
 ## ライセンス
 
-- **プログラム(src/soundflow/ のコード)**: MIT License([LICENSE](LICENSE))
-- **見本の指示書(src/soundflow/examples/)と、そこから書き出した音声**: CC0 1.0([LICENSE-SAMPLES](LICENSE-SAMPLES))。クレジット表記なしで、商用ゲームを含めて自由に使えます
-- **あなたが書いた指示書と、そこから書き出した音声**: あなたのものです。soundflow 側は権利を主張しません
+- **プログラム(src/otoloop/ のコード)**: MIT License([LICENSE](LICENSE))
+- **見本の指示書(src/otoloop/examples/)と、そこから書き出した音声**: CC0 1.0([LICENSE-SAMPLES](LICENSE-SAMPLES))。クレジット表記なしで、商用ゲームを含めて自由に使えます
+- **あなたが書いた指示書と、そこから書き出した音声**: あなたのものです。OtoLoop 側は権利を主張しません
 
-音はすべて soundflow 内の合成で作っており、外部の録音素材やサンプル音源は使っていません。
+音はすべて OtoLoop 内の合成で作っており、外部の録音素材やサンプル音源は使っていません。
 
 ## AI 利用についての注意
 
-- 見本の指示書と soundflow のコードは、AI(Claude)の補助を受けて作成しています
+- 見本の指示書と OtoLoop のコードは、AI(Claude)の補助を受けて作成しています
 - Steam で配信するゲームに使う場合、AI で作った素材は「事前生成コンテンツ(Pre-Generated)」として開示が求められることがあります。ストアの最新の規約を確認してください
 - AI が作った部分が大きい素材は、国によっては著作権で保護されない場合があります。独自性を主張したい場合は、指示書を人の手で調整した記録を残してください
 
 ## 既知の制約
 
-- 鼻歌の取り込み(`soundflow hum`)は合成音で調整しており、実際の声ではまだ十分に試していません
+- 鼻歌の取り込み(`otoloop hum`)は合成音で調整しており、実際の声ではまだ十分に試していません
 - 音の確認は主に数値(ラウドネス・ピーク・継ぎ目の段差・帯域)で行っています。聴いて直すのが前提です
-- 試聴画面(`soundflow preview`)は Chrome と Firefox で確認しています。Safari は未確認です
+- 試聴画面(`otoloop preview`)は Chrome と Firefox で確認しています。Safari は未確認です
 - 書き出しは CPU で行い、1分のループで十数秒〜数十秒かかります
 - OGG と MP3 の書き出しには ffmpeg が必要です。無い場合は WAV だけを書き出します
 

@@ -2,6 +2,7 @@
 
 ## 未リリース
 
+- 名前を soundflow から **OtoLoop** に変更。パッケージ名・import 名・コマンドは `otoloop`(同名の音楽ソフトとの混同を避けるため)
 - ライセンスを追加: コードは MIT、見本の指示書と書き出した音声は CC0 1.0
 - README にライセンスの範囲・AI 利用の注意・既知の制約を追記
 - pyproject.toml に作者・ライセンス・URL・キーワードを追加
@@ -14,13 +15,13 @@
 ## 0.6.0
 
 - 生楽器系の音色(pluck / strings / choir)、コンプレッサーとダッキング
-- 試聴画面(`soundflow preview`)、鼻歌からメロディを起こす `soundflow hum`
+- 試聴画面(`otoloop preview`)、鼻歌からメロディを起こす `otoloop hum`
 - 見本 `gb_town_01` `strings_choir_01` `acoustic_chill_01`
 
 ## 0.5.0
 
 - 動く音(`pan_path` / `distance_path` / `gain_path`)と這う音(crawl)
-- バリエーション生成(`soundflow variant`)、効果音パック(`soundflow pack`: ui / industrial / horror)
+- バリエーション生成(`otoloop variant`)、効果音パック(`otoloop pack`: ui / industrial / horror)
 
 ## 0.4.1
 
@@ -28,7 +29,7 @@
 
 ## 0.4.0
 
-- ステム書き出し、イントロ+ループ構成、点検コマンド(`soundflow analyze`)
+- ステム書き出し、イントロ+ループ構成、点検コマンド(`otoloop analyze`)
 
 ## 0.3.0
 

@@ -25,10 +25,10 @@ jobs:
       - run: python -m pytest -q
       - name: CLI smoke test
         run: |
-          soundflow example --list
-          soundflow example sfx_ui_click.json --from sfx_ui_click
-          soundflow render sfx_ui_click.json --out ci_out --format wav
-          soundflow analyze sfx_ui_click.json
+          otoloop example --list
+          otoloop example sfx_ui_click.json --from sfx_ui_click
+          otoloop render sfx_ui_click.json --out ci_out --format wav
+          otoloop analyze sfx_ui_click.json
 
   quality:
     runs-on: ubuntu-24.04

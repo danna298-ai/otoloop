@@ -1,7 +1,7 @@
 """
-soundflow render <指示書.json> [--out DIR] [--format wav,ogg] [--loops N] [--solo TRACK]
-soundflow example [保存先.json] [--from 見本名]   # 見本の指示書をコピー(--list で一覧)
-soundflow guide                   # 指示書の書き方(AIエージェント向け)を表示
+otoloop render <指示書.json> [--out DIR] [--format wav,ogg] [--loops N] [--solo TRACK]
+otoloop example [保存先.json] [--from 見本名]   # 見本の指示書をコピー(--list で一覧)
+otoloop guide                   # 指示書の書き方(AIエージェント向け)を表示
 """
 import argparse
 import os
@@ -18,7 +18,7 @@ def main(argv=None):
             sys.stdout.reconfigure(encoding="utf-8")
         except Exception:
             pass
-    ap = argparse.ArgumentParser(prog="soundflow", description="JSONの指示書からループBGMを合成する")
+    ap = argparse.ArgumentParser(prog="otoloop", description="JSONの指示書からループBGMを合成する")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     r = sub.add_parser("render", help="指示書を音にする")
@@ -121,7 +121,7 @@ def main(argv=None):
                 print(f"{k:6s} {d}")
             return
         if not a.spec:
-            sys.exit("指示書を指定してください(例: soundflow variant 曲.json --preset night)")
+            sys.exit("指示書を指定してください(例: otoloop variant 曲.json --preset night)")
         spec = load_spec(a.spec)
         new, log = make_variant(spec, a.preset, a.transpose, a.tempo)
         base = os.path.splitext(a.spec)[0]
