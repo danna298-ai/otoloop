@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT AND CC0-1.0"
 license-files = ["LICENSE", "LICENSE-SAMPLES"]
-authors = [{ name = "danna298-ai" }]
+authors = [{ name = "Yamazaki (danna298-ai)" }]
 keywords = ["music", "bgm", "sound-effects", "game-audio", "loop", "synthesizer", "procedural-audio", "ai"]
 classifiers = [
     "Programming Language :: Python :: 3",
