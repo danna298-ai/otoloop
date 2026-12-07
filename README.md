@@ -47,6 +47,8 @@ otoloop pack ui --out audio/sfx                      # 効果音パックをま�
 otoloop preview my_bgm.json --compare old.json       # 試聴画面(HTML)。ミュート・ソロ・A/B比較
 otoloop hum humming.wav --bpm 100 --into my_bgm.json # 鼻歌からメロディを起こして書き込む
 otoloop guide                                        # 指示書の書き方を表示
+otoloop brief --avoid a.json b.json                  # 直近の曲と似ないお題(テンポ・拍子・音階・編成…)を引く
+otoloop similar new.json a.json b.json               # 曲どうしの似ている度(0.7 以上は似すぎ)
 ```
 
 `otoloop` コマンドが見つからないときは `python -m otoloop ...` でも動きます。

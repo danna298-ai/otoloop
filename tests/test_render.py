@@ -534,3 +534,31 @@ def test_new_packs():
     assert len(pack_members("footsteps")) >= 4
     assert len(pack_members("action")) >= 7
     assert len(pack_members("retro")) >= 4
+
+
+def test_brief_signature_and_similarity():
+    import random
+    from otoloop.brief import signature, similarity, draw_brief, compliance, TOO_SIMILAR
+    a = signature(load_spec(example_path("horror_ambient_01")))
+    b = signature(load_spec(example_path("horror_layers_01")))
+    c = signature(load_spec(example_path("gb_town_01")))
+    assert "チップ音源" in c["ensemble"] and c["tempo"] == "軽快"
+    assert similarity(a, b) >= TOO_SIMILAR > similarity(a, c)
+    rng = random.Random(0)
+    recent = [a, c]
+    for _ in range(20):
+        br = draw_brief(rng, avoid=recent)
+        assert max(br.nearest) < 0.5
+        recent.append(br.signature())
+        recent = recent[-6:]
+    score, missed = compliance(br.signature(), br)
+    assert score == 1.0 and missed == []
+    assert "bpm" in br.text() and br.as_dict()["scale"]["notes"]
+
+
+def test_brief_cli(capsys):
+    from otoloop.cli import main
+    main(["brief", "--seed", "1", "--avoid", example_path("gb_town_01")])
+    assert "お題" in capsys.readouterr().out
+    main(["similar", example_path("horror_room_01"), example_path("horror_crawl_01")])
+    assert "似すぎ" in capsys.readouterr().out

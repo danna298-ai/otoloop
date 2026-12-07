@@ -78,6 +78,16 @@ def main(argv=None):
     z.add_argument("--json", action="store_true", help="JSONで出力する")
     z.add_argument("--sfx", action="store_true", help="音声ファイルを効果音(ループしない)として点検する")
 
+    b = sub.add_parser("brief", help="曲のお題(テンポ・拍子・音階・編成など)を乱数で引く。直近の曲と似ないように")
+    b.add_argument("--avoid", nargs="*", default=[], help="似せたくない指示書(直近の曲など)")
+    b.add_argument("--seed", type=int, default=None, help="同じお題を再現したいときの乱数の種")
+    b.add_argument("--json", action="store_true", help="JSONで出力する")
+
+    s = sub.add_parser("similar", help="指示書の特徴を出し、ほかの指示書との似ている度(0〜1)を測る")
+    s.add_argument("spec", help="調べる指示書")
+    s.add_argument("others", nargs="*", help="比べる指示書(直近の曲など)")
+    s.add_argument("--json", action="store_true", help="JSONで出力する")
+
     a = ap.parse_args(argv)
     if a.cmd == "render":
         files, sec, info = render_file(a.spec, a.out, a.format.split(","), a.loops, a.solo, a.name,
@@ -194,6 +204,43 @@ def main(argv=None):
             print(text_report(rep, os.path.basename(a.target_file)))
     elif a.cmd == "guide":
         print(guide_text())
+    elif a.cmd == "brief":
+        import json as _json
+        import random as _random
+        from .brief import draw_brief, signature
+        avoid = [signature(load_spec(p)) for p in a.avoid]
+        br = draw_brief(_random.Random(a.seed), avoid=avoid)
+        if a.json:
+            print(_json.dumps({**br.as_dict(), "nearest": dict(zip(a.avoid, br.nearest))}, ensure_ascii=False, indent=2))
+        else:
+            print("# お題\n")
+            print(br.text())
+            if a.avoid:
+                print(f"\n直近の曲との似ている度: いちばん近くて {max(br.nearest):.2f}(0.7 以上は似すぎ)")
+    elif a.cmd == "similar":
+        import json as _json
+        from .brief import signature, similarity, describe_similarity, AXES, AXIS_LABEL, TOO_SIMILAR
+        me = signature(load_spec(a.spec))
+        rows = []
+        for p in a.others:
+            sig = signature(load_spec(p))
+            rows.append({"spec": p, "similarity": similarity(me, sig), "same": describe_similarity(me, sig)})
+        rows.sort(key=lambda r: -r["similarity"])
+        if a.json:
+            print(_json.dumps({"signature": me, "others": rows, "too_similar": TOO_SIMILAR}, ensure_ascii=False, indent=2))
+        else:
+            print(f"# {os.path.basename(a.spec)} の特徴\n")
+            for ax in AXES:
+                v = me[ax]
+                v = "・".join(v) if isinstance(v, list) else v
+                if ax == "scale" and me.get("tonic"):
+                    v = f"{v}(主音 {me['tonic']})"
+                print(f"- {AXIS_LABEL[ax]}: {v}")
+            if rows:
+                print("\n## ほかの曲との似ている度(0.7 以上は似すぎ)\n")
+                for r in rows:
+                    mark = "  ← 似すぎ" if r["similarity"] >= TOO_SIMILAR else ""
+                    print(f"- {r['similarity']:.2f} {os.path.basename(r['spec'])}  同じ点: {r['same']}{mark}")
 
 
 if __name__ == "__main__":
