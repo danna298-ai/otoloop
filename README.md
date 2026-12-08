@@ -26,7 +26,7 @@ pip install git+https://github.com/danna298-ai/otoloop.git
 更新するときは `pip install -U --force-reinstall git+https://github.com/danna298-ai/otoloop.git`。
 プロジェクトの `requirements.txt` に `otoloop @ git+https://github.com/danna298-ai/otoloop.git` と書いても入ります。
 
-OGG / MP3 も出すなら ffmpeg を入れてください(Windows: `winget install Gyan.FFmpeg`)。
+OGG / MP3 も出すなら ffmpeg を入れてください(Windows: `winget install Gyan.FFmpeg` のあと、PowerShell を開き直す)。Windows 11・Python 3.14・PowerShell 7 で動作を確認しています。
 
 ## 使い方
 

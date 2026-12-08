@@ -10,7 +10,7 @@
 - ライセンスを追加: コードは MIT、見本の指示書と書き出した音声は CC0 1.0
 - README にライセンスの範囲・AI 利用の注意・既知の制約を追記
 - pyproject.toml に作者・ライセンス・URL・キーワードを追加
-- GitHub Actions でテストを実行(Ubuntu 24.04 / Windows、Python 3.9 / 3.13)
+- GitHub Actions でテストを実行(Ubuntu 24.04 / Windows、Python 3.9 / 3.13 / 3.14)。Windows 11 の実機でも動作を確認
 - 見本の品質基準(ラウドネス・true peak・つなぎ目)を `tools/quality.py` で点検し、CI でも実行。基準から外れていた11本の音量を調整
 - ピーク合わせをサンプル値ではなく true peak(4倍オーバーサンプリング)で行うように変更。短く鋭い音で -1 dBTP を超えなくなった
 - 新しい音源: `footstep`(木・石・草・砂利・金属・雪の足音)、`explosion`(爆発)、`sparkle`(キラキラ)
