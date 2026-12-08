@@ -101,6 +101,8 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 | `chip_field_01` | 草原の冒険(ファミコン風)。150BPM、矩形波2・三角波・ノイズ、16小節(25.6秒) |
 | `gb_town_01` | 港町(ゲームボーイ風)。112BPM、矩形波2・波形メモリ・ノイズ、8小節 |
 | `strings_choir_01` | 祈りの間。弦楽合奏・チェロ・合唱・ハープ。荘厳で少し不穏 |
+| `battle_01` | 迫る影(通常戦闘)。152BPM・ニ短調、弦のリード・撥弦の刻み・ドラム、16小節 |
+| `title_01` | はじまりの地図(タイトル画面)。84BPM・3拍子、オルゴール・ハープ・パッド、16小節 |
 | `acoustic_chill_01` | 縁側の午後。ギターのつま弾き、キックに合わせて引っ込むパッド(ダッキング)、コンプ |
 
 ### 効果音パック
@@ -113,6 +115,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 | `action` | `sfx_act_explosion_small` `_explosion_big` `_sword_swing` `_hit` `_heal` `_magic_cast` `_item_get` |
 | `footsteps` | `sfx_step_wood` `_stone` `_grass` `_gravel`(4歩ずつ) |
 | `retro` | `sfx_retro_jump` `_coin` `_hit` `_powerup`(ファミコン風) |
+| `jingles` | `jingle_victory`(勝利のファンファーレ)`jingle_gameover`(ゲームオーバー) |
 
 ### 品質基準
 
@@ -122,7 +125,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 |---|---|---|---|
 | BGM | -18 LUFS ±1 | -1 dBTP 以下 | 段差の比 1 未満 |
 | 環境音ループ(`ind_` など) | -20 LUFS ±1 | 同上 | 同上 |
-| 効果音(UI・工場・アクション) | -16 LUFS ±1 | 同上 | — |
+| 効果音(UI・工場・アクション)・ジングル | -16 LUFS ±1 | 同上 | — |
 | 効果音(ホラー) | -18 LUFS ±1(ジャンプスケアは -14) | 同上 | — |
 | 足音 | -20 LUFS ±1 | 同上 | — |
 

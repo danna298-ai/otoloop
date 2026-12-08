@@ -1,0 +1,144 @@
+{
+  "type": "sfx",
+  "title": "ジングル: ゲームオーバー",
+  "duration": 5.0,
+  "seed": 34,
+  "events": [
+    {
+      "instrument": "musicbox",
+      "at": 0.0,
+      "length": 0.5,
+      "pitch": "E5",
+      "vel": 0.8,
+      "volume": 0.45,
+      "reverb": 0.5,
+      "params": {
+        "detune": 18,
+        "wow": 0.25
+      }
+    },
+    {
+      "instrument": "musicbox",
+      "at": 0.55,
+      "length": 0.5,
+      "pitch": "C5",
+      "vel": 0.75,
+      "volume": 0.45,
+      "reverb": 0.5,
+      "params": {
+        "detune": 18,
+        "wow": 0.25
+      }
+    },
+    {
+      "instrument": "musicbox",
+      "at": 1.1,
+      "length": 0.5,
+      "pitch": "A4",
+      "vel": 0.75,
+      "volume": 0.45,
+      "reverb": 0.5,
+      "params": {
+        "detune": 18,
+        "wow": 0.3
+      }
+    },
+    {
+      "instrument": "musicbox",
+      "at": 1.65,
+      "length": 2.0,
+      "pitch": "G#4",
+      "vel": 0.8,
+      "volume": 0.45,
+      "reverb": 0.6,
+      "params": {
+        "detune": 25,
+        "wow": 0.4
+      }
+    },
+    {
+      "instrument": "strings",
+      "at": 0.0,
+      "length": 1.6,
+      "pitch": [
+        "A3",
+        "C4",
+        "E4"
+      ],
+      "vel": 0.6,
+      "volume": 0.28,
+      "reverb": 0.5,
+      "params": {
+        "attack": 0.4,
+        "release": 0.8
+      }
+    },
+    {
+      "instrument": "strings",
+      "at": 1.65,
+      "length": 2.4,
+      "pitch": [
+        "E3",
+        "G#3",
+        "B3",
+        "D4"
+      ],
+      "vel": 0.65,
+      "volume": 0.3,
+      "reverb": 0.6,
+      "params": {
+        "attack": 0.3,
+        "release": 1.5
+      }
+    },
+    {
+      "instrument": "choir",
+      "at": 1.65,
+      "length": 2.4,
+      "pitch": [
+        "E4",
+        "G#4"
+      ],
+      "vel": 0.55,
+      "volume": 0.2,
+      "reverb": 0.7,
+      "params": {
+        "vowel": "o",
+        "voices": 4,
+        "attack": 0.6,
+        "release": 1.5
+      }
+    },
+    {
+      "instrument": "bass",
+      "at": 1.65,
+      "length": 2.2,
+      "pitch": "E1",
+      "vel": 0.8,
+      "volume": 0.4,
+      "reverb": 0.2
+    },
+    {
+      "instrument": "impact",
+      "at": 1.65,
+      "vel": 0.35,
+      "volume": 0.3,
+      "reverb": 0.5,
+      "params": {
+        "length": 2.0,
+        "crack": 0.1
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 3.0,
+    "damp": 4000,
+    "level": 0.7
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 1.0
+}

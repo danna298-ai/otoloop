@@ -195,8 +195,9 @@ PACKS = {
     "action": ("アクション・魔法(爆発・剣・打撃・回復・詠唱・アイテム入手)", lambda n: n.startswith("sfx_act_")),
     "footsteps": ("足音(木・石・草・砂利)", lambda n: n.startswith("sfx_step_")),
     "retro": ("レトロ(8bit風のジャンプ・コイン・ダメージ・パワーアップ)", lambda n: n.startswith("sfx_retro_")),
-    "bgm": ("BGMの見本(チル・ホラー・ファミコン風)",
-            lambda n: not n.startswith("sfx_") and not n.startswith("ind_")),
+    "jingles": ("ジングル(勝利・ゲームオーバー)", lambda n: n.startswith("jingle_")),
+    "bgm": ("BGMの見本(チル・ホラー・ファミコン風・戦闘・タイトル)",
+            lambda n: not n.startswith(("sfx_", "ind_", "jingle_"))),
 }
 
 

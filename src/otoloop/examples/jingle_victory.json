@@ -1,0 +1,212 @@
+{
+  "type": "sfx",
+  "title": "ジングル: 勝利のファンファーレ",
+  "duration": 3.4,
+  "seed": 33,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "length": 0.11,
+      "pitch": "G4",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0.3,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.14,
+      "length": 0.11,
+      "pitch": "G4",
+      "vel": 0.8,
+      "volume": 0.4,
+      "reverb": 0.3,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.28,
+      "length": 0.11,
+      "pitch": "G4",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0.3,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.42,
+      "length": 0.36,
+      "pitch": "E5",
+      "vel": 1.0,
+      "volume": 0.45,
+      "reverb": 0.3,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.84,
+      "length": 0.12,
+      "pitch": "D5",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0.3,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.98,
+      "length": 0.12,
+      "pitch": "E5",
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0.3,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 1.12,
+      "length": 1.4,
+      "pitch": "G5",
+      "vel": 1.0,
+      "volume": 0.45,
+      "reverb": 0.3,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.6,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "strings",
+      "at": 0.42,
+      "length": 0.36,
+      "pitch": [
+        "C4",
+        "E4",
+        "G4"
+      ],
+      "vel": 0.8,
+      "volume": 0.3,
+      "reverb": 0.3,
+      "params": {
+        "attack": 0.02,
+        "release": 0.2
+      }
+    },
+    {
+      "instrument": "strings",
+      "at": 1.12,
+      "length": 1.5,
+      "pitch": [
+        "C4",
+        "E4",
+        "G4",
+        "C5"
+      ],
+      "vel": 0.9,
+      "volume": 0.35,
+      "reverb": 0.3,
+      "params": {
+        "attack": 0.03,
+        "release": 0.8
+      }
+    },
+    {
+      "instrument": "bass",
+      "at": 1.12,
+      "length": 1.4,
+      "pitch": "C2",
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0.1
+    },
+    {
+      "instrument": "impact",
+      "at": 1.12,
+      "vel": 0.45,
+      "volume": 0.35,
+      "reverb": 0.3,
+      "params": {
+        "length": 1.2,
+        "crack": 0.2
+      }
+    },
+    {
+      "instrument": "bell",
+      "at": 1.12,
+      "length": 1.2,
+      "pitch": [
+        "C6",
+        "E6",
+        "G6"
+      ],
+      "vel": 0.6,
+      "volume": 0.22,
+      "reverb": 0.5
+    },
+    {
+      "instrument": "sparkle",
+      "at": 1.15,
+      "length": 0.6,
+      "pitch": "C6",
+      "vel": 0.5,
+      "volume": 0.25,
+      "reverb": 0.5,
+      "params": {
+        "density": 25,
+        "rise": 0.5
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 1.8,
+    "damp": 6000,
+    "level": 0.5
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.6
+}
