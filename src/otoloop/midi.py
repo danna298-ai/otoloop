@@ -19,7 +19,7 @@ GM_PROGRAM = {
 GM_DRUM = {
     "kick": 36, "rim": 37, "hat": 42, "shaker": 70, "heartbeat": 35,
     "knock": 76, "impact": 49, "noise": 38, "click": 37, "clank": 56,
-    "footstep": 41, "explosion": 57,
+    "footstep": 41, "explosion": 57, "pipe": 53,
 }
 
 

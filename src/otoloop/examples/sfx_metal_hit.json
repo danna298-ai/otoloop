@@ -4,10 +4,40 @@
   "duration": 5.0,
   "seed": 11,
   "events": [
-    {"instrument": "metal", "at": 0.0, "pitch": ["G2", "C#3"], "vel": 0.9, "volume": 0.7, "pan": 0.4, "reverb": 0.9,
-     "params": {"bowed": false, "ring": 4.0, "cutoff": 6000}}
+    {
+      "instrument": "pipe",
+      "at": 0.0,
+      "vel": 0.95,
+      "volume": 0.7,
+      "pan": 0.4,
+      "reverb": 0.7,
+      "params": {
+        "pitch": 380,
+        "ring": 2.0,
+        "hit": 0.8
+      }
+    },
+    {
+      "instrument": "pipe",
+      "at": 0.55,
+      "vel": 0.4,
+      "volume": 0.5,
+      "pan": 0.45,
+      "reverb": 0.7,
+      "params": {
+        "pitch": 385,
+        "ring": 0.8,
+        "hit": 0.6
+      }
+    }
   ],
-  "reverb": {"seconds": 4.5, "damp": 3000, "level": 1.0},
+  "reverb": {
+    "seconds": 3.0,
+    "damp": 3500,
+    "level": 0.8
+  },
   "fade_out": 0.8,
-  "master": {"target_lufs": -18}
+  "master": {
+    "target_lufs": -18
+  }
 }

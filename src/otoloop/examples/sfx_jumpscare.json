@@ -1,22 +1,116 @@
 {
   "type": "sfx",
   "title": "ジャンプスケア",
-  "mood": "静寂からの急なせり上がり → 衝撃 + 金属の悲鳴 + 砂嵐",
+  "mood": "静寂から短いせり上がり → 弦の不協和音の一撃と低い衝撃。オーケストラのスティンガー風",
   "duration": 4.0,
   "seed": 3,
   "events": [
-    {"name": "riser", "instrument": "riser", "at": 0.0, "length": 0.75, "pitch": "C3", "vel": 0.7, "volume": 0.5, "reverb": 0.2,
-     "params": {"semitones": 30, "curve": 2.5, "noise": 1.0, "tone": 0.4}},
-    {"name": "impact", "instrument": "impact", "at": 0.75, "vel": 1.0, "volume": 0.9, "reverb": 0.5, "params": {"length": 3.0, "crack": 0.8}},
-    {"name": "screech", "instrument": "metal", "at": 0.75, "length": 0.9, "pitch": ["C6", "C#6", "F#6"], "vel": 0.9, "volume": 0.45, "reverb": 0.6,
-     "params": {"bowed": true, "attack": 0.01, "release": 1.2, "scrape": 1.5}},
-    {"name": "stab", "instrument": "metal", "at": 0.75, "pitch": ["C3", "F#3", "B3"], "vel": 1.0, "volume": 0.5, "reverb": 0.6,
-     "params": {"bowed": false, "ring": 2.5}}
+    {
+      "name": "riser",
+      "instrument": "strings",
+      "at": 0.25,
+      "length": 0.5,
+      "pitch": [
+        "C5",
+        "C#5"
+      ],
+      "vel": 0.5,
+      "volume": 0.25,
+      "reverb": 0.3,
+      "params": {
+        "attack": 0.45,
+        "release": 0.05,
+        "vibrato": 0.3,
+        "players": 6,
+        "bow": 0.3,
+        "cutoff": 7000
+      }
+    },
+    {
+      "name": "hit_high",
+      "instrument": "strings",
+      "at": 0.75,
+      "length": 0.6,
+      "pitch": [
+        "C6",
+        "C#6",
+        "F#6",
+        "G6"
+      ],
+      "vel": 1.0,
+      "volume": 0.45,
+      "reverb": 0.5,
+      "params": {
+        "attack": 0.004,
+        "release": 1.0,
+        "vibrato": 0.35,
+        "players": 8,
+        "bow": 0.3,
+        "cutoff": 7000
+      }
+    },
+    {
+      "name": "hit_low",
+      "instrument": "strings",
+      "at": 0.75,
+      "length": 0.5,
+      "pitch": [
+        "C2",
+        "C#2",
+        "G2"
+      ],
+      "vel": 1.0,
+      "volume": 0.45,
+      "reverb": 0.4,
+      "params": {
+        "attack": 0.004,
+        "release": 0.9,
+        "players": 6,
+        "bow": 0.3,
+        "cutoff": 7000
+      }
+    },
+    {
+      "name": "boom",
+      "instrument": "impact",
+      "at": 0.75,
+      "vel": 0.9,
+      "volume": 0.6,
+      "reverb": 0.4,
+      "params": {
+        "length": 2.5,
+        "crack": 0.25
+      }
+    },
+    {
+      "name": "screech",
+      "instrument": "metal",
+      "at": 0.75,
+      "length": 0.7,
+      "pitch": [
+        "C#7",
+        "G6"
+      ],
+      "vel": 0.7,
+      "volume": 0.12,
+      "reverb": 0.6,
+      "params": {
+        "bowed": true,
+        "attack": 0.01,
+        "release": 0.8,
+        "scrape": 0.8
+      }
+    }
   ],
-  "textures": [
-    {"type": "static", "at": 0.75, "length": 0.8, "volume": 0.35, "fade": 0.02}
-  ],
-  "reverb": {"seconds": 3.0, "damp": 5000, "level": 0.8},
-  "master": {"drive": 1.6, "peak": 0.89, "target_lufs": -14},
+  "reverb": {
+    "seconds": 2.5,
+    "damp": 6000,
+    "level": 0.7
+  },
+  "master": {
+    "drive": 0.4,
+    "peak": 0.89,
+    "target_lufs": -14
+  },
   "fade_out": 0.4
 }

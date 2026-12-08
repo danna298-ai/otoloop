@@ -81,7 +81,7 @@ OtoLoop は JSON の「指示書」を読み、numpy だけで音を合成して
 | `hat` | ハイハット | `decay` |
 | `shaker` | シェイカー | — |
 | `heartbeat` | 心音(1打点でドクンの2拍) | `gap`, `cutoff` |
-| `knock` | 木のドアを叩く音 | `body`(胴鳴りの周波数) |
+| `knock` | 木のドアを拳で叩く「コン」 | `body`(板の鳴る高さ Hz。既定 260。低いほど厚い扉), `hardness`(0〜1。硬いほど明るい) |
 | `impact` | ドーンという衝撃音 | `length`, `crack` |
 | `crawl` | 何かが床を這う音(長さ=音符の長さ。音名は体の大きさの目安で、低いほど大きい) | `speed`(1秒あたりの動き 0.5〜3), `drag`(引きずる音), `clicks`(爪のカチカチ), `wet`(湿った音 0〜1), `irregular`(ぎこちなさ 0〜1) |
 
@@ -90,7 +90,7 @@ OtoLoop は JSON の「指示書」を読み、numpy だけで音を合成して
 | 名前 | 音 | 主な params |
 |---|---|---|
 | `pluck` | 弦をはじく音(ギター・ハープ・ピチカート)。音程は正確 | `decay`(響きが消えるまでの秒数), `brightness`(0〜1 硬さ), `position`(はじく位置 0〜0.5。小さいほど硬い), `release`(離した後に止める速さ), `body`(胴鳴り) |
-| `strings` | 弦楽合奏 | `attack`, `release`, `vibrato`(半音), `vibrato_delay`, `players`(重ねる人数), `bow`(弓のこすれ), `cutoff` |
+| `strings` | 弦楽合奏 | `attack`, `release`, `vibrato`(半音), `vibrato_delay`, `players`(重ねる人数), `bow`(弓のこすれ。既定 0.25。和音の音数ぶん重なるので、短い和音やジングルでは 0.05〜0.1), `cutoff` |
 | `choir` | 合唱風の声 | `vowel`(a / o / u / e / i), `voices`(人数), `vibrato`, `breath`(息), `attack`, `release`, `cutoff` |
 
 - ギターのつま弾きは `pluck` を `style: "arp"` で。ハープはオクターブ上げて `brightness` 低め
@@ -112,6 +112,7 @@ OtoLoop は JSON の「指示書」を読み、numpy だけで音を合成して
 |---|---|---|
 | `footstep` | 足音1歩(かかと→つま先。打楽器扱い)。1歩ごとに少しずつ変わる | `surface`(wood / stone / grass / gravel / metal / snow), `weight`(0.5〜1.5。重いほど低く強い), `roll`(かかと→つま先の秒。走るなら 0.02〜0.03) |
 | `explosion` | 爆発(打楽器扱い) | `size`(0.3〜2。大きいほど低く長い), `length`(秒), `debris`(0〜1。破片が落ちる音), `crack`(0〜1。最初の破裂の鋭さ) |
+| `pipe` | 鉄パイプ・鉄骨を叩く「ガン」「カーン」(打楽器扱い)。鐘のように長く歌わず、衝撃と短いうなりで鳴る | `pitch`(いちばん低い成分の Hz。既定 420。太く長いほど低い), `ring`(響きの秒), `hit`(0〜1。衝撃の強さ) |
 | `sparkle` | キラキラ(魔法・回復・アイテム取得)。音符の長さのあいだ高い粒が鳴る。音名は粒の基準の高さ | `density`(1秒あたりの粒の数), `rise`(0〜1。だんだん上がる), `shimmer`(0〜1。空気感), `release` |
 
 - 歩く足音は `at` を 0.45〜0.55 秒おき、走る足音は 0.28〜0.32 秒おきに並べ、`pan` を左右に少し振ると自然

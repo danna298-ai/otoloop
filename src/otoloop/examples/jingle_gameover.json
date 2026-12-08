@@ -70,7 +70,8 @@
       "reverb": 0.5,
       "params": {
         "attack": 0.4,
-        "release": 0.8
+        "release": 0.8,
+        "bow": 0.05
       }
     },
     {
@@ -88,7 +89,8 @@
       "reverb": 0.6,
       "params": {
         "attack": 0.3,
-        "release": 1.5
+        "release": 1.5,
+        "bow": 0.05
       }
     },
     {
@@ -106,7 +108,8 @@
         "vowel": "o",
         "voices": 4,
         "attack": 0.6,
-        "release": 1.5
+        "release": 1.5,
+        "breath": 0.03
       }
     },
     {
@@ -117,17 +120,6 @@
       "vel": 0.8,
       "volume": 0.4,
       "reverb": 0.2
-    },
-    {
-      "instrument": "impact",
-      "at": 1.65,
-      "vel": 0.35,
-      "volume": 0.3,
-      "reverb": 0.5,
-      "params": {
-        "length": 2.0,
-        "crack": 0.1
-      }
     }
   ],
   "reverb": {

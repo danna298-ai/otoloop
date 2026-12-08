@@ -130,7 +130,8 @@
       "reverb": 0.3,
       "params": {
         "attack": 0.02,
-        "release": 0.2
+        "release": 0.2,
+        "bow": 0.05
       }
     },
     {
@@ -148,7 +149,8 @@
       "reverb": 0.3,
       "params": {
         "attack": 0.03,
-        "release": 0.8
+        "release": 0.8,
+        "bow": 0.05
       }
     },
     {
@@ -159,17 +161,6 @@
       "vel": 0.9,
       "volume": 0.45,
       "reverb": 0.1
-    },
-    {
-      "instrument": "impact",
-      "at": 1.12,
-      "vel": 0.45,
-      "volume": 0.35,
-      "reverb": 0.3,
-      "params": {
-        "length": 1.2,
-        "crack": 0.2
-      }
     },
     {
       "instrument": "bell",
@@ -190,12 +181,20 @@
       "length": 0.6,
       "pitch": "C6",
       "vel": 0.5,
-      "volume": 0.25,
+      "volume": 0.18,
       "reverb": 0.5,
       "params": {
-        "density": 25,
-        "rise": 0.5
+        "density": 20,
+        "rise": 0.5,
+        "shimmer": 0.0
       }
+    },
+    {
+      "instrument": "kick",
+      "at": 1.12,
+      "vel": 0.7,
+      "volume": 0.35,
+      "reverb": 0.3
     }
   ],
   "reverb": {

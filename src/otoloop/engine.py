@@ -289,13 +289,31 @@ def inst_heartbeat(vel, rng, p):
 
 
 def inst_knock(vel, rng, p):
-    """木のドアを叩く音"""
-    n = int(0.5 * SR)
+    """木のドアを拳で叩く「コン」。body(板の鳴る高さ Hz。低いほど厚い扉)、hardness(0〜1。硬い拳・薄い板ほど高く)"""
+    n = int(0.35 * SR)
     t = np.arange(n) / SR
-    body = p.get("body", 160)
-    tone = np.sin(2 * np.pi * body * t) * np.exp(-t * 28) + 0.5 * np.sin(2 * np.pi * body * 2.3 * t) * np.exp(-t * 45)
-    click = bp(rng.normal(0, 1, n), 800, 4000) * np.exp(-t * 120)
-    return lp(tone + click * 0.6, 5000) * vel
+    hard = float(p.get("hardness", 0.6))
+    body = float(p.get("body", 260))
+    if body < 200:  # 古い指示書の値(150 前後)は「ポン」と丸く鳴るので、板の高さに引き上げる
+        body = 200 + (body - 100) * 1.2
+    body *= rng.uniform(0.97, 1.03)
+    # 板の振動: 低いほど長く、高い成分ほどすぐ消える。純音にならないよう少しずつずらした成分を重ねる
+    modes = [(1.0, 1.0, 55), (1.58, 0.7, 80), (2.37, 0.55, 110), (3.6, 0.35, 160), (5.1, 0.25, 220)]
+    tone = np.zeros(n)
+    for r, a, d in modes:
+        f = body * r * rng.uniform(0.98, 1.02)
+        tone += a * np.sin(2 * np.pi * f * t + rng.uniform(0, 6.28)) * np.exp(-t * d)
+    # 拳が当たった瞬間の硬い音(数ミリ秒の明るいノイズ)と、板の中の空気が鳴る短いノイズ
+    noise = rng.normal(0, 1, n)
+    click = bp(noise, 1500 + 2500 * hard, 9000) * np.exp(-t * 400)
+    knock = bp(noise, body * 0.8, body * 6) * np.exp(-t * 70)
+    x = tone * 0.55 + knock * 1.4 + click * (0.5 + 0.8 * hard)
+    x[: int(0.0015 * SR)] *= np.linspace(0, 1, int(0.0015 * SR))
+    x = hp(x, 90)
+    # 当たった瞬間だけが飛び出すと音量をそろえたとき全体が小さくなるので、頭を軽く丸める
+    pk = float(np.max(np.abs(x))) + 1e-12
+    x = np.tanh(x / pk * 2.0) / np.tanh(2.0) * pk
+    return x * vel * 0.8
 
 
 def inst_impact(vel, rng, p):
@@ -573,36 +591,72 @@ def inst_footstep(vel, rng, p):
     for off, amp in [(0.0, 1.0), (roll, rng.uniform(0.45, 0.7))]:
         k = int(off * SR)
         tt = t[: n - k]
-        thud = np.sin(2 * np.pi * (70 + 40 / w) * rng.uniform(0.9, 1.1) * tt) * np.exp(-tt * 45 / w)
+        m = len(tt)
+
+        def norm(y):
+            return y / (float(np.max(np.abs(y))) + 1e-9)
+
+        noise = rng.normal(0, 1, m)
+        # かかとの「ドッ」は低いノイズの塊(純音にすると太鼓に聞こえる)
+        thump = norm(lp(noise, 180 / w ** 0.5) * np.exp(-tt * 40 / w))
+        # 靴底がこすれる「ザッ」: 立ち上がりが少し遅く、30〜60ms 続くノイズ
+        scuff_env = (1 - np.exp(-tt * 250)) * np.exp(-tt * 38)
         if surf == "wood":
-            body = rng.uniform(150, 230) / w ** 0.5
-            x = (0.8 * np.sin(2 * np.pi * body * tt) * np.exp(-tt * 30)
-                 + 0.35 * np.sin(2 * np.pi * body * 2.7 * tt) * np.exp(-tt * 55)
-                 + 0.5 * bp(rng.normal(0, 1, len(tt)), 900, 4500) * np.exp(-tt * 160) + 0.6 * thud)
+            body = rng.uniform(220, 320) / w ** 0.4
+            plank = norm(np.sin(2 * np.pi * body * tt) * np.exp(-tt * 70)
+                         + 0.6 * np.sin(2 * np.pi * body * 2.3 * tt) * np.exp(-tt * 110))
+            x = (0.55 * thump + 0.5 * norm(bp(noise, 500, 3500) * scuff_env)
+                 + 0.35 * plank + 0.45 * norm(bp(noise, 1500, 6000) * np.exp(-tt * 220)))
         elif surf == "stone":
-            x = (0.9 * thud + 0.7 * bp(rng.normal(0, 1, len(tt)), 1500, 7000) * np.exp(-tt * 260)
-                 + 0.25 * bp(rng.normal(0, 1, len(tt)), 300, 1200) * np.exp(-tt * 90))
+            x = (0.6 * thump + 0.6 * norm(bp(noise, 900, 6000) * scuff_env)
+                 + 0.55 * norm(bp(noise, 2500, 9000) * np.exp(-tt * 180))
+                 + 0.5 * norm(_grains(m, rng, 8, 2000, 8000, 1500, 0.06) + 1e-9))
         elif surf == "metal":
-            f0 = rng.uniform(300, 420) / w ** 0.5
-            ring = sum(np.sin(2 * np.pi * f0 * r * tt) * np.exp(-tt * (14 + 6 * j)) / (j + 1)
-                       for j, r in enumerate(METAL_RATIOS[:4]))
-            x = 0.6 * thud + 0.35 * ring + 0.5 * bp(rng.normal(0, 1, len(tt)), 2000, 9000) * np.exp(-tt * 300)
+            f0 = rng.uniform(380, 520) / w ** 0.5
+            ring = sum(np.sin(2 * np.pi * f0 * r * tt) * np.exp(-tt * (25 + 10 * j)) / (j + 1)
+                       for j, r in enumerate((1.0, 2.756, 5.404)))
+            x = (0.5 * thump + 0.4 * norm(bp(noise, 800, 5000) * scuff_env)
+                 + 0.3 * norm(ring) + 0.55 * norm(hp(noise, 3000) * np.exp(-tt * 140)))
         elif surf == "grass":
-            x = (0.35 * thud + 0.6 * bp(rng.normal(0, 1, len(tt)), 2500, 9000) * np.exp(-tt * 28)
-                 * (1 + 0.8 * lp(rng.normal(0, 1, len(tt)), 60, 1) * 15)
-                 + _grains(len(tt), rng, 10, 2500, 9000, 1400, 0.12))
+            rustle = bp(noise, 1800, 8000) * np.exp(-tt * 22) * np.clip(1 + lp(rng.normal(0, 1, m), 60, 1) * 15, 0, None)
+            x = 0.3 * thump + 0.7 * norm(rustle) + 0.5 * norm(_grains(m, rng, 14, 2500, 9000, 1400, 0.12) + 1e-9)
         elif surf == "gravel":
-            x = 0.5 * thud + 1.1 * _grains(len(tt), rng, 45, 1200, 7000, 1100, 0.16)
+            x = (0.45 * thump + 0.3 * norm(bp(noise, 600, 4000) * scuff_env)
+                 + 1.0 * norm(_grains(m, rng, 45, 1200, 7000, 1100, 0.16) + 1e-9))
         else:  # snow
-            x = (0.4 * thud + 0.7 * bp(rng.normal(0, 1, len(tt)), 600, 3500) * np.exp(-tt * 18)
-                 * np.clip(1 + lp(rng.normal(0, 1, len(tt)), 120, 1) * 20, 0, None)
-                 + 0.6 * _grains(len(tt), rng, 25, 1500, 5000, 700, 0.18))
+            crunch = bp(noise, 600, 3500) * np.exp(-tt * 18) * np.clip(1 + lp(rng.normal(0, 1, m), 120, 1) * 20, 0, None)
+            x = 0.35 * thump + 0.7 * norm(crunch) + 0.5 * norm(_grains(m, rng, 25, 1500, 5000, 700, 0.18) + 1e-9)
         out[k:] += x * amp
     # 粒や「コツッ」の頭だけが飛び出すと、音量を揃えたときに全体が小さくなるので、頭を軽く丸める
     out = lp(out, 11000)
     pk = float(np.max(np.abs(out))) + 1e-12
     out = np.tanh(out / pk * 2.2) / np.tanh(2.2) * pk
     return out * vel * 0.9 * min(w, 1.3)
+
+
+def inst_pipe(vel, rng, p):
+    """鉄パイプや鉄骨を叩く「ガン」「カーン」。打楽器扱い。pitch(いちばん低い成分の Hz。長く太いほど低い)、
+    ring(響きが消えるまでの秒。地面に転がるなら短く、吊るしてあれば長く)、hit(0〜1。叩いた瞬間の衝撃の強さ)"""
+    f0 = float(p.get("pitch", 420)) * rng.uniform(0.97, 1.03)
+    ring = float(p.get("ring", 1.2))
+    hitv = float(p.get("hit", 0.7))
+    n = int((ring + 0.3) * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    # 自由端の棒の固有振動(倍音にならない比)。それぞれ少しずれた2本を重ねて、うなり(ワウワウ)を出す
+    for j, (r, a) in enumerate([(1.0, 1.0), (2.756, 0.8), (5.404, 0.55), (8.933, 0.35), (13.34, 0.22)]):
+        fr = f0 * r
+        if fr > SR * 0.45:
+            break
+        dec = (5.0 + 4.0 * j * j) / ring
+        for det in (1.0, 1.0 + rng.uniform(0.002, 0.006)):
+            x += a * 0.5 * np.sin(2 * np.pi * fr * det * t + rng.uniform(0, 6.28)) * np.exp(-t * dec)
+    noise = rng.normal(0, 1, n)
+    # 当たった瞬間の金属的な衝撃(明るいノイズ)と、パイプの中の空気の鳴り
+    clank = hp(noise, 2500) * np.exp(-t * 90) + bp(noise, f0 * 1.5, f0 * 12) * np.exp(-t * 35)
+    x = x * 0.45 + clank * hitv * 0.9
+    x[: int(0.001 * SR)] *= np.linspace(0, 1, int(0.001 * SR))
+    return x * vel * 0.8
 
 
 def inst_explosion(vel, rng, p):
@@ -928,7 +982,7 @@ TONAL = {"pad": inst_pad, "epiano": inst_epiano, "bass": inst_bass, "bell": inst
 PERC = {"kick": inst_kick, "rim": inst_rim, "hat": inst_hat, "shaker": inst_shaker,
         "heartbeat": inst_heartbeat, "knock": inst_knock, "impact": inst_impact,
         "noise": inst_noise, "click": inst_click, "clank": inst_clank,
-        "footstep": inst_footstep, "explosion": inst_explosion}
+        "footstep": inst_footstep, "explosion": inst_explosion, "pipe": inst_pipe}
 
 
 # ---------------------------------------------------------------- 環境音

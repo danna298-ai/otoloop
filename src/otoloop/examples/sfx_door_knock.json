@@ -4,11 +4,47 @@
   "duration": 2.2,
   "seed": 5,
   "events": [
-    {"instrument": "knock", "at": 0.05, "vel": 0.8, "volume": 0.8, "reverb": 0.35, "params": {"body": 150}},
-    {"instrument": "knock", "at": 0.42, "vel": 0.7, "volume": 0.8, "reverb": 0.35, "params": {"body": 155}},
-    {"instrument": "knock", "at": 0.8,  "vel": 0.95, "volume": 0.8, "reverb": 0.35, "params": {"body": 148}}
+    {
+      "instrument": "knock",
+      "at": 0.05,
+      "vel": 0.8,
+      "volume": 0.8,
+      "reverb": 0.35,
+      "params": {
+        "body": 250,
+        "hardness": 0.6
+      }
+    },
+    {
+      "instrument": "knock",
+      "at": 0.42,
+      "vel": 0.7,
+      "volume": 0.8,
+      "reverb": 0.35,
+      "params": {
+        "body": 256,
+        "hardness": 0.6
+      }
+    },
+    {
+      "instrument": "knock",
+      "at": 0.8,
+      "vel": 0.95,
+      "volume": 0.8,
+      "reverb": 0.35,
+      "params": {
+        "body": 246,
+        "hardness": 0.6
+      }
+    }
   ],
-  "reverb": {"seconds": 1.6, "damp": 4000, "level": 0.7},
+  "reverb": {
+    "seconds": 1.0,
+    "damp": 5000,
+    "level": 0.5
+  },
   "fade_out": 0.3,
-  "master": {"target_lufs": -18}
+  "master": {
+    "target_lufs": -18
+  }
 }
