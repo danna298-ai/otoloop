@@ -1,0 +1,42 @@
+name: 音色のリクエスト
+description: OtoLoop に足してほしい音色・効果音を教えてください
+title: "[音色] "
+labels: ["音色のリクエスト"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        OtoLoop の音はすべて合成で作ります。録音やサンプル音源をそのまま取り込むことはしませんが、
+        欲しい音色を教えてもらえれば、新しい合成音源として足せるか検討します(例: 鉄パイプを叩く音 `pipe`)。
+        本物のピアノや歌声のような楽器の音は、MIDI で書き出して DAW で差し替えるのがおすすめです(README の「やらないこと」)。
+  - type: input
+    id: what
+    attributes:
+      label: どんな音ですか
+      placeholder: 例) 古い木の床がきしむ音
+    validations:
+      required: true
+  - type: textarea
+    id: use
+    attributes:
+      label: 何に使いますか
+      description: ゲームの場面や曲の雰囲気など
+      placeholder: 例) ホラーゲームで、誰もいない2階を誰かが歩いている場面
+  - type: textarea
+    id: closest
+    attributes:
+      label: 今の楽器で試したこと
+      description: 近いと思った楽器や見本と、どこが違うか(任意)
+      placeholder: 例) footstep の wood で試したが、きしむ「ギィ」が足りない
+  - type: textarea
+    id: reference
+    attributes:
+      label: 参考になる音(任意)
+      description: 録音や、似た音が聴ける公開ページの URL。測るためだけに使い、出力には含めません。権利のあるものはアップロードしないでください
+  - type: checkboxes
+    id: license
+    attributes:
+      label: 確認
+      options:
+        - label: 追加された音色で作った見本は CC0 で公開されることに同意します
+          required: false
