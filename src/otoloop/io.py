@@ -187,7 +187,7 @@ def render_file(spec_path, out_dir="out", formats=("wav", "ogg"), loops=0, solo=
 
 
 PACKS = {
-    "ui": ("UI(クリック・決定・キャンセル・エラー・コイン・レベルアップ・通知・購入)", lambda n: n.startswith("sfx_ui_")),
+    "ui": ("UI(クリック・決定・キャンセル・エラー・コイン・レベルアップ・通知・購入・開閉・切替・ページ・文字送り)", lambda n: n.startswith("sfx_ui_")),
     "industrial": ("工場・機械(プレス・蒸気・金属音・歯車・警報・生産完了・ドリル + 環境音ループ)",
                    lambda n: n.startswith("sfx_ind_") or n.startswith("ind_")),
     "horror": ("ホラー(ジャンプスケア・ノック・横切る音・金属音・這う音・引きずる音)",

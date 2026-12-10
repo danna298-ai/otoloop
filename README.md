@@ -6,18 +6,22 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 - 音源ファイル不要(numpy / scipy で一から合成)。著作権を気にせずゲームや動画に使えます
 - リバーブやディレイまでループ内で循環させるので、末尾から先頭へ自然につながります
 - 直したいパートだけ直せる。パートごとに乱数が独立し、全体音量も固定できるので、他のパートの音は1サンプルも変わらない
-- アンビエント、ホラー、ファミコン/ゲームボーイ風チップチューン、アコースティック・弦楽・合唱、効果音(SE)に対応
+- アンビエント、ホラー、ファミコン/ゲームボーイ風チップチューン、アコースティック・弦楽・合唱、戦闘曲・ジングル、効果音(足音・爆発・魔法・金属音など)に対応
 - コンプレッサーとサイドチェイン(キックに合わせてパッドを引っ込める)
 - WAV / OGG / MP3 / MIDI で出力(OGG・MP3 には ffmpeg が必要)。ループ位置を WAV / OGG に埋め込み
 - イントロ+ループ構成、パートごとのステム書き出し(ゲーム内で重ねて緊張感を変える用)
 - 音を動かせる: 位置・距離・音量を時間で変える(何かが這い回る、近づいてくる)
 - 雰囲気違いの版を自動で作る(夜版・緊迫版・静か版・ファミコン版など)
-- UI音・工場/機械の音・ホラーの効果音パックをまとめて書き出せる
+- 見本57本(CC0)。UI・工場/機械・ホラー・アクション・足音・レトロ・ジングルの効果音パックをまとめて書き出せる
+- 自動で何曲も作るときに似た曲が続かないよう、お題を引いたり曲どうしの似ている度を測ったりできる
 - 試聴画面: パートごとにミュート・ソロ・音量、修正前後の A/B 比較ができる HTML を作る
 - 鼻歌の録音からメロディを起こして、指示書に書き込める
 - `otoloop analyze` で、ラウドネス・帯域バランス・埋もれ・ぶつかり・つなぎ目などを点検し、直し方まで提案(AIが音を聴かずに品質を確かめるため)
 
 ## インストール
+
+すぐ使える音だけ欲しい場合は、[Releases](https://github.com/danna298-ai/otoloop/releases) から見本57本の音声(OGG / WAV、CC0)の zip をダウンロードできます。
+
 
 ```bash
 pip install git+https://github.com/danna298-ai/otoloop.git
@@ -43,7 +47,7 @@ otoloop render my_bgm.json --stems                   # パートごとのルー�
 otoloop analyze my_bgm.json                          # 点検レポート(--target mobile/portable/console)
 otoloop analyze out/my_bgm_loop.ogg                  # 書き出した音声も点検できる
 otoloop variant my_bgm.json --preset night           # 夜版の指示書を作る(night/tense/calm/chip/title)
-otoloop pack ui --out audio/sfx                      # 効果音パックをまとめて書き出す(ui/industrial/horror/bgm/all)
+otoloop pack ui --out audio/sfx                      # 効果音パックをまとめて書き出す(ui/industrial/horror/action/footsteps/retro/jingles/bgm/all)
 otoloop preview my_bgm.json --compare old.json       # 試聴画面(HTML)。ミュート・ソロ・A/B比較
 otoloop hum humming.wav --bpm 100 --into my_bgm.json # 鼻歌からメロディを起こして書き込む
 otoloop guide                                        # 指示書の書き方を表示
@@ -167,4 +171,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 
 ## 今後の予定
 
-- ゲーム内でのリアルタイム生成(素材を事前に書き出し、ゲーム側で小節ごとに組み立てる方式)。ゲーム実行環境での検証のあとに着手
+- 見本の拡充(効果音を約80種、BGM を約30曲に。試聴できるカタログページも用意)
+- 修正→書き出しのくり返しを速くする(変えていないパートの再利用、並列書き出し)、指示書の JSON Schema と `otoloop validate`
+- Godot 向けの書き出し(`otoloop export godot`)、曲の構成(区間・エンディング)を指示書で書けるようにする
+- ゲーム内でのリアルタイム生成(素材を事前に書き出し、ゲーム側で小節ごとに組み立てる方式)
