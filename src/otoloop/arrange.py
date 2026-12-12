@@ -17,6 +17,8 @@
 form の1要素(文字列なら区間名だけ):
 - `section`: 区間名
 - `once`: true で「1回だけ鳴るイントロ」。form の先頭に続けて置いたものだけ使える
+- `ending`: true で「曲を終えるときに1回だけ鳴るアウトロ」。form の最後に続けて置いたものだけ使える。
+  ループには入らず、ループの最後から続けて別の音として書き出される(render_full の "outro")
 - `mute`: その回だけ鳴らさないトラック名の配列 / `only`: その回だけ鳴らすトラック名の配列
 - `transpose`: その回だけ半音でずらす(和音と section_notes。ドラムと notes には効かない)
 
@@ -26,7 +28,7 @@ import copy
 
 from .engine import TONAL, PERC, note_to_midi
 
-FORM_KEYS = {"section", "once", "mute", "only", "transpose"}
+FORM_KEYS = {"section", "once", "ending", "mute", "only", "transpose"}
 
 
 def has_form(spec):
@@ -53,7 +55,7 @@ def _items(spec):
     form = spec["form"]
     if not isinstance(form, list) or not form:
         raise ValueError("form は区間名の配列にしてください(例: [\"A\", \"A\", \"B\", \"A\"])")
-    items, bar, intro_done = [], 1, False
+    items, bar, intro_done, ending_started = [], 1, False, False
     for i, it in enumerate(form):
         it = {"section": it} if isinstance(it, str) else dict(it)
         unknown = set(it) - FORM_KEYS
@@ -66,15 +68,21 @@ def _items(spec):
         n = sec.get("bars")
         if not isinstance(n, int) or n < 1:
             raise ValueError(f"sections.{name}: bars(小節数・1以上の整数)が必要です")
+        if it.get("once") and it.get("ending"):
+            raise ValueError(f"form[{i}]: once と ending は同時に使えません")
         if it.get("once"):
             if intro_done:
                 raise ValueError(f"form[{i}]: once(1回だけのイントロ)は form の先頭に続けて置いてください")
+        elif it.get("ending"):
+            intro_done = ending_started = True
         else:
+            if ending_started:
+                raise ValueError(f"form[{i}]: ending(アウトロ)は form の最後に続けて置いてください")
             intro_done = True
         items.append({**it, "start": bar, "bars": n})
         bar += n
-    if all(it.get("once") for it in items):
-        raise ValueError("form がすべて once です。ループする区間を1つ以上入れてください")
+    if all(it.get("once") or it.get("ending") for it in items):
+        raise ValueError("form にループする区間がありません(once・ending 以外の区間を1つ以上入れてください)")
     return items, bar - 1
 
 
@@ -109,6 +117,9 @@ def expand(spec):
     out = copy.deepcopy({k: v for k, v in spec.items() if k not in ("sections", "form")})
     out["bars"] = total
     out["intro_bars"] = sum(it["bars"] for it in items if it.get("once"))
+    out["outro_bars"] = sum(it["bars"] for it in items if it.get("ending"))
+    if "outro_bars" in spec:
+        raise ValueError("form を使うときは outro_bars を書かず、form の最後の区間に \"ending\": true を付けてください")
     if "intro_bars" in spec and spec["intro_bars"] != out["intro_bars"]:
         raise ValueError("form を使うときは intro_bars を書かず、form の先頭の区間に \"once\": true を付けてください")
 
@@ -180,7 +191,8 @@ def expand(spec):
         if extra:
             tr["notes"] = sorted(tr.get("notes", []) + extra, key=lambda n: n[0])
     out["_form"] = [{"section": it["section"], "start_bar": it["start"], "bars": it["bars"],
-                     **({"once": True} if it.get("once") else {})} for it in items]
+                     **({"once": True} if it.get("once") else {}), **({"ending": True} if it.get("ending") else {})}
+                    for it in items]
     return out
 
 
@@ -191,7 +203,7 @@ def form_summary(spec):
         return ""
     parts, prev, count = [], None, 0
     for it in items:
-        key = (it["section"], it["bars"])
+        key = (it["section"] + ("[終わり]" if it.get("ending") else ""), it["bars"])
         if key == prev:
             count += 1
             continue

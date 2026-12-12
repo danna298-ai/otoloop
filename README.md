@@ -107,7 +107,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 | `strings_choir_01` | 祈りの間。弦楽合奏・チェロ・合唱・ハープ。荘厳で少し不穏 |
 | `battle_01` | 迫る影(通常戦闘)。152BPM・ニ短調、弦のリード・撥弦の刻み・ドラム、16小節 |
 | `title_01` | はじまりの地図(タイトル画面)。84BPM・3拍子、オルゴール・ハープ・パッド、16小節 |
-| `lofi_study_01` | 雨の日の机。76BPM の lo-fi。区間(sections)と構成(form)で書いた約3分の長い曲(イントロ + 3分強のループ) |
+| `lofi_study_01` | 雨の日の机。76BPM の lo-fi。区間(sections)と構成(form)で書いた約3分の長い曲(イントロ + 3分強のループ + アウトロ) |
 | `acoustic_chill_01` | 縁側の午後。ギターのつま弾き、キックに合わせて引っ込むパッド(ダッキング)、コンプ |
 
 ### 効果音パック

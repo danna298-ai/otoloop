@@ -689,3 +689,36 @@ def test_duck_makeup_keeps_level_when_kick_drops_out():
     rms = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)))
     a, b = rms(pad[SR:half - SR]), rms(pad[half + SR:-SR])
     assert abs(a - b) < 1.0
+
+
+def _ending_spec():
+    ch = {"name": "C", "bass": "C2", "notes": ["E3", "G3", "C4"]}
+    return {"bpm": 120, "seed": 2,
+            "sections": {"A": {"bars": 4, "progression": [ch] * 4}, "E": {"bars": 2, "progression": [ch] * 2}},
+            "form": ["A", {"section": "E", "ending": True}],
+            "tracks": [{"name": "keys", "instrument": "epiano", "humanize_ms": 0,
+                        "section_notes": {"A": [[4, 2, "C4", 0.6], [12, 3.5, "E4", 0.6]], "E": [[4, 4, "C4", 0.5]]}},
+                       {"name": "kick", "instrument": "kick", "pattern_steps": "..x.", "play_in": ["A"], "humanize_ms": 0}],
+            "reverb": {"seconds": 1.5, "level": 0.5}, "master": {"drive": 0}}
+
+
+def test_ending_continues_from_loop_end():
+    """アウトロの頭は、ループの頭と同じ余韻(前の周の終わりの音)から始まる。ループに戻らずアウトロへ移っても途切れない"""
+    from otoloop.arrange import expand
+    from otoloop.engine import render_full
+    s = _ending_spec()
+    f = expand(s)
+    assert f["bars"] == 6 and f["outro_bars"] == 2
+    r = render_full(s)
+    a, lead = r["audio"], r["outro_lead"]
+    o = r["outro"][lead:]  # 頭の lead はループの終わりと重なる部分
+    assert len(a) == 4 * 2 * SR  # ループ4小節(120BPM = 2秒/小節)だけ
+    assert len(o) > 2 * 2 * SR  # アウトロ2小節 + 余韻
+    bar = 2 * SR
+    # 最初の1拍は新しい音が無く、どちらも前の周の余韻だけ
+    n = int(0.9 * bar / 4)
+    np.testing.assert_allclose(o[:n], a[:n], atol=2e-3)
+    # 重なる部分はループの終わりとほぼ同じ(クロスフェードで段差なくつながる)
+    np.testing.assert_allclose(r["outro"][:lead], a[-lead:], atol=5e-3)
+    assert np.max(np.abs(o[-100:])) < 1e-3  # 最後は無音へ
+    assert render_full(_form_spec())["outro"] is None

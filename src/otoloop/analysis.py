@@ -231,7 +231,8 @@ def analyze_spec(spec, target="portable"):
         rep["form"] = form_summary(spec)
     bpb = spec.get("beats_per_bar", 4)
     bar_len = int(round(bpb * 60 / spec["bpm"] * SR))
-    rep["bars_rms_db"] = [round(_rms_db(audio[i * bar_len:(i + 1) * bar_len]), 1) for i in range(spec["bars"])]
+    rep["bars_rms_db"] = [round(_rms_db(audio[i * bar_len:(i + 1) * bar_len]), 1)
+                          for i in range(spec["bars"] - spec.get("outro_bars", 0))]
     rep["parts"], rep["clashes"] = _part_metrics(res["stems"], audio, I)
     rep["score"] = _score_checks(spec)
     rep["suggestions"] = _suggest(rep, target, spec)

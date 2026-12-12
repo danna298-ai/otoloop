@@ -174,15 +174,23 @@ def render_file(spec_path, out_dir="out", formats=("wav", "ogg"), loops=0, solo=
         lock_gain_in_file(spec_path, info["gain_db"])
         info["locked_now"] = True
     loop = (result["loop_start"], result["loop_length"])
+    outro = result.get("outro")
     if formats:
         files += save_audio(audio, os.path.join(out_dir, f"{name}_loop"), formats, loop=loop)
+        if outro is not None:  # ループの終わりから続けて鳴らす終わりの部分
+            files += save_audio(outro, os.path.join(out_dir, f"{name}_outro"), formats)
     if stems:
         files += write_stems(result, spec, out_dir, name, [f for f in formats if f in ("wav", "ogg")] or ["wav"])
     if seam:
         files += save_audio(make_seam(audio, loop_start=loop[0]), os.path.join(out_dir, f"{name}_seam"), ["wav"])
     if loops > 0:
-        files += save_audio(make_listening(audio, loops, loop_start=loop[0]), os.path.join(out_dir, f"{name}_{loops}loops"),
-                            ["mp3"] if shutil.which("ffmpeg") else ["wav"])
+        if outro is not None:  # イントロ → ループ×loops → アウトロ(曲として終わる)
+            from .engine import join_outro
+            body = audio[loop[0]:]
+            listen = join_outro(np.concatenate([audio] + [body] * (loops - 1)), outro, result["outro_lead"])
+        else:
+            listen = make_listening(audio, loops, loop_start=loop[0])
+        files += save_audio(listen, os.path.join(out_dir, f"{name}_{loops}loops"), ["mp3"] if shutil.which("ffmpeg") else ["wav"])
     return files, len(audio) / SR, info
 
 

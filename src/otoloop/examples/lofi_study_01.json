@@ -256,6 +256,49 @@
           ]
         }
       ]
+    },
+    "outro": {
+      "bars": 4,
+      "progression": [
+        {
+          "name": "Bbmaj9",
+          "bass": "Bb1",
+          "notes": [
+            "D3",
+            "F3",
+            "A3",
+            "C4"
+          ]
+        },
+        {
+          "name": "Am7",
+          "bass": "A1",
+          "notes": [
+            "G3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "name": "C9sus",
+          "bass": "C2",
+          "notes": [
+            "Bb3",
+            "D4",
+            "F4"
+          ]
+        },
+        {
+          "name": "Fmaj9",
+          "bass": "F1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4",
+            "G4"
+          ]
+        }
+      ]
     }
   },
   "form": [
@@ -290,6 +333,10 @@
         "snare",
         "hat"
       ]
+    },
+    {
+      "section": "outro",
+      "ending": true
     }
   ],
   "tracks": [
@@ -298,6 +345,12 @@
       "instrument": "epiano",
       "source": "progression",
       "style": "hits",
+      "play_in": [
+        "intro",
+        "A",
+        "B",
+        "break"
+      ],
       "pattern": [
         [
           0,
@@ -342,7 +395,8 @@
       "velocity": 0.4,
       "play_in": [
         "B",
-        "break"
+        "break",
+        "outro"
       ],
       "volume": 0.14,
       "pan": 0.2,
@@ -402,7 +456,8 @@
       "instrument": "bell",
       "play_in": [
         "A",
-        "B"
+        "B",
+        "outro"
       ],
       "section_notes": {
         "A": [
@@ -642,6 +697,50 @@
             "Bb4",
             0.5
           ]
+        ],
+        "outro": [
+          [
+            0.5,
+            1.5,
+            "D5",
+            0.5
+          ],
+          [
+            2,
+            2,
+            "C5",
+            0.45
+          ],
+          [
+            4.5,
+            1.5,
+            "C5",
+            0.45
+          ],
+          [
+            6,
+            2,
+            "A4",
+            0.45
+          ],
+          [
+            8.5,
+            1,
+            "G4",
+            0.4
+          ],
+          [
+            9.5,
+            2.5,
+            "Bb4",
+            0.45
+          ],
+          [
+            12.5,
+            3.5,
+            "A4",
+            0.45
+          ]
         ]
       },
       "volume": 0.16,
@@ -659,6 +758,120 @@
         "feedback": 0.3,
         "mix": 0.25,
         "hi": 2500
+      }
+    },
+    {
+      "name": "keys_end",
+      "instrument": "epiano",
+      "play_in": [
+        "outro"
+      ],
+      "strum_ms": 35,
+      "section_notes": {
+        "outro": [
+          [
+            0,
+            3.5,
+            [
+              "D3",
+              "F3",
+              "A3",
+              "C4"
+            ],
+            0.5
+          ],
+          [
+            4,
+            3.5,
+            [
+              "G3",
+              "C4",
+              "E4"
+            ],
+            0.45
+          ],
+          [
+            8,
+            3.5,
+            [
+              "Bb3",
+              "D4",
+              "F4"
+            ],
+            0.45
+          ],
+          [
+            12,
+            4,
+            [
+              "A3",
+              "C4",
+              "E4",
+              "G4"
+            ],
+            0.5
+          ]
+        ]
+      },
+      "volume": 0.3,
+      "pan": -0.1,
+      "reverb": 0.45,
+      "gain_db": -5,
+      "eq": {
+        "low_cut": 140
+      },
+      "params": {
+        "cutoff": 3000,
+        "tremolo": 0.25,
+        "decay": 4.0,
+        "release": 3.0
+      }
+    },
+    {
+      "name": "bass_end",
+      "instrument": "bass",
+      "play_in": [
+        "outro"
+      ],
+      "section_notes": {
+        "outro": [
+          [
+            0,
+            3,
+            "Bb1",
+            0.75
+          ],
+          [
+            4,
+            3,
+            "A1",
+            0.7
+          ],
+          [
+            8,
+            3,
+            "C2",
+            0.7
+          ],
+          [
+            12,
+            4,
+            "F1",
+            0.75
+          ]
+        ]
+      },
+      "volume": 0.3,
+      "reverb": 0.03,
+      "params": {
+        "cutoff": 420,
+        "release": 2.0
+      },
+      "comp": {
+        "threshold_db": -24,
+        "ratio": 4,
+        "attack": 0.002,
+        "release": 0.1
       }
     },
     {

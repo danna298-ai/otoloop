@@ -1235,8 +1235,11 @@ def validate(spec):
         if k not in spec:
             raise ValueError(f"指示書に '{k}' がありません")
     ib = spec.get("intro_bars", 0)
+    ob = spec.get("outro_bars", 0)
     if not (0 <= ib < spec["bars"]):
         raise ValueError(f"intro_bars({ib})は 0 以上 bars({spec['bars']})未満にしてください(bars はイントロを含む全体の小節数)")
+    if not (0 <= ob and ib + ob < spec["bars"]):
+        raise ValueError(f"intro_bars + outro_bars({ib + ob})は bars({spec['bars']})未満にしてください(ループする小節が残るように)")
     prog = spec.get("progression", [])
     for i, tr in enumerate(spec["tracks"]):
         nm = tr.get("name", f"#{i}")
@@ -1510,14 +1513,13 @@ class Timeline:
         intro = np.zeros(shape(self.I + self.pad)) if self.I else None
         return [intro, np.zeros(shape(self.Lp))]
 
-    def map(self, fn, pair):
-        """区間ごとに同じ処理をする(循環処理は、余白のあるイントロ側では普通の処理になる)"""
-        a, b = pair
-        return [fn(a) if a is not None else None, fn(b)]
+    def map(self, fn, regions):
+        """区間ごとに同じ処理をする(循環処理は、余白のあるイントロ・アウトロ側では普通の処理になる)"""
+        return [fn(a) if a is not None else None for a in regions]
 
-    def assemble(self, pair, xfade_ms=30):
-        """イントロの頭〜I と ループ1周 を並べる。イントロの最後はループ末尾へ滑らかにつなぐ"""
-        a, b = pair
+    def assemble(self, regions, xfade_ms=30):
+        """イントロの頭〜I と ループ1周 を並べる(アウトロは別に返す)。イントロの最後はループ末尾へ滑らかにつなぐ"""
+        a, b = regions[0], regions[1]
         if a is None:
             return b
         head = a[: self.I].copy()
@@ -1560,6 +1562,16 @@ def _fast_loop_len(n, min_len=20 * SR, max_prime=31, max_shift=0.0005):
     return n
 
 
+OUTRO_LEAD = int(0.05 * SR)  # アウトロの頭に付ける、ループの終わりと重なる部分(クロスフェード用)
+
+
+def join_outro(loop_end, outro, lead=OUTRO_LEAD):
+    """ループの終わり(最後の lead サンプルを含む)とアウトロを、重なる lead サンプルでクロスフェードしてつなぐ"""
+    w = np.linspace(0, 1, lead)[:, None]
+    mid = loop_end[-lead:] * (1 - w) + outro[:lead] * w
+    return np.concatenate([loop_end[:-lead], mid, outro[lead:]])
+
+
 def _f32(x):
     return x.astype(np.float32, copy=False)
 
@@ -1582,10 +1594,12 @@ def render_full(spec, stems=False):
     bpb = spec.get("beats_per_bar", 4)
     bars = spec["bars"]
     intro_bars = spec.get("intro_bars", 0)
+    outro_bars = spec.get("outro_bars", 0)
     spb = 60.0 / bpm
     intro_beats = intro_bars * bpb
+    loop_end_beats = (bars - outro_bars) * bpb
     I = int(round(intro_beats * spb * SR))
-    Lp = int(round((bars - intro_bars) * bpb * spb * SR))
+    Lp = int(round((bars - intro_bars - outro_bars) * bpb * spb * SR))
     TAIL = int(8 * SR)
     rv = spec.get("reverb", {"seconds": 4.0, "damp": 5000})
     max_delay = max([t["delay"].get("beats", 0.75) * spb * 8 for t in spec["tracks"] if "delay" in t] + [0])
@@ -1594,6 +1608,16 @@ def render_full(spec, stems=False):
         pad = sfft.next_fast_len(I + pad, real=True) - I  # 余白を少し足して FFT の速い長さにする(音は変わらない)
     Lp = _fast_loop_len(Lp)
     tl = Timeline(I, Lp, pad)
+    # アウトロ: ループの最後の数小節(余韻のもと)から続けて普通の時間で合成し、ループの終わり以降を切り出す
+    O = int(round(outro_bars * bpb * spb * SR))
+    if O:
+        ctx_bars = int(np.ceil(max(8.0, rv.get("seconds", 4.0) + max_delay + 2) / (bpb * spb)))
+        ctx_beats = min(ctx_bars * bpb, loop_end_beats - intro_beats)
+        C = int(round(ctx_beats * spb * SR))
+        o_start = I + Lp - C  # アウトロ区間の頭(曲の頭からのサンプル)
+        outro_shift = I + Lp - int(round(loop_end_beats * spb * SR))
+        o_len = sfft.next_fast_len(C + O + pad, real=True)
+    circ = [False, True, False]  # 区間ごとに循環処理か(イントロ・ループ・アウトロ)
     swing = spec.get("swing", 0.0)
 
     def beat_to_sample(b):
@@ -1652,16 +1676,19 @@ def render_full(spec, stems=False):
     # パートができたらすぐ仕上げて、全体の和に足す(長い曲でもメモリに収まるように、パートの音を最後まで溜めない)
     # stems のときはパートごとの音を持つ(線形なので、その和 = 全体のミックス)。持たないときはスペクトルのまま足す
     stem_parts = {}
-    acc = {"spec": [None, None], "pre": None}
+    acc = {"spec": [None, None, None], "pre": None}
 
     def add_part(name, dry, send, mono=None, gains=None):
-        Ds = [finish(dry[k], send[k], mono[k] if mono else None, gains) if send[k] is not None else None for k in range(2)]
+        Ds = [finish(dry[k], send[k], mono[k] if mono else None, gains) if send[k] is not None else None
+              for k in range(len(send))]
+        if len(Ds) > 2 and Ds[2] is not None:  # アウトロはステムを持たず、全体の和だけ
+            acc["spec"][2] = Ds[2] if acc["spec"][2] is None else [acc["spec"][2][c] + Ds[2][c] for c in range(2)]
         if stems:
-            st = tl.assemble([to_time(D, len(send[k])) if D is not None else None for k, D in enumerate(Ds)])
+            st = tl.assemble([to_time(D, len(send[k])) if D is not None else None for k, D in enumerate(Ds[:2])])
             acc["pre"] = st.copy() if acc["pre"] is None else acc["pre"] + st
             stem_parts[name] = _f32(st)
         else:
-            for k, D in enumerate(Ds):
+            for k, D in enumerate(Ds[:2]):
                 if D is not None:
                     acc["spec"][k] = D if acc["spec"][k] is None else [acc["spec"][k][c] + D[c] for c in range(2)]
 
@@ -1680,21 +1707,42 @@ def render_full(spec, stems=False):
         fast_arp = tr.get("fast_arp", 0)
         buf_intro = np.zeros(I + pad) if I else None
         buf_loop = np.zeros(Lp + TAIL)
+        buf_outro = np.zeros(o_len) if O else None
 
-        def place(wav, s_abs, in_intro):
-            if in_intro:
-                s0 = max(0, s_abs)
-                end = min(len(buf_intro), s0 + len(wav))
-                buf_intro[s0:end] += wav[: end - s0]
-            else:
+        def place_one(wav, s_abs, region):
+            if region == 1:
                 s0 = (s_abs - I) % Lp
-                end = min(len(buf_loop), s0 + len(wav))
-                buf_loop[s0:end] += wav[: end - s0]
+                buf = buf_loop
+            else:
+                buf = buf_intro if region == 0 else buf_outro
+                s0 = s_abs if region == 0 else s_abs - o_start
+                if s0 < 0:
+                    wav, s0 = wav[-s0:], 0
+            end = min(len(buf), s0 + len(wav))
+            if end > s0:
+                buf[s0:end] += wav[: end - s0]
+
+        def place(wav, s_abs, regions):
+            for r in regions:
+                place_one(wav, s_abs, r)
 
         for (sb, ln, midis, v) in track_events(spec, tr):
-            in_intro = sb < intro_beats - 1e-9
+            if sb < intro_beats - 1e-9:
+                in_intro = [0]
+            elif sb < loop_end_beats - 1e-9:
+                # ループの最後の数小節は、アウトロの頭の余韻のもとにもなる(同じ音を両方に置く)
+                in_intro = [1, 2] if O and sb >= loop_end_beats - ctx_beats - 1e-9 else [1]
+            else:
+                in_intro = [2]
             v = max(0.05, v * (1 + rng.uniform(-hum_v, hum_v)))
             start = beat_to_sample(sb) + int(rng.uniform(-hum_t, hum_t) * SR)
+            if O:
+                # アウトロのある曲: 区間の頭の音が揺らぎで前の区間へはみ出さないようにする
+                # (ループ末尾にはみ出すと、アウトロへ移るときにその音の頭だけが鳴ってプツッとなる)
+                if in_intro[0] == 1:
+                    start = max(start, I)
+                elif in_intro[0] == 2:
+                    start = max(start + outro_shift, I + Lp)  # ループ長をそろえたぶんのずれも直す
             if kind in PERC:
                 place(PERC[kind](v, rng, params), start, in_intro)
                 continue
@@ -1708,7 +1756,7 @@ def render_full(spec, stems=False):
                 place(wav, start + int(k * strum * SR), in_intro)
 
         vol = part_volume(tr, 0.5)
-        mono = [buf_intro * vol if I else None, fold(buf_loop, Lp) * vol]
+        mono = [buf_intro * vol if I else None, fold(buf_loop, Lp) * vol, buf_outro * vol if O else None]
         if "eq" in tr:  # パートごとの簡単なEQ(低域・高域カット)。ぶつかりを減らすのに使う
             e = tr["eq"]
             mono = tl.map(lambda x: circ_filter(x, lo=e.get("low_cut"), hi=e.get("high_cut")), mono)
@@ -1718,7 +1766,7 @@ def render_full(spec, stems=False):
     for name, kind, tr, mono in pending:  # コンプレッサー
         if "comp" in tr:
             c = tr["comp"]
-            mono = [compress(mono[0], c, False) if I else None, compress(mono[1], c, True)]
+            mono = [compress(m, c, circ[k]) if m is not None else None for k, m in enumerate(mono)]
         monos[name] = mono
     for name, kind, tr, _ in pending:
         if tr.get("mute"):
@@ -1730,19 +1778,20 @@ def render_full(spec, stems=False):
                 raise ValueError(f"トラック {name}: duck.by の '{d['by']}' が見つかりません")
             src = monos[d["by"]]
             mk = bool(spec.get("_form"))  # 構成で書いた長い曲では、区間でキックが抜けても音量が変わらないように
-            mono = [mono[0] * duck_gain(src[0], d, False, mk) if I else None, mono[1] * duck_gain(src[1], d, True, mk)]
+            mono = [m * duck_gain(src[k], d, circ[k], mk) if m is not None else None for k, m in enumerate(mono)]
         if "delay" in tr:
             mono = tl.map(lambda x: _delay_fx(x, tr, spb), mono)
         if has_motion(tr):
             unit = spb * SR
             res = [apply_motion(mono[0], tr, unit, 0, None, tr.get("reverb", 0.3)) if I else None,
-                   apply_motion(mono[1], tr, unit, I, (I, Lp), tr.get("reverb", 0.3))]
+                   apply_motion(mono[1], tr, unit, I, (I, Lp), tr.get("reverb", 0.3)),
+                   apply_motion(mono[2], tr, unit, o_start, None, tr.get("reverb", 0.3)) if O else None]
             dry = [r[0] if r else None for r in res]
             send = [r[1] if r else None for r in res]
         else:
             gl, gr = pan_gains(tr.get("pan", 0))
-            dry = [None, None]
-            send = [mono[0], mono[1]]  # 長さだけ使う(音は mono と gains から作る)
+            dry = [None] * len(mono)
+            send = list(mono)  # 長さだけ使う(音は mono と gains から作る)
         if has_motion(tr):
             add_part(name, dry, send)
         else:
@@ -1769,19 +1818,48 @@ def render_full(spec, stems=False):
             intro[:I] = st[idx]
             intro_send = np.zeros(I + pad)
             intro_send[:I] = tsend[idx]
-        add_part(tx.get("name", f"texture{i}:{tx['type']}"), [intro, st], [intro_send, tsend])
+        outro = outro_send = None
+        if O:
+            # ループの続きとしてそのまま流し、アウトロの頭から終わりへ向けて消していく
+            idx = (o_start + np.arange(o_len) - I) % Lp
+            fade = np.ones(o_len)
+            fade[C:] = np.cos(np.linspace(0, np.pi / 2, o_len - C)) ** 2
+            outro, outro_send = st[idx] * fade[:, None], tsend[idx] * fade
+        add_part(tx.get("name", f"texture{i}:{tx['type']}"), [intro, st, outro], [intro_send, tsend, outro_send])
 
+    acc_outro = acc["spec"][2]
     if stems:
         pre = acc["pre"] if acc["pre"] is not None else tl.assemble(tl.zeros(2))
     else:
         lens = [I + pad if I else None, Lp]
         pre = tl.assemble([to_time(D, lens[k]) if D is not None else (np.zeros((lens[k], 2)) if lens[k] else None)
-                           for k, D in enumerate(acc["spec"])])
+                           for k, D in enumerate(acc["spec"][:2])])
     del acc
 
     audio = apply_master(pre, spec, 0.89, 1.2, loop=(I == 0), inplace=True)
     g, peak = spec["_render_gain"]
-    out = {"audio": audio, "loop_start": I, "loop_length": Lp, "stems": None}
+    out = {"audio": audio, "loop_start": I, "loop_length": Lp, "stems": None, "outro": None}
+    if O and acc_outro is not None:
+        drive = mq.get("drive", 1.2)
+        # ループの終わりの少し前(OUTRO_LEAD)から切り出す。ループからアウトロへはこの長さでクロスフェードする。
+        # (循環処理のフィルタは、次の周の頭の音の「前ぶれ」をループの末尾に少し含むので、境目で切り替えると段差が出る)
+        x = to_time(acc_outro, o_len)[C - OUTRO_LEAD:]
+        x *= g
+        x = finish_master(x, drive, peak)
+        # 長さ: アウトロの小節 + 余韻。最後は少しだけフェードして無音で終える
+        tail = int((rv.get("seconds", 4.0) + max_delay + 1.5) * SR)
+        x = x[: min(len(x), OUTRO_LEAD + O + tail)]
+        # 余韻が十分小さくなった(-50 dBFS 未満)ところで切る。無音を長く待たせずに次の曲へ移れるように
+        blk = int(0.05 * SR)
+        nb = len(x) // blk
+        lv = 10 * np.log10(np.mean(x[: nb * blk].reshape(nb, blk * 2) ** 2, axis=1) + 1e-20)
+        loud = np.nonzero(lv > -50)[0]
+        end = max(OUTRO_LEAD + O, ((loud[-1] + 1) * blk if len(loud) else 0) + int(0.5 * SR))
+        x = x[: min(len(x), end)]
+        f = min(int(1.0 * SR), len(x))
+        x[-f:] *= (np.cos(np.linspace(0, np.pi / 2, f)) ** 2)[:, None]
+        out["outro"] = np.clip(x, -0.999, 0.999)
+        out["outro_lead"] = OUTRO_LEAD
     if stems:
         scale = np.float32(g * peak)
         for st in stem_parts.values():
