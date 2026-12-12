@@ -59,6 +59,8 @@ def _clamp7(x):
 
 def spec_to_midi(spec):
     """指示書を MIDI のバイト列にする(ループ曲・効果音どちらも可)"""
+    from .arrange import expand
+    spec = expand(spec)
     is_sfx = spec.get("type") == "sfx"
     bpm = 120 if is_sfx else spec["bpm"]
     bpb = 4 if is_sfx else spec.get("beats_per_bar", 4)

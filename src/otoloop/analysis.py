@@ -174,6 +174,8 @@ def _part_metrics(stems, mix, loop_start):
 
 def _score_checks(spec):
     """譜面から分かること: 小節ごとの音数、強拍で長く鳴る非和声音"""
+    from .arrange import expand
+    spec = expand(spec)
     bpb = spec.get("beats_per_bar", 4)
     bars = spec["bars"]
     prog = spec.get("progression", [])
@@ -218,11 +220,15 @@ def analyze_spec(spec, target="portable"):
         rep["suggestions"] = _suggest(rep, target)
         return rep
     res = render_full(spec, stems=True)
+    raw, spec = spec, res.get("spec", spec)  # form のある指示書は展開した形で点検する
     audio, I = res["audio"], res["loop_start"]
     rep = analyze_audio(audio, I, loop=True)
     rep["kind"] = "loop"
     rep["loop"] = {"intro_sec": round(I / SR, 2), "loop_sec": round(res["loop_length"] / SR, 2)}
     rep["gain"] = spec.get("_render_info", {})
+    if "_form" in spec:
+        from .arrange import form_summary
+        rep["form"] = form_summary(spec)
     bpb = spec.get("beats_per_bar", 4)
     bar_len = int(round(bpb * 60 / spec["bpm"] * SR))
     rep["bars_rms_db"] = [round(_rms_db(audio[i * bar_len:(i + 1) * bar_len]), 1) for i in range(spec["bars"])]
@@ -301,6 +307,8 @@ def text_report(rep, title=""):
     if rep["kind"] == "loop":
         lp = rep["loop"]
         L.append(f"長さ {rep['length_sec']}秒(イントロ {lp['intro_sec']}秒 / ループ {lp['loop_sec']}秒)")
+        if rep.get("form"):
+            L.append(f"構成: {rep['form']}")
     else:
         L.append(f"長さ {rep['length_sec']}秒(効果音)")
     L.append("")
