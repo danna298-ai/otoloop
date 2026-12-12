@@ -182,9 +182,11 @@ def main(argv=None):
             with open(a.into, "w", encoding="utf-8") as f:
                 _json.dump(spec, f, ensure_ascii=False, indent=2)
             print(f"{a.into} のトラック「{a.track}」に{'書き込みました' if how == 'replaced' else '追加しました'}")
+            from .arrange import expand
+            song_bars = expand(spec)["bars"]
             bars_needed = (a.at + total) / spec.get("beats_per_bar", 4)
-            if bars_needed > spec["bars"]:
-                print(f"注意: メロディが {bars_needed:.1f} 小節分あり、曲の長さ({spec['bars']} 小節)を超えています")
+            if bars_needed > song_bars:
+                print(f"注意: メロディが {bars_needed:.1f} 小節分あり、曲の長さ({song_bars} 小節)を超えています")
     elif a.cmd == "analyze":
         import json as _json
         from .analysis import analyze_spec, analyze_file, text_report

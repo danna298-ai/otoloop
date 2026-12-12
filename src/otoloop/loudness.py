@@ -31,23 +31,28 @@ def k_weight(x, fs=SR):
     return lfilter(b2, a2, lfilter(b1, a1, x, axis=0), axis=0)
 
 
-def lufs(x, fs=SR, loop=False):
-    """統合ラウドネス(LUFS)。loop=True ならループとして(2周つないで後半を)測る"""
-    x = np.asarray(x, dtype=float)
+def lufs(x, fs=SR, loop=False, pre=None):
+    """統合ラウドネス(LUFS)。loop=True ならループとして(末尾を少し前に足してフィルタを定常状態にして)測る。
+    pre を渡すと、測る前に各チャンネルへその処理をかける(長い曲でも全体のコピーを作らずに済む)"""
+    x = np.asarray(x)
     if x.ndim == 1:
         x = x[:, None]
-    if loop:
-        y = k_weight(np.concatenate([x, x]), fs)[len(x):]
-    else:
-        y = k_weight(x, fs)
+    n = len(x)
+    w = min(n, int(2 * fs)) if loop else 0
+    power = np.zeros(n)
+    for c in range(x.shape[1]):
+        ch = x[:, c].astype(float)
+        if pre is not None:
+            ch = pre(ch)
+        if w:
+            ch = np.concatenate([ch[n - w:], ch])
+        power += k_weight(ch, fs)[w:] ** 2
     blk = int(0.4 * fs)
     hop = int(0.1 * fs)
-    if len(y) < blk:
-        ms = np.mean(np.sum(y ** 2, axis=1))
-        return float(-0.691 + 10 * np.log10(ms + 1e-20))
-    power = np.sum(y ** 2, axis=1)
+    if n < blk:
+        return float(-0.691 + 10 * np.log10(np.mean(power) + 1e-20))
     cs = np.concatenate([[0], np.cumsum(power)])
-    starts = np.arange(0, len(y) - blk + 1, hop)
+    starts = np.arange(0, n - blk + 1, hop)
     z = (cs[starts + blk] - cs[starts]) / blk
     lk = -0.691 + 10 * np.log10(z + 1e-20)
     z = z[lk > -70]
@@ -61,5 +66,16 @@ def lufs(x, fs=SR, loop=False):
 def true_peak_db(x, oversample=4):
     """4倍オーバーサンプリングでのピーク(dBTP)。サンプル間で生じるピークも拾う"""
     from scipy.signal import resample_poly
-    y = resample_poly(np.asarray(x, dtype=float), oversample, 1, axis=0)
-    return float(20 * np.log10(np.max(np.abs(y)) + 1e-12))
+    x = np.asarray(x, dtype=float)
+    n = len(x)
+    if n == 0:
+        return -240.0
+    # 長い曲でもメモリを食わないよう、少し重ねた区切りごとに測る(区切りの端は捨てるので結果は一括と同じ)
+    block, margin = 1 << 18, 256
+    peak = 0.0
+    for s in range(0, n, block):
+        a, b = max(0, s - margin), min(n, s + block + margin)
+        y = resample_poly(x[a:b], oversample, 1, axis=0)
+        y = y[(s - a) * oversample:(s - a + min(block, n - s)) * oversample]
+        peak = max(peak, float(np.max(np.abs(y))))
+    return float(20 * np.log10(peak + 1e-12))

@@ -222,7 +222,7 @@ def test_stems_sum_to_mix_when_no_drive():
     r = render_full(s, stems=True)
     assert set(r["stems"]) >= {"pad", "bass", "bell", "kick"}
     total = sum(r["stems"].values())
-    assert np.max(np.abs(total - r["audio"])) < 1e-9
+    assert np.max(np.abs(total - r["audio"])) < 1e-5  # ステムは float32
 
 
 def test_loop_metadata_files(tmp_path):
@@ -562,3 +562,163 @@ def test_brief_cli(capsys):
     assert "お題" in capsys.readouterr().out
     main(["similar", example_path("horror_room_01"), example_path("horror_crawl_01")])
     assert "似すぎ" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- 曲の構成(sections + form)
+def _form_spec():
+    ch = lambda n, b, ns: {"name": n, "bass": b, "notes": ns}
+    C, F, G, Am = ch("C", "C2", ["E3", "G3", "C4"]), ch("F", "F2", ["F3", "A3", "C4"]), \
+        ch("G", "G2", ["D3", "G3", "B3"]), ch("Am", "A1", ["E3", "A3", "C4"])
+    return {
+        "bpm": 120, "seed": 5,
+        "sections": {"in": {"bars": 1, "progression": [C]}, "A": {"bars": 2, "progression": [C, G]},
+                     "B": {"bars": 2, "progression": [Am, F]}},
+        "form": [{"section": "in", "once": True}, "A", "B", {"section": "A", "mute": ["mel"], "transpose": 2}],
+        "tracks": [
+            {"name": "keys", "instrument": "epiano", "source": "progression", "style": "sustain"},
+            {"name": "mel", "instrument": "bell", "play_in": ["A"], "section_notes": {"A": [[0, 1, "E5", 0.6], [4, 2, "D5", 0.5]]}},
+            {"name": "kick", "instrument": "kick", "play_in": ["A", "B"], "pattern_steps": "x...x...",
+             "section_steps": {"B": "x.x.x.x."}},
+        ],
+        "reverb": {"seconds": 1.0, "level": 0.3},
+    }
+
+
+def test_form_expand():
+    from otoloop.arrange import expand, form_summary
+    s = _form_spec()
+    f = expand(s)
+    assert "form" not in f and "sections" in s  # 元は変えない
+    assert f["bars"] == 7 and f["intro_bars"] == 1 and len(f["progression"]) == 7
+    assert f["progression"][5]["notes"][0] == note_to_midi("E3") + 2  # 最後の A は全音上
+    tr = {t["name"]: t for t in f["tracks"]}
+    assert tr["keys"]["bars"] == [[1, 7]]
+    assert tr["mel"]["bars"] == [[2, 3]]  # 最後の A は mute
+    assert tr["mel"]["notes"] == [[4, 1, "E5", 0.6], [8, 2, "D5", 0.5]]  # 区間の頭(2小節目 = 4拍)からの拍
+    assert tr["kick"]["bars"] == [[2, 7]] and "pattern_steps" not in tr["kick"]
+    beats = [n[0] for n in tr["kick"]["notes"]]
+    assert beats[:4] == [4, 6, 8, 10] and 12 + 0.5 * 4 / 4 * 2 in beats  # B は8分刻み
+    assert form_summary(f) == "in(1) → A(2) → B(2) → A(2)"
+    validate(s)
+
+
+def test_form_errors():
+    from otoloop.arrange import expand
+    bad = [
+        lambda s: s["form"].append("X"),
+        lambda s: s["form"].append({"section": "in", "once": True}),
+        lambda s: s["tracks"][0].update(bars=[1, 2]),
+        lambda s: s["tracks"][1]["section_notes"]["A"].append([9, 1, "C5", 0.5]),
+        lambda s: s["sections"]["B"]["progression"].pop(),
+        lambda s: s["form"][1:2] and s["form"].__setitem__(1, {"section": "A", "loud": 1}),
+    ]
+    for f in bad:
+        s = _form_spec()
+        f(s)
+        with pytest.raises(ValueError):
+            expand(s)
+
+
+def test_form_renders_like_flat_spec():
+    """構成で書いた曲と、展開した指示書を直接書いた曲は同じ音になる"""
+    from otoloop.arrange import expand
+    from otoloop.engine import render_full
+    s = _form_spec()
+    flat = copy.deepcopy(expand(s))
+    flat.pop("_form")
+    a = render_full(s)["audio"]
+    b = render_full(flat)["audio"]
+    assert a.shape == b.shape and np.max(np.abs(a - b)) < 1e-9
+    assert "gain_db" in s["_render_info"]  # 元の指示書にも書かれる
+
+
+def test_form_with_other_commands(tmp_path):
+    from otoloop.brief import signature
+    from otoloop.midi import spec_to_midi
+    from otoloop.variant import make_variant
+    s = _form_spec()
+    assert signature(s)["meter"] == "4拍子"
+    assert spec_to_midi(s)[:4] == b"MThd"
+    v, log = make_variant(s, "night")
+    assert v["bars"] == 7 and "form" not in v
+    from otoloop.analysis import analyze_spec
+    rep = analyze_spec(_form_spec())
+    assert rep["form"] == "in(1) → A(2) → B(2) → A(2)" and len(rep["bars_rms_db"]) == 7
+
+
+def test_bar_ranges_multi():
+    from otoloop.engine import track_events
+    s = {"bpm": 120, "bars": 6, "tracks": []}
+    tr = {"instrument": "kick", "pattern_steps": "x...", "bars": [[1, 2], [5, 5]]}
+    assert [e[0] for e in track_events(s, tr)] == [0, 4, 16]
+
+
+def test_fast_loop_len():
+    from otoloop.engine import _fast_loop_len, _largest_prime_factor, SR
+    n = 8355789  # 大きな素因数を含む長さ
+    m = _fast_loop_len(n)
+    assert _largest_prime_factor(m) <= 31 and abs(m - n) <= n * 0.0005
+    assert _fast_loop_len(SR * 10 + 1) == SR * 10 + 1  # 短いループは変えない
+
+
+def test_brief_allow():
+    import random
+    from otoloop.brief import draw_brief
+    rng = random.Random(1)
+    allow = {"tempo": ["ゆったり", "歩く速さ"], "meter": [4], "ensemble": ["シンセ", "撥弦"], "space": ["部屋"]}
+    for _ in range(20):
+        b = draw_brief(rng, allow=allow)
+        assert b.tempo[0] in allow["tempo"] and b.meter[0] == 4 and b.ensemble[0] in allow["ensemble"]
+        assert b.space[0] == "部屋"
+    with pytest.raises(ValueError):
+        draw_brief(rng, allow={"meter": [5]})
+
+
+def test_duck_makeup_keeps_level_when_kick_drops_out():
+    """構成で書いた曲では、キックが抜けた区間でもダッキングされるパートの音量が変わらない"""
+    from otoloop.engine import render_full
+    ch = {"name": "C", "bass": "C2", "notes": ["E3", "G3", "C4"]}
+    s = {"bpm": 120, "seed": 1,
+         "sections": {"A": {"bars": 4, "progression": [ch] * 4}, "B": {"bars": 4, "progression": [ch] * 4}},
+         "form": ["A", "B"],
+         "tracks": [{"name": "pad", "instrument": "pad", "source": "progression", "duck": {"by": "kick", "amount_db": 8}},
+                    {"name": "kick", "instrument": "kick", "pattern_steps": "x...", "play_in": ["A"]}],
+         "reverb": {"level": 0}}
+    pad = render_full(s, stems=True)["stems"]["pad"].mean(1)
+    half = len(pad) // 2
+    rms = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)))
+    a, b = rms(pad[SR:half - SR]), rms(pad[half + SR:-SR])
+    assert abs(a - b) < 1.0
+
+
+def _ending_spec():
+    ch = {"name": "C", "bass": "C2", "notes": ["E3", "G3", "C4"]}
+    return {"bpm": 120, "seed": 2,
+            "sections": {"A": {"bars": 4, "progression": [ch] * 4}, "E": {"bars": 2, "progression": [ch] * 2}},
+            "form": ["A", {"section": "E", "ending": True}],
+            "tracks": [{"name": "keys", "instrument": "epiano", "humanize_ms": 0,
+                        "section_notes": {"A": [[4, 2, "C4", 0.6], [12, 3.5, "E4", 0.6]], "E": [[4, 4, "C4", 0.5]]}},
+                       {"name": "kick", "instrument": "kick", "pattern_steps": "..x.", "play_in": ["A"], "humanize_ms": 0}],
+            "reverb": {"seconds": 1.5, "level": 0.5}, "master": {"drive": 0}}
+
+
+def test_ending_continues_from_loop_end():
+    """アウトロの頭は、ループの頭と同じ余韻(前の周の終わりの音)から始まる。ループに戻らずアウトロへ移っても途切れない"""
+    from otoloop.arrange import expand
+    from otoloop.engine import render_full
+    s = _ending_spec()
+    f = expand(s)
+    assert f["bars"] == 6 and f["outro_bars"] == 2
+    r = render_full(s)
+    a, lead = r["audio"], r["outro_lead"]
+    o = r["outro"][lead:]  # 頭の lead はループの終わりと重なる部分
+    assert len(a) == 4 * 2 * SR  # ループ4小節(120BPM = 2秒/小節)だけ
+    assert len(o) > 2 * 2 * SR  # アウトロ2小節 + 余韻
+    bar = 2 * SR
+    # 最初の1拍は新しい音が無く、どちらも前の周の余韻だけ
+    n = int(0.9 * bar / 4)
+    np.testing.assert_allclose(o[:n], a[:n], atol=2e-3)
+    # 重なる部分はループの終わりとほぼ同じ(クロスフェードで段差なくつながる)
+    np.testing.assert_allclose(r["outro"][:lead], a[-lead:], atol=5e-3)
+    assert np.max(np.abs(o[-100:])) < 1e-3  # 最後は無音へ
+    assert render_full(_form_spec())["outro"] is None

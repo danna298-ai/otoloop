@@ -210,6 +210,8 @@ def _density_label(spec):
 
 def signature(spec):
     """指示書の特徴(各軸のラベル)。音を合成しないので速い"""
+    from .arrange import expand
+    spec = expand(spec)
     events = _pitched_events(spec)
     scale, tonic = _guess_scale(events)
     fams = sorted({FAMILY[t["instrument"]] for t in spec.get("tracks", [])
@@ -316,18 +318,40 @@ class Brief:
         ])
 
 
-def draw_brief(rng=None, avoid=(), threshold=0.5, tries=300):
+def _allowed(axis, options, allow, key):
+    """allow[axis](ラベルの配列)にあるものだけ残す。無い・空なら全部"""
+    want = (allow or {}).get(axis)
+    if not want:
+        return options
+    out = [o for o in options if key(o) in want]
+    if not out:
+        raise ValueError(f"お題の {axis} に使える選択肢がありません: {want}")
+    return out
+
+
+def draw_brief(rng=None, avoid=(), threshold=0.5, tries=300, allow=None):
     """お題を引く。avoid(直近の曲の特徴)のどれとも似ている度が threshold 未満になるまで引き直す。
-    条件を満たすものが無ければ、いちばん似ていないものを返す"""
+    条件を満たすものが無ければ、いちばん似ていないものを返す。
+    allow で軸ごとに選べるものを絞れる(配信の方針が決まっているとき)。例:
+    {"tempo": ["ゆったり", "歩く速さ"], "meter": [4], "ensemble": ["シンセ", "撥弦"], "rhythm": ["ゆったり", "8分"]}
+    キーは tempo / meter(拍数 4・3・6)/ scale / ensemble(系統)/ register / rhythm / space / density"""
     rng = rng or random.Random()
     avoid = [a for a in avoid if a]
+    tempos = _allowed("tempo", TEMPOS, allow, lambda o: o[0])
+    meters = _allowed("meter", list(zip(METERS, [3, 2, 2])), allow, lambda o: o[0][0])
+    scales = _allowed("scale", list(SCALES), allow, lambda o: o)
+    ensembles = _allowed("ensemble", ENSEMBLES, allow, lambda o: o[0])
+    registers = _allowed("register", REGISTERS, allow, lambda o: o[0])
+    rhythms = _allowed("rhythm", RHYTHMS, allow, lambda o: o[0])
+    spaces = _allowed("space", SPACES, allow, lambda o: o[0])
+    densities = _allowed("density", DENSITIES, allow, lambda o: o[0])
     best = None
     for _ in range(tries):
         b = Brief(
-            tempo=rng.choice(TEMPOS), meter=rng.choices(METERS, weights=[3, 2, 2])[0],
-            scale=rng.choice(list(SCALES)), tonic=rng.randrange(12),
-            ensemble=rng.choice(ENSEMBLES), register=rng.choice(REGISTERS),
-            rhythm=rng.choice(RHYTHMS), space=rng.choice(SPACES), density=rng.choice(DENSITIES),
+            tempo=rng.choice(tempos), meter=rng.choices([m for m, _ in meters], weights=[w for _, w in meters])[0],
+            scale=rng.choice(scales), tonic=rng.randrange(12),
+            ensemble=rng.choice(ensembles), register=rng.choice(registers),
+            rhythm=rng.choice(rhythms), space=rng.choice(spaces), density=rng.choice(densities),
         )
         sig = b.signature()
         sims = [similarity(sig, a) for a in avoid]

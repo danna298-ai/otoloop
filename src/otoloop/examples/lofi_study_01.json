@@ -1,0 +1,955 @@
+{
+  "title": "Lo-fi Study 01 - 雨の日の机",
+  "mood": "lo-fi ヒップホップ。こもったエレピ、レコードのノイズ、ゆるいスウィングのドラム。約3分で一巡する長い構成(配信・作業用)",
+  "bpm": 76,
+  "beats_per_bar": 4,
+  "seed": 76,
+  "swing": 0.16,
+  "sections": {
+    "intro": {
+      "bars": 4,
+      "progression": [
+        {
+          "name": "Fmaj9",
+          "bass": "F1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4",
+            "G4"
+          ]
+        },
+        {
+          "name": "Em7b5",
+          "bass": "E2",
+          "notes": [
+            "G3",
+            "Bb3",
+            "D4"
+          ]
+        },
+        {
+          "name": "A7b9",
+          "bass": "A1",
+          "notes": [
+            "G3",
+            "C#4",
+            "E4",
+            "Bb4"
+          ]
+        },
+        {
+          "name": "Dm7",
+          "bass": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4"
+          ]
+        }
+      ]
+    },
+    "A": {
+      "bars": 8,
+      "progression": [
+        {
+          "name": "Fmaj9",
+          "bass": "F1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4",
+            "G4"
+          ]
+        },
+        {
+          "name": "Em7b5",
+          "bass": "E2",
+          "notes": [
+            "G3",
+            "Bb3",
+            "D4"
+          ]
+        },
+        {
+          "name": "A7b9",
+          "bass": "A1",
+          "notes": [
+            "G3",
+            "C#4",
+            "E4",
+            "Bb4"
+          ]
+        },
+        {
+          "name": "Dm9",
+          "bass": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "name": "Cmaj9",
+          "bass": "C2",
+          "notes": [
+            "E3",
+            "G3",
+            "B3",
+            "D4"
+          ]
+        },
+        {
+          "name": "Bbmaj9",
+          "bass": "Bb1",
+          "notes": [
+            "D3",
+            "F3",
+            "A3",
+            "C4"
+          ]
+        },
+        {
+          "name": "Gm9",
+          "bass": "G1",
+          "notes": [
+            "F3",
+            "A3",
+            "Bb3",
+            "D4"
+          ]
+        },
+        {
+          "name": "C9",
+          "bass": "C2",
+          "notes": [
+            "E3",
+            "Bb3",
+            "D4"
+          ]
+        }
+      ]
+    },
+    "B": {
+      "bars": 8,
+      "progression": [
+        {
+          "name": "Bbmaj9",
+          "bass": "Bb1",
+          "notes": [
+            "D3",
+            "F3",
+            "A3",
+            "C4"
+          ]
+        },
+        {
+          "name": "Am7",
+          "bass": "A1",
+          "notes": [
+            "G3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "name": "Gm9",
+          "bass": "G1",
+          "notes": [
+            "F3",
+            "A3",
+            "Bb3",
+            "D4"
+          ]
+        },
+        {
+          "name": "C9sus",
+          "bass": "C2",
+          "notes": [
+            "Bb3",
+            "D4",
+            "F4"
+          ]
+        },
+        {
+          "name": "Bbmaj9",
+          "bass": "Bb1",
+          "notes": [
+            "D3",
+            "F3",
+            "A3",
+            "C4"
+          ]
+        },
+        {
+          "name": "Am7",
+          "bass": "A1",
+          "notes": [
+            "G3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "name": "Dm9",
+          "bass": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "name": "C9",
+          "bass": "C2",
+          "notes": [
+            "E3",
+            "Bb3",
+            "D4"
+          ]
+        }
+      ]
+    },
+    "break": {
+      "bars": 4,
+      "progression": [
+        {
+          "name": "Dm9",
+          "bass": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "name": "Dm9",
+          "bass": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "name": "Bbmaj9",
+          "bass": "Bb1",
+          "notes": [
+            "D3",
+            "F3",
+            "A3",
+            "C4"
+          ]
+        },
+        {
+          "name": "C9sus",
+          "bass": "C2",
+          "notes": [
+            "Bb3",
+            "D4",
+            "F4"
+          ]
+        }
+      ]
+    },
+    "outro": {
+      "bars": 4,
+      "progression": [
+        {
+          "name": "Bbmaj9",
+          "bass": "Bb1",
+          "notes": [
+            "D3",
+            "F3",
+            "A3",
+            "C4"
+          ]
+        },
+        {
+          "name": "Am7",
+          "bass": "A1",
+          "notes": [
+            "G3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "name": "C9sus",
+          "bass": "C2",
+          "notes": [
+            "Bb3",
+            "D4",
+            "F4"
+          ]
+        },
+        {
+          "name": "Fmaj9",
+          "bass": "F1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4",
+            "G4"
+          ]
+        }
+      ]
+    }
+  },
+  "form": [
+    {
+      "section": "intro",
+      "once": true
+    },
+    {
+      "section": "A",
+      "mute": [
+        "melody"
+      ]
+    },
+    "A",
+    "B",
+    "A",
+    {
+      "section": "break"
+    },
+    {
+      "section": "A",
+      "mute": [
+        "melody",
+        "hat"
+      ]
+    },
+    "B",
+    {
+      "section": "A",
+      "mute": [
+        "kick",
+        "snare",
+        "hat"
+      ]
+    },
+    {
+      "section": "outro",
+      "ending": true
+    }
+  ],
+  "tracks": [
+    {
+      "name": "keys",
+      "instrument": "epiano",
+      "source": "progression",
+      "style": "hits",
+      "play_in": [
+        "intro",
+        "A",
+        "B",
+        "break"
+      ],
+      "pattern": [
+        [
+          0,
+          1.5,
+          0.55
+        ],
+        [
+          1.5,
+          0.5,
+          0.35
+        ],
+        [
+          2.5,
+          1.5,
+          0.5
+        ]
+      ],
+      "strum_ms": 28,
+      "volume": 0.3,
+      "pan": -0.1,
+      "reverb": 0.35,
+      "params": {
+        "cutoff": 3000,
+        "tremolo": 0.25,
+        "decay": 2.5
+      },
+      "eq": {
+        "low_cut": 140
+      },
+      "gain_db": -1.5,
+      "duck": {
+        "by": "kick",
+        "amount_db": 4,
+        "release": 0.25
+      }
+    },
+    {
+      "name": "pad",
+      "instrument": "pad",
+      "source": "progression",
+      "style": "sustain",
+      "velocity": 0.4,
+      "play_in": [
+        "B",
+        "break",
+        "outro"
+      ],
+      "volume": 0.14,
+      "pan": 0.2,
+      "reverb": 0.5,
+      "params": {
+        "attack": 1.8,
+        "release": 2.5,
+        "cutoff": 1400,
+        "brightness": 1.6
+      },
+      "duck": {
+        "by": "kick",
+        "amount_db": 6,
+        "release": 0.3
+      }
+    },
+    {
+      "name": "bass",
+      "instrument": "bass",
+      "source": "progression",
+      "style": "root",
+      "pattern": [
+        [
+          0,
+          1.5,
+          0.8
+        ],
+        [
+          2.5,
+          0.5,
+          0.55
+        ],
+        [
+          3,
+          1,
+          0.7
+        ]
+      ],
+      "play_in": [
+        "A",
+        "B"
+      ],
+      "volume": 0.42,
+      "reverb": 0.03,
+      "params": {
+        "cutoff": 420
+      },
+      "comp": {
+        "threshold_db": -24,
+        "ratio": 4,
+        "attack": 0.002,
+        "release": 0.1
+      }
+    },
+    {
+      "name": "melody",
+      "instrument": "bell",
+      "play_in": [
+        "A",
+        "B",
+        "outro"
+      ],
+      "section_notes": {
+        "A": [
+          [
+            0.5,
+            1,
+            "C5",
+            0.55
+          ],
+          [
+            1.5,
+            0.5,
+            "A4",
+            0.45
+          ],
+          [
+            2,
+            2,
+            "G4",
+            0.5
+          ],
+          [
+            6,
+            0.5,
+            "E4",
+            0.4
+          ],
+          [
+            6.5,
+            1.5,
+            "G4",
+            0.5
+          ],
+          [
+            8.5,
+            1,
+            "E5",
+            0.5
+          ],
+          [
+            10,
+            1,
+            "C#5",
+            0.55
+          ],
+          [
+            11,
+            1,
+            "Bb4",
+            0.45
+          ],
+          [
+            14,
+            2,
+            "A4",
+            0.5
+          ],
+          [
+            16.5,
+            1,
+            "C5",
+            0.55
+          ],
+          [
+            17.5,
+            0.5,
+            "D5",
+            0.45
+          ],
+          [
+            18,
+            2,
+            "E5",
+            0.55
+          ],
+          [
+            21,
+            1,
+            "D5",
+            0.45
+          ],
+          [
+            22,
+            2,
+            "C5",
+            0.5
+          ],
+          [
+            24.5,
+            1,
+            "A4",
+            0.5
+          ],
+          [
+            25.5,
+            0.5,
+            "G4",
+            0.4
+          ],
+          [
+            26,
+            1.5,
+            "F4",
+            0.5
+          ],
+          [
+            28.5,
+            1,
+            "E4",
+            0.45
+          ],
+          [
+            30,
+            2,
+            "Bb4",
+            0.5
+          ]
+        ],
+        "B": [
+          [
+            0,
+            1.5,
+            "D5",
+            0.55
+          ],
+          [
+            1.5,
+            0.5,
+            "C5",
+            0.45
+          ],
+          [
+            2,
+            2,
+            "A4",
+            0.5
+          ],
+          [
+            4.5,
+            1,
+            "C5",
+            0.5
+          ],
+          [
+            5.5,
+            2.5,
+            "E5",
+            0.55
+          ],
+          [
+            8,
+            1,
+            "F5",
+            0.55
+          ],
+          [
+            9,
+            1,
+            "D5",
+            0.45
+          ],
+          [
+            10,
+            2,
+            "Bb4",
+            0.5
+          ],
+          [
+            12.5,
+            1,
+            "C5",
+            0.45
+          ],
+          [
+            13.5,
+            2.5,
+            "E5",
+            0.5
+          ],
+          [
+            16,
+            1.5,
+            "D5",
+            0.55
+          ],
+          [
+            17.5,
+            0.5,
+            "C5",
+            0.45
+          ],
+          [
+            18,
+            2,
+            "A4",
+            0.5
+          ],
+          [
+            20.5,
+            1,
+            "C5",
+            0.45
+          ],
+          [
+            21.5,
+            2.5,
+            "G4",
+            0.5
+          ],
+          [
+            24,
+            1,
+            "A4",
+            0.5
+          ],
+          [
+            25,
+            1,
+            "C5",
+            0.5
+          ],
+          [
+            26,
+            2,
+            "D5",
+            0.55
+          ],
+          [
+            29,
+            0.5,
+            "C5",
+            0.45
+          ],
+          [
+            29.5,
+            2.5,
+            "Bb4",
+            0.5
+          ]
+        ],
+        "outro": [
+          [
+            0.5,
+            1.5,
+            "D5",
+            0.5
+          ],
+          [
+            2,
+            2,
+            "C5",
+            0.45
+          ],
+          [
+            4.5,
+            1.5,
+            "C5",
+            0.45
+          ],
+          [
+            6,
+            2,
+            "A4",
+            0.45
+          ],
+          [
+            8.5,
+            1,
+            "G4",
+            0.4
+          ],
+          [
+            9.5,
+            2.5,
+            "Bb4",
+            0.45
+          ],
+          [
+            12.5,
+            3.5,
+            "A4",
+            0.45
+          ]
+        ]
+      },
+      "volume": 0.16,
+      "pan": 0.25,
+      "reverb": 0.45,
+      "params": {
+        "decay": 1.1,
+        "cutoff": 5000
+      },
+      "eq": {
+        "low_cut": 380
+      },
+      "delay": {
+        "beats": 0.75,
+        "feedback": 0.3,
+        "mix": 0.25,
+        "hi": 2500
+      }
+    },
+    {
+      "name": "keys_end",
+      "instrument": "epiano",
+      "play_in": [
+        "outro"
+      ],
+      "strum_ms": 35,
+      "section_notes": {
+        "outro": [
+          [
+            0,
+            3.5,
+            [
+              "D3",
+              "F3",
+              "A3",
+              "C4"
+            ],
+            0.5
+          ],
+          [
+            4,
+            3.5,
+            [
+              "G3",
+              "C4",
+              "E4"
+            ],
+            0.45
+          ],
+          [
+            8,
+            3.5,
+            [
+              "Bb3",
+              "D4",
+              "F4"
+            ],
+            0.45
+          ],
+          [
+            12,
+            4,
+            [
+              "A3",
+              "C4",
+              "E4",
+              "G4"
+            ],
+            0.5
+          ]
+        ]
+      },
+      "volume": 0.3,
+      "pan": -0.1,
+      "reverb": 0.45,
+      "gain_db": -5,
+      "eq": {
+        "low_cut": 140
+      },
+      "params": {
+        "cutoff": 3000,
+        "tremolo": 0.25,
+        "decay": 4.0,
+        "release": 3.0
+      }
+    },
+    {
+      "name": "bass_end",
+      "instrument": "bass",
+      "play_in": [
+        "outro"
+      ],
+      "section_notes": {
+        "outro": [
+          [
+            0,
+            3,
+            "Bb1",
+            0.75
+          ],
+          [
+            4,
+            3,
+            "A1",
+            0.7
+          ],
+          [
+            8,
+            3,
+            "C2",
+            0.7
+          ],
+          [
+            12,
+            4,
+            "F1",
+            0.75
+          ]
+        ]
+      },
+      "volume": 0.3,
+      "reverb": 0.03,
+      "params": {
+        "cutoff": 420,
+        "release": 2.0
+      },
+      "comp": {
+        "threshold_db": -24,
+        "ratio": 4,
+        "attack": 0.002,
+        "release": 0.1
+      }
+    },
+    {
+      "name": "kick",
+      "instrument": "kick",
+      "play_in": [
+        "A",
+        "B"
+      ],
+      "volume": 0.36,
+      "reverb": 0.04,
+      "pattern_steps": "X.........X.....",
+      "section_steps": {
+        "B": "X......x..X..x.."
+      },
+      "params": {
+        "decay": 7,
+        "cutoff": 900
+      }
+    },
+    {
+      "name": "snare",
+      "instrument": "rim",
+      "play_in": [
+        "A",
+        "B"
+      ],
+      "volume": 0.2,
+      "pan": 0.1,
+      "reverb": 0.3,
+      "pattern_steps": "....X.......X..."
+    },
+    {
+      "name": "hat",
+      "instrument": "hat",
+      "play_in": [
+        "A",
+        "B"
+      ],
+      "volume": 0.11,
+      "pan": -0.3,
+      "reverb": 0.1,
+      "pattern_steps": "x.x.x.x.x.x.x.x.",
+      "section_steps": {
+        "B": "x.xxx.x.x.xxx.xx"
+      },
+      "params": {
+        "decay": 25
+      }
+    }
+  ],
+  "textures": [
+    {
+      "name": "vinyl",
+      "type": "vinyl",
+      "volume": 0.045,
+      "params": {
+        "crackles_per_sec": 6
+      }
+    },
+    {
+      "name": "rain",
+      "type": "rain",
+      "volume": 0.02,
+      "pan": 0.4,
+      "width": 0.8
+    }
+  ],
+  "reverb": {
+    "seconds": 2.4,
+    "damp": 4000,
+    "level": 0.6
+  },
+  "master": {
+    "low_cut": 35,
+    "high_cut": 11000,
+    "drive": 1.1,
+    "peak": 0.89,
+    "target_lufs": -18
+  }
+}

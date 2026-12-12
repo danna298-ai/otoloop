@@ -176,7 +176,8 @@ PRESETS = {
 
 def make_variant(spec, preset=None, semitones=0, tempo_factor=None, title_suffix=None):
     """プリセットと個別の操作を当てた新しい指示書と、変更点のリストを返す"""
-    s = copy.deepcopy(spec)
+    from .arrange import expand
+    s = copy.deepcopy(expand(spec))  # form のある曲は展開した形で作る(区間ごとの音符も一緒に移調できるように)
     log = []
     if s.get("type") == "sfx":
         raise ValueError("効果音の指示書にはバリエーションを作れません(ループ曲のみ)")
