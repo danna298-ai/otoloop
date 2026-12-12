@@ -766,13 +766,25 @@ def compress(x, cfg, loop):
     return x * g
 
 
-def duck_gain(src, cfg, loop):
-    """サイドチェイン。src(キックなど)が鳴った瞬間だけ、こちらの音量を amount_db 下げる"""
+def duck_gain(src, cfg, loop, makeup=False):
+    """サイドチェイン。src(キックなど)が鳴った瞬間だけ、こちらの音量を amount_db 下げる。
+    makeup=True(cfg.makeup が優先)なら、src が鳴っている区間だけ下げた分の平均を持ち上げる。
+    区間ごとにキックが出入りする長い曲で、キックが抜けたところだけこのパートが大きくなる、ということが起きない"""
     lvl = _block_level_db(src)
     peak = np.max(lvl)
     thr = peak - cfg.get("range_db", 20)  # 元の音の一番大きいところから range_db 以内で鳴っている間は「鳴っている」とみなす
     depth = np.clip((lvl - thr) / 6, 0, 1) * cfg.get("amount_db", 6)
     gr = _smooth(-depth, cfg.get("attack", 0.005), cfg.get("release", 0.15), loop)
+    if cfg.get("makeup", makeup) and peak > -100:
+        from scipy.ndimage import maximum_filter1d, uniform_filter1d
+        mode = "wrap" if loop else "nearest"
+        # src が「鳴っている区間」: 鳴った瞬間の前後 1.5 秒を含める(拍の間で持ち上げが途切れないように)
+        span = int(1.5 * SR / BLOCK) * 2 + 1
+        active = maximum_filter1d((lvl > thr).astype(float), size=span, mode=mode)
+        if active.any():
+            mean_db = 20 * np.log10(np.mean(10 ** (gr[active > 0] / 20)))
+            mask = uniform_filter1d(active, size=int(0.4 * SR / BLOCK), mode=mode)  # 出入りを 0.4 秒でなめらかに
+            gr = gr - mean_db * mask
     return 10 ** (_to_samples(gr, len(src)) / 20)
 
 
@@ -1717,7 +1729,8 @@ def render_full(spec, stems=False):
             if d["by"] not in monos:
                 raise ValueError(f"トラック {name}: duck.by の '{d['by']}' が見つかりません")
             src = monos[d["by"]]
-            mono = [mono[0] * duck_gain(src[0], d, False) if I else None, mono[1] * duck_gain(src[1], d, True)]
+            mk = bool(spec.get("_form"))  # 構成で書いた長い曲では、区間でキックが抜けても音量が変わらないように
+            mono = [mono[0] * duck_gain(src[0], d, False, mk) if I else None, mono[1] * duck_gain(src[1], d, True, mk)]
         if "delay" in tr:
             mono = tl.map(lambda x: _delay_fx(x, tr, spb), mono)
         if has_motion(tr):

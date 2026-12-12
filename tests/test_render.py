@@ -672,3 +672,20 @@ def test_brief_allow():
         assert b.space[0] == "部屋"
     with pytest.raises(ValueError):
         draw_brief(rng, allow={"meter": [5]})
+
+
+def test_duck_makeup_keeps_level_when_kick_drops_out():
+    """構成で書いた曲では、キックが抜けた区間でもダッキングされるパートの音量が変わらない"""
+    from otoloop.engine import render_full
+    ch = {"name": "C", "bass": "C2", "notes": ["E3", "G3", "C4"]}
+    s = {"bpm": 120, "seed": 1,
+         "sections": {"A": {"bars": 4, "progression": [ch] * 4}, "B": {"bars": 4, "progression": [ch] * 4}},
+         "form": ["A", "B"],
+         "tracks": [{"name": "pad", "instrument": "pad", "source": "progression", "duck": {"by": "kick", "amount_db": 8}},
+                    {"name": "kick", "instrument": "kick", "pattern_steps": "x...", "play_in": ["A"]}],
+         "reverb": {"level": 0}}
+    pad = render_full(s, stems=True)["stems"]["pad"].mean(1)
+    half = len(pad) // 2
+    rms = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)))
+    a, b = rms(pad[SR:half - SR]), rms(pad[half + SR:-SR])
+    assert abs(a - b) < 1.0
