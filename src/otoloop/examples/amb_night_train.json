@@ -1,0 +1,39 @@
+{
+  "title": "環境音: 終電のあとの車窓(電車)",
+  "mood": "誰もいない夜の車内。一定のリズムでレールの継ぎ目を渡り、ときどき踏切の音が近づいて遠ざかる。3分で一巡",
+  "bpm": 60,
+  "beats_per_bar": 4,
+  "bars": 45,
+  "seed": 22,
+  "tracks": [],
+  "textures": [
+    {
+      "name": "train",
+      "type": "train",
+      "volume": 0.12,
+      "width": 0.7,
+      "params": {
+        "speed": 65,
+        "muffle": 1400,
+        "crossings": 1
+      }
+    },
+    {
+      "name": "car_air",
+      "type": "air",
+      "volume": 0.02
+    }
+  ],
+  "reverb": {
+    "seconds": 0.8,
+    "damp": 4000,
+    "level": 0.25
+  },
+  "master": {
+    "low_cut": 25,
+    "high_cut": 14000,
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "title": "環境音: 夕暮れの海辺(波)",
+  "mood": "坂の下の砂浜に、ゆっくり寄せては返す波。遠くの海鳴りと、やわらかい海風。2分40秒で一巡",
+  "bpm": 60,
+  "beats_per_bar": 4,
+  "bars": 40,
+  "seed": 21,
+  "tracks": [],
+  "textures": [
+    {
+      "name": "waves",
+      "type": "waves",
+      "volume": 0.12,
+      "width": 1.0,
+      "params": {
+        "shore": "sand",
+        "period": 9,
+        "strength": 0.55
+      }
+    },
+    {
+      "name": "sea_breeze",
+      "type": "wind",
+      "volume": 0.025,
+      "params": {
+        "centers": [
+          300,
+          600,
+          1100
+        ],
+        "gust": 2.0
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 1.5,
+    "damp": 6000,
+    "level": 0.3
+  },
+  "master": {
+    "low_cut": 25,
+    "high_cut": 14000,
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  }
+}

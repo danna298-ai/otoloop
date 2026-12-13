@@ -1,0 +1,41 @@
+{
+  "title": "環境音: 夜の水槽のある部屋(泡)",
+  "mood": "暗い部屋で光る水槽。ポンプの小さなうなりと、上がっていく泡。2分40秒で一巡",
+  "bpm": 60,
+  "beats_per_bar": 4,
+  "bars": 40,
+  "seed": 23,
+  "tracks": [],
+  "textures": [
+    {
+      "name": "aquarium",
+      "type": "bubbles",
+      "volume": 0.1,
+      "pan": 0.2,
+      "width": 0.5,
+      "reverb": 0.15,
+      "params": {
+        "rate": 12,
+        "size": 0.45,
+        "pump": 0.5
+      }
+    },
+    {
+      "name": "room",
+      "type": "air",
+      "volume": 0.015
+    }
+  ],
+  "reverb": {
+    "seconds": 1.2,
+    "damp": 5000,
+    "level": 0.4
+  },
+  "master": {
+    "low_cut": 25,
+    "high_cut": 14000,
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  }
+}

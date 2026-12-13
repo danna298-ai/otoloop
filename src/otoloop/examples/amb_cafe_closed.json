@@ -1,0 +1,42 @@
+{
+  "title": "環境音: 閉店後の喫茶店(店の小さな物音)",
+  "mood": "片付けの終わった喫茶店。奥でときどきカップや皿がふれる音、冷蔵庫のうなり、壁の時計。3分で一巡",
+  "bpm": 60,
+  "beats_per_bar": 4,
+  "bars": 45,
+  "seed": 24,
+  "tracks": [],
+  "textures": [
+    {
+      "name": "cafe",
+      "type": "cafe",
+      "volume": 0.1,
+      "pan": -0.2,
+      "width": 0.6,
+      "reverb": 0.3,
+      "params": {
+        "rate": 8,
+        "distance": 0.45,
+        "fridge": 0.5,
+        "clock": 0.5
+      }
+    },
+    {
+      "name": "room",
+      "type": "air",
+      "volume": 0.012
+    }
+  ],
+  "reverb": {
+    "seconds": 1.4,
+    "damp": 5000,
+    "level": 0.5
+  },
+  "master": {
+    "low_cut": 25,
+    "high_cut": 14000,
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  }
+}

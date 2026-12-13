@@ -1115,9 +1115,228 @@ def texture_steam(L, rng, p):
     return x * puff
 
 
+# ---- 場面の環境音(波・電車・泡・店の物音・焚き火)
+# 何時間流しても繰り返しが聞き取れないよう、粒(泡・パチパチ・食器の音など)は1つずつ位置・高さ・強さを変えて
+# ループ全体にばらまく。周期のある音(波の寄せ返し・レールの継ぎ目)はループ長で割り切れる回数にする。
+def _wrap_add(buf, start, seg):
+    """seg を start から足す。ループの終わりをはみ出した分は頭へ回す(継ぎ目が出ない)"""
+    L = len(buf)
+    start %= L
+    n = min(len(seg), L)
+    first = min(n, L - start)
+    buf[start:start + first] += seg[:first]
+    if n > first:
+        buf[:n - first] += seg[first:n]
+
+
+def _loop_count(L, period_sec):
+    """period_sec 秒ごとの出来事を、ループ長で割り切れる回数(1以上)にする"""
+    return max(1, int(round(L / SR / period_sec)))
+
+
+def texture_waves(L, rng, p):
+    """寄せては返す波。period(秒。既定 9)、strength(0〜1。既定 0.6)、shore: sand(砂浜)/ rock(岩場)、
+    irregular(0〜1。間隔と大きさのばらつき。既定 0.35)"""
+    shore = p.get("shore", "sand")
+    if shore not in ("sand", "rock"):
+        raise ValueError(f"waves の shore は sand / rock のどちらか(指定: {shore})")
+    strength = float(np.clip(p.get("strength", 0.6), 0, 1))
+    irr = float(np.clip(p.get("irregular", 0.35), 0, 1))
+    count = _loop_count(L, p.get("period", 9.0))
+    step = L / count
+    # 遠くの海鳴り(ずっと鳴っている低いざわめき)
+    surf = circ_filter(pink_noise(L, rng), lo=40, hi=350) * (0.25 + 0.15 * _periodic_lfo(L, rng, [count, max(1, count // 3)]))
+    body = np.zeros(L)  # 崩れる波(中域)
+    wash = np.zeros(L)  # 引いていくシュワシュワ(高域)
+    thump = np.zeros(L)  # 岩に当たる低い衝撃
+    for k in range(count):
+        size = (0.55 + 0.45 * strength) * rng.uniform(1 - 0.5 * irr, 1 + 0.3 * irr)
+        start = int(k * step + rng.uniform(-0.3, 0.3) * irr * step)
+        rise, fall = rng.uniform(1.5, 3.0), rng.uniform(1.8, 3.5) * (1.4 if shore == "sand" else 0.9)
+        n_r, n_f = int(rise * SR), int(fall * SR)
+        env = np.concatenate([np.linspace(0, 1, n_r) ** 2.2, np.exp(-np.arange(n_f) / (n_f / 3.5))]) * size
+        _wrap_add(body, start, env)
+        # 波が崩れたあと、少し遅れて泡が引いていく(砂浜ほど長い)
+        n_w = int(fall * (1.8 if shore == "sand" else 1.0) * SR)
+        w = np.minimum(np.arange(n_w) / (0.25 * SR), 1) * np.exp(-np.arange(n_w) / (n_w / 3)) * size
+        _wrap_add(wash, start + n_r - int(0.2 * SR), w)
+        if shore == "rock":
+            m = int(0.35 * SR)
+            _wrap_add(thump, start + n_r, np.exp(-np.arange(m) / (0.06 * SR)) * size * rng.uniform(0.6, 1.0))
+    base = pink_noise(L, rng)
+    x = surf + circ_filter(base, lo=150, hi=2500) * body
+    x += circ_filter(rng.normal(0, 1, L), lo=2500 if shore == "sand" else 1800, hi=11000) * wash * 0.35
+    if shore == "rock":
+        x += circ_filter(np.roll(base, L // 3), lo=30, hi=200) * thump * 1.5
+        x += _grains_wrap(L, rng, int(count * 25 * strength), 1500, 9000) * np.clip(wash * 2, 0, 1)  # しぶき
+    return x
+
+
+def _grains_wrap(L, rng, count, lo, hi, decay=900.0):
+    """ループ全体に細かい粒を count 個ばらまく(継ぎ目をまたぐ粒は頭へ回す)"""
+    out = np.zeros(L)
+    m = int(0.006 * SR)
+    tt = np.arange(m) / SR
+    for s in rng.integers(0, L, max(0, count)):
+        _wrap_add(out, s, rng.normal(0, 1, m) * np.exp(-tt * decay * rng.uniform(0.6, 1.4)) * rng.uniform(0.3, 1.0))
+    return circ_filter(out, lo=lo, hi=min(hi, SR * 0.45))
+
+
+def _rail_clack(rng, vel, muffle):
+    """車輪がレールの継ぎ目を渡る「ガタン」1回。低い衝撃 + 短い金属音"""
+    n = int(0.18 * SR)
+    t = np.arange(n) / SR
+    low = np.sin(2 * np.pi * rng.uniform(55, 85) * t) * np.exp(-t * 28)
+    noise = rng.normal(0, 1, n)
+    knock = bp(noise, 150, 900) * np.exp(-t * 45) * 0.8
+    click = bp(noise[::-1], 1200, min(4000, muffle * 2.5)) * np.exp(-t * 120) * 0.35
+    return (low + knock + click) * vel
+
+
+def texture_train(L, rng, p):
+    """電車の車内。speed(km/h。既定 60。レールの継ぎ目を渡るリズムが速くなる)、
+    muffle(車内のこもり具合。高域を切る周波数 Hz。既定 1500)、crossings(ループ中の踏切の回数。既定 1。0 で無し)"""
+    speed = max(10.0, float(p.get("speed", 60)))
+    muffle = float(p.get("muffle", 1500))
+    v = speed / 3.6
+    joints = _loop_count(L, 25.0 / v)  # 25m のレールごとに継ぎ目
+    step = L / joints
+    # 走行のうなり(低い)と、車輪とレールのゴーという音(中域)。速さでゆっくり揺れる
+    roar = circ_filter(pink_noise(L, rng), lo=25, hi=180) * (0.8 + 0.2 * _periodic_lfo(L, rng, [1, 3, 7]))
+    roar += circ_filter(pink_noise(L, rng), lo=180, hi=muffle) * 0.35 * (0.7 + 0.3 * _periodic_lfo(L, rng, [2, 5, 11]))
+    clacks = np.zeros(L)
+    bogie, car = 2.1 / v, 13.8 / v  # 台車の2軸の間隔、前後の台車の間隔(秒)
+    for k in range(joints):
+        t0 = int((k + 0.5) * step)  # ループの頭ちょうどに音の立ち上がりが来ないように半周期ずらす
+        base = rng.uniform(0.6, 1.0)
+        for off, a in ((0, 1.0), (bogie, 0.8), (car, 0.9), (car + bogie, 0.7)):
+            _wrap_add(clacks, t0 + int((off + rng.uniform(-0.004, 0.004)) * SR), _rail_clack(rng, base * a, muffle))
+    clacks = circ_filter(clacks, hi=muffle * 1.6)
+    clacks = np.tanh(clacks / (np.max(np.abs(clacks)) + 1e-9) * 2) / 2
+    x = roar + clacks * 0.7
+    # 踏切: 2つの音が交互に鳴り、近づいて遠ざかる(音の高さが少し下がる)
+    for _ in range(int(p.get("crossings", 1))):
+        dur = rng.uniform(3.5, 5.0)
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        dop = np.linspace(1.03, 0.97, n)
+        f = np.where((t * 2.2) % 1 < 0.5, 750.0, 650.0) * dop
+        ph = 2 * np.cumsum(np.pi * f / SR)
+        tone = (np.sign(np.sin(ph)) * 0.3 + np.sin(ph)) * np.sin(np.pi * t / dur) ** 2
+        _wrap_add(x, int(rng.integers(0, L)), bp(tone, 400, min(muffle, SR * 0.45)) * 0.12)
+    return x
+
+
+def texture_bubbles(L, rng, p):
+    """水槽の泡とポンプ。rate(泡の数/秒。既定 14)、size(0〜1。大きいほど低い音。既定 0.4)、
+    pump(ポンプのうなりの量。既定 0.5)"""
+    rate = float(p.get("rate", 14))
+    size = float(np.clip(p.get("size", 0.4), 0, 1))
+    x = np.zeros(L)
+    lo_f, hi_f = 3200 - 2400 * size, 6000 - 4200 * size  # 小さい泡ほど高い
+    # 泡は列になって上がる: 短い間隔の連なりと、少し間があく所を混ぜる
+    pos = 0.0
+    total = int(L / SR * rate)
+    for _ in range(total):
+        pos += rng.exponential(1 / rate) * (0.4 if rng.random() < 0.6 else 1.6)
+        f0 = np.exp(rng.uniform(np.log(lo_f), np.log(hi_f)))
+        d = rng.uniform(0.006, 0.02) * (1 + size)
+        n = int(d * 4 * SR)
+        t = np.arange(n) / SR
+        chirp = 2 * np.pi * np.cumsum(f0 * (1 + 0.6 * t / d)) / SR  # 泡ができるとき音が少し上がる
+        _wrap_add(x, int(pos * SR), np.sin(chirp) * np.exp(-t / d) * rng.uniform(0.2, 1.0))
+    x = circ_filter(x, lo=200, hi=9000)
+    t = np.arange(L) / SR
+    hum_f = _loop_rate(L, 100)  # ポンプの振動(電源の2倍)
+    hum = sum(a * np.sin(2 * np.pi * hum_f * h * t + rng.uniform(0, 6.28)) for h, a in ((1, 1), (2, 0.4), (3, 0.15)))
+    water = circ_filter(pink_noise(L, rng), lo=300, hi=3000) * (0.6 + 0.4 * _periodic_lfo(L, rng, [3, 8]))
+    return x + (hum * 0.05 + water * 0.12) * p.get("pump", 0.5) * 2
+
+
+def _ceramic(rng, f0, vel, decay):
+    """カップ・皿がふれる音(ずれた倍音の短い響き)"""
+    n = int(decay * 5 * SR)
+    t = np.arange(n) / SR
+    y = np.zeros(n)
+    for ratio, a in ((1, 1), (2.32, 0.5), (4.25, 0.3), (6.63, 0.15)):
+        fr = f0 * ratio * rng.uniform(0.98, 1.02)
+        if fr < SR * 0.45:
+            y += a * np.sin(2 * np.pi * fr * t + rng.uniform(0, 6.28)) * np.exp(-t / (decay / ratio ** 0.5))
+    m = int(0.004 * SR)
+    y[:m] += rng.normal(0, 0.6, m) * np.exp(-np.arange(m) / (0.0008 * SR))
+    return y * vel
+
+
+def texture_cafe(L, rng, p):
+    """閉店後の喫茶店の小さな物音。rate(物音の回数/分。既定 8)、distance(0〜1。遠いほどこもって小さい。既定 0.4)、
+    fridge(冷蔵庫のうなりの量。既定 0.5)、clock(壁の時計のコチコチの量。既定 0)"""
+    rate = float(p.get("rate", 8))
+    dist = float(np.clip(p.get("distance", 0.4), 0, 1))
+    ev = np.zeros(L)
+    for _ in range(int(L / SR / 60 * rate)):
+        s = int(rng.integers(0, L))
+        kind = rng.choice(["clink", "saucer", "stir", "set"], p=[0.4, 0.25, 0.15, 0.2])
+        if kind == "clink":  # カップどうし・スプーンがふれる
+            _wrap_add(ev, s, _ceramic(rng, rng.uniform(1800, 3200), rng.uniform(0.2, 0.6), rng.uniform(0.05, 0.12)))
+        elif kind == "saucer":  # カップを皿に置く: 低いコト + 響き
+            _wrap_add(ev, s, _ceramic(rng, rng.uniform(900, 1500), rng.uniform(0.4, 0.8), rng.uniform(0.08, 0.18)))
+        elif kind == "stir":  # スプーンでかき混ぜる: 小さなチリチリが続く
+            f0 = rng.uniform(2500, 3800)
+            for j in range(int(rng.integers(4, 9))):
+                _wrap_add(ev, s + int(j * rng.uniform(0.13, 0.2) * SR), _ceramic(rng, f0, rng.uniform(0.08, 0.25), 0.04))
+        else:  # 何かを置く・片付ける: 木の台にコトッ
+            n = int(0.12 * SR)
+            t = np.arange(n) / SR
+            _wrap_add(ev, s, bp(rng.normal(0, 1, n), 200, 1500) * np.exp(-t * 60) * rng.uniform(0.3, 0.7))
+    ev = circ_filter(ev, lo=120, hi=11000 - 8000 * dist)
+    ev = np.tanh(ev / (np.max(np.abs(ev)) + 1e-9) * 4) / 4 * (1 - 0.5 * dist)  # 物音の頭を丸め、部屋の音とつり合うように
+    t = np.arange(L) / SR
+    hum_f = _loop_rate(L, 50)
+    fridge = sum(a * np.sin(2 * np.pi * hum_f * h * t + rng.uniform(0, 6.28)) for h, a in ((1, 0.6), (2, 1), (3, 0.4), (4, 0.2)))
+    fridge *= 0.6 + 0.4 * _periodic_lfo(L, rng, [1])
+    room = circ_filter(pink_noise(L, rng), lo=60, hi=900) * 0.4  # 換気扇・空調のかすかな音
+    x = ev + fridge * 0.02 * p.get("fridge", 0.5) * 2 + room
+    clock = float(p.get("clock", 0))
+    if clock > 0:
+        ticks = np.zeros(L)
+        n_t = _loop_count(L, 1.0)
+        for k in range(n_t):
+            n = int(0.03 * SR)
+            tt = np.arange(n) / SR
+            tick = bp(rng.normal(0, 1, n), 2000 if k % 2 else 2600, 7000) * np.exp(-tt * 300)
+            _wrap_add(ticks, int(k * L / n_t), tick * rng.uniform(0.8, 1.0))
+        x += ticks * 0.06 * clock
+    return x
+
+
+def texture_fire(L, rng, p):
+    """ストーブ・焚き火。crackle(パチパチの回数/秒。既定 3)、roar(ゴーという燃焼音の量。既定 0.6)"""
+    rate = float(p.get("crackle", 3))
+    out = np.zeros(L)
+    # パチパチ: まとまって起きる(弾けるときは数回続く)
+    pos = 0.0
+    for _ in range(int(L / SR * rate)):
+        pos += rng.exponential(1 / rate) * (0.3 if rng.random() < 0.5 else 1.7)
+        big = rng.random() < 0.12
+        n = int((0.04 if big else 0.012) * SR)
+        t = np.arange(n) / SR
+        snap = rng.normal(0, 1, n) * np.exp(-t * (90 if big else 400)) * rng.uniform(0.3, 1.0) * (1.6 if big else 1)
+        if big:
+            snap += np.sin(2 * np.pi * rng.uniform(80, 160) * t) * np.exp(-t * 60) * 0.8  # ポンッと低い音
+        _wrap_add(out, int(pos * SR), np.tanh(snap * 1.5) / 1.5)  # 大きなパチッでも跳ねすぎないように
+    out = circ_filter(out, lo=300, hi=10000)
+    flicker = 0.6 + 0.4 * _periodic_lfo(L, rng, [rng.integers(7, 15), rng.integers(17, 31), rng.integers(40, 70)])
+    roar = circ_filter(pink_noise(L, rng), lo=35, hi=450) * flicker
+    hiss = circ_filter(rng.normal(0, 1, L), lo=3000, hi=9000) * 0.05 * flicker
+    out = np.tanh(out / (np.max(np.abs(out)) + 1e-9) * 2.5) / 2.5  # パチッの頭を丸める
+    return out * 0.5 + (roar * 0.55 + hiss * 0.6) * p.get("roar", 0.6) / 0.6
+
+
 TEXTURE = {"vinyl": texture_vinyl, "air": texture_air, "rain": texture_rain,
            "machine": texture_machine, "conveyor": texture_conveyor, "steam": texture_steam,
-           "wind": texture_wind, "static": texture_static, "rumble": texture_rumble}
+           "wind": texture_wind, "static": texture_static, "rumble": texture_rumble,
+           "waves": texture_waves, "train": texture_train, "bubbles": texture_bubbles,
+           "cafe": texture_cafe, "fire": texture_fire}
 
 
 # ---------------------------------------------------------------- 循環エフェクト

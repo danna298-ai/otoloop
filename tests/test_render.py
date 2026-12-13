@@ -722,3 +722,39 @@ def test_ending_continues_from_loop_end():
     np.testing.assert_allclose(r["outro"][:lead], a[-lead:], atol=5e-3)
     assert np.max(np.abs(o[-100:])) < 1e-3  # 最後は無音へ
     assert render_full(_form_spec())["outro"] is None
+
+
+SCENE_TEXTURES = ["waves", "train", "bubbles", "cafe", "fire"]
+
+
+@pytest.mark.parametrize("kind", SCENE_TEXTURES)
+def test_scene_textures_loop_seamlessly(kind):
+    """場面の環境音: 有限・無音でない・ループの継ぎ目に段差が無い(継ぎ目をまたいで同じ音が続く)"""
+    from otoloop.engine import TEXTURE
+    L = int(12.3 * SR)
+    x = TEXTURE[kind](L, np.random.default_rng(3), {})
+    assert np.isfinite(x).all() and np.std(x) > 1e-3
+    typical = np.percentile(np.abs(np.diff(x)), 99.9)
+    assert abs(x[0] - x[-1]) <= typical
+
+
+def test_scene_texture_params():
+    from otoloop.engine import TEXTURE
+    L = int(20 * SR)
+    rms = lambda x: float(np.sqrt(np.mean(x ** 2)))
+    # 泡を増やすと音が増える、踏切は 0 回にできる、岩場は低い衝撃が加わる
+    few = TEXTURE["bubbles"](L, np.random.default_rng(1), {"rate": 3, "pump": 0})
+    many = TEXTURE["bubbles"](L, np.random.default_rng(1), {"rate": 30, "pump": 0})
+    assert rms(many) > rms(few) * 1.5
+    TEXTURE["train"](L, np.random.default_rng(1), {"crossings": 0, "speed": 120})
+    TEXTURE["waves"](L, np.random.default_rng(1), {"shore": "rock", "period": 6})
+    with pytest.raises(ValueError):
+        TEXTURE["waves"](L, np.random.default_rng(1), {"shore": "mud"})
+
+
+def test_ambience_pack():
+    from otoloop.io import pack_members
+    amb = pack_members("ambience")
+    assert {"amb_seaside_waves", "amb_night_train", "amb_aquarium_bubbles", "amb_cafe_closed",
+            "amb_winter_stove", "amb_furin_summer"} <= set(amb)
+    assert not set(amb) & set(pack_members("bgm"))
