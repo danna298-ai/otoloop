@@ -12,7 +12,7 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 - イントロ+ループ構成、パートごとのステム書き出し(ゲーム内で重ねて緊張感を変える用)
 - 音を動かせる: 位置・距離・音量を時間で変える(何かが這い回る、近づいてくる)
 - 雰囲気違いの版を自動で作る(夜版・緊迫版・静か版・ファミコン版など)
-- 見本58本(CC0)。UI・工場/機械・ホラー・アクション・足音・レトロ・ジングルの効果音パックをまとめて書き出せる
+- 見本64本(CC0)。UI・工場/機械・ホラー・アクション・足音・レトロ・ジングルの効果音パックと、環境音ループのパックをまとめて書き出せる
 - 自動で何曲も作るときに似た曲が続かないよう、お題を引いたり曲どうしの似ている度を測ったりできる
 - 試聴画面: パートごとにミュート・ソロ・音量、修正前後の A/B 比較ができる HTML を作る
 - 鼻歌の録音からメロディを起こして、指示書に書き込める
@@ -47,7 +47,7 @@ otoloop render my_bgm.json --stems                   # パートごとのルー�
 otoloop analyze my_bgm.json                          # 点検レポート(--target mobile/portable/console)
 otoloop analyze out/my_bgm_loop.ogg                  # 書き出した音声も点検できる
 otoloop variant my_bgm.json --preset night           # 夜版の指示書を作る(night/tense/calm/chip/title)
-otoloop pack ui --out audio/sfx                      # 効果音パックをまとめて書き出す(ui/industrial/horror/action/footsteps/retro/jingles/bgm/all)
+otoloop pack ui --out audio/sfx                      # 効果音パックをまとめて書き出す(ui/industrial/horror/action/footsteps/retro/jingles/ambience/bgm/all)
 otoloop preview my_bgm.json --compare old.json       # 試聴画面(HTML)。ミュート・ソロ・A/B比較
 otoloop hum humming.wav --bpm 100 --into my_bgm.json # 鼻歌からメロディを起こして書き込む
 otoloop guide                                        # 指示書の書き方を表示
@@ -121,6 +121,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 | `footsteps` | `sfx_step_wood` `_stone` `_grass` `_gravel`(4歩ずつ) |
 | `retro` | `sfx_retro_jump` `_coin` `_hit` `_powerup`(ファミコン風) |
 | `jingles` | `jingle_victory`(勝利のファンファーレ)`jingle_gameover`(ゲームオーバー) |
+| `ambience` | 環境音ループ(曲の下にずっと流す): `amb_seaside_waves`(波)`amb_night_train`(電車)`amb_aquarium_bubbles`(水槽の泡)`amb_cafe_closed`(閉店後の店)`amb_winter_stove`(ストーブ)`amb_furin_summer`(風鈴) |
 
 ### 品質基準
 

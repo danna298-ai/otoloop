@@ -1,23 +1,29 @@
 # OtoLoop 開発メモ(このリポジトリで作業するエージェント向け)
 
-- 本体: `src/otoloop/engine.py`(合成とループ処理), `io.py`(保存), `cli.py`(コマンド)
+- 本体: `src/otoloop/engine.py`(合成とループ処理), `arrange.py`(曲の構成 sections + form の展開), `io.py`(保存), `cli.py`(コマンド)
 - 指示書の仕様は `src/otoloop/GUIDE.md` が正。仕様を変えたら GUIDE.md と README.md も更新する
 - ループの継ぎ目を壊さないこと: 音はループ長+余韻でレンダリングして `fold` で先頭に戻す。ループ全体にかけるエフェクトは必ず循環処理(FFT・np.roll)で書く。普通の IIR フィルタを全体にかけると継ぎ目にクリックが出る
 - 楽器を足すときは `TONAL`(音程あり: `f, gate, vel, rng, params`)か `PERC`(打楽器: `vel, rng, params`)に登録し、GUIDE.md の表にも追加する
 - 依存は numpy / scipy のみに保つ。ffmpeg は任意(無ければ WAV だけ出す)
 - テスト: `python -m pytest -q`(継ぎ目の段差と見本のレンダリングを確認する)
 - 効果音(`"type": "sfx"`)は `render_sfx` で処理する。こちらはループしないので、余白を足して循環処理を普通の畳み込みとして使い、最後に `duration` で切ってフェードする
-- 見本を追加したら README の表にも足す(`test_all_examples_valid` は examples/ を自動で全部見る)。効果音パックに入れるなら名前の頭を `sfx_ui_` / `sfx_ind_` / `ind_` / `sfx_horror_` にする(`io.PACKS` が名前で振り分ける)。ほかに `sfx_act_`(アクション)/ `sfx_step_`(足音)/ `sfx_retro_`(レトロ)
+- 見本を追加したら README の表にも足す(`test_all_examples_valid` は examples/ を自動で全部見る)。効果音パックに入れるなら名前の頭を `sfx_ui_` / `sfx_ind_` / `ind_` / `sfx_horror_` にする(`io.PACKS` が名前で振り分ける)。ほかに `sfx_act_`(アクション)/ `sfx_step_`(足音)/ `sfx_retro_`(レトロ)/ `jingle_`(ジングル)/ `amb_`(環境音ループ。パック ambience)。どれでもない名前は BGM のパックに入る(ジュークボックスはこれを曲として取り込むので、BGM 以外に付けない)
 - 乱数は `part_rng(spec, トラック名)` でパートごとに作る。全体で1つの乱数を共有しないこと(1パートの修正が他パートの揺らぎを変えてしまう)
-- 音量の最終処理は `apply_master` に集約。`master.gain_db` があればその値で固定し、無ければピークに合わせる
+- 音量の最終処理は `apply_master` に集約。優先順は `master.gain_db`(固定)→ `target_lufs` → `peak`。ピークは true peak(`loudness.true_peak_db`)で測る
+- ラウドネス・true peak の測定は曲全体のコピーを作らない(チャンネルごと・区切りごと)。長い曲(3分以上)でメモリが足りなくならないように
 - チップ音源は `CHIP` にも登録する(humanize の既定が 0 になり、`fast_arp` が使える)
 - MIDI 書き出しは `midi.py`。新しい楽器を足したら `GM_PROGRAM` か `GM_DRUM` にも対応を足す
-- ループ曲は `render_full` が本体。イントロ(普通の時間・余白つき)とループ(循環)の2区間を `Timeline` で持ち、最後に `assemble` でつなぐ。新しいエフェクトは `tl.map` で両区間にかける
-- パートごとの音(dry と send)は最後まで別々に持つ。ステムと analyze はこれを使う。リバーブとマスターEQは線形なので、ステムの和 = ミックス(drive 0 のとき)を保つこと
+- ループ曲は `render_full` が本体。区間はイントロ(普通の時間・余白つき)・ループ(循環)・アウトロ(普通の時間)の最大3つ。`Timeline` で持ち、`assemble` はイントロとループだけをつなぐ(アウトロは `out["outro"]` として別に返す)。新しいエフェクトは `tl.map` で全区間にかけ、循環かどうかは `circ[k]` で分ける
+- アウトロ(form の `"ending": true`)はループの最後の数小節(余韻のもと)から普通の時間で合成し、ループの終わり以降を切り出す。頭の `OUTRO_LEAD`(0.05 秒)はループの終わりと重なる部分で、`join_outro` でクロスフェードする。アウトロのある曲では、揺らぎで区間の頭の音が前の区間にはみ出さないようにする
+- パートの仕上げ(リバーブ・`mono_lows`・マスターEQ)は線形なので、`add_part` で周波数領域にまとめて1回でかけ、すぐ全体の和に足す(パートの音を最後まで溜めない)。stems のときはパートごとの音を float32 で持つ。ステムの和 = ミックス(drive 0 のとき)を保つこと
+- 長いループ(20 秒以上)は `_fast_loop_len` で FFT の速い長さ(素因数 31 以下)にそろえる(ずれは 0.05% 以内)。イントロ・アウトロの余白も `next_fast_len` にする
+- 構成(`sections` + `form`)は `arrange.expand` で普通の指示書(`bars` / `intro_bars` / `outro_bars` / トラックの `bars` 範囲の配列)に展開する。`load_spec` は展開しない(書き戻す処理があるため)。指示書を読む関数(`render_full` / `validate` / `analysis` / `brief.signature` / `midi` / `variant`)は入口で `expand` を呼ぶ(form が無ければそのまま返す)
+- 構成で書いた曲では、ダッキングで下げた分の平均を、`by` が鳴っている区間だけ持ち上げる(`duck_gain(..., makeup=True)`)。キックが抜けた区間だけ他のパートが大きくなるのを防ぐ
 - 低音(150Hz以下)は左右共通にする(`mono_lows`)。環境音やリバーブで左右をずらすときも低音はずらさない
 - 点検は `analysis.py`。提案文は「指示書のどのキーをどう変えるか」まで書く
 - 動き(`pan_path` / `distance_path` / `gain_path`)は `apply_motion` に集約。ループ区間では `path_curve(..., loop=(I, Lp))` で回り込ませる
-- 周期のある環境音は `_loop_rate` でループ長に割り切れる周波数に丸める(継ぎ目で途切れないように)
+- 環境音(`TEXTURE`)はループ長 L の配列を返す関数。周期のある音は `_loop_rate`(周波数)/ `_loop_count`(出来事の回数)でループ長に割り切れるように丸める。粒の音(泡・パチパチ・食器など)は1つずつ位置・高さ・強さを変えてループ全体にばらまき、`_wrap_add` で継ぎ目をまたぐ分を頭へ回す(長く流しても繰り返しが聞き取れないように)
+- 環境音はピークで正規化してから volume を掛ける。たまに大きな粒が鳴る音は、その粒に合わせて全体が小さくなるので、粒の頭を tanh で丸めてピークとラウドネスの差(PLR)を 19 dB 程度以下にする(環境音ループの -20 LUFS を true peak -1 dBTP 以内で満たせるように)。足したら GUIDE.md の textures の一覧にも書く
 - バリエーションは `variant.py`。音ではなく指示書を返す。seed とトラック名は変えない
 - コンプ・ダッキングは `compress` / `duck_gain`(ブロック単位で音量を測る)。ループ区間は `_smooth(..., loop=True)` で2周回して定常状態にする。トラック処理は2周: 1周目で各トラックのモノラル音を集め、2周目でコンプ→ダッキング→ディレイ→定位
 - FFT は `scipy.fft`(`sfft`)を使う。ループ長は大きな素数を含むことが多く、numpy の FFT だと数倍遅い

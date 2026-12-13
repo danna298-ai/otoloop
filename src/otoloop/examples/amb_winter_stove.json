@@ -1,0 +1,47 @@
+{
+  "title": "環境音: 冬の和室(ストーブのパチパチ)",
+  "mood": "雪の夜の和室。薪ストーブのゴーという燃焼音と、ときどきのパチパチ。外はかすかな風。2分40秒で一巡",
+  "bpm": 60,
+  "beats_per_bar": 4,
+  "bars": 40,
+  "seed": 25,
+  "tracks": [],
+  "textures": [
+    {
+      "name": "stove",
+      "type": "fire",
+      "volume": 0.11,
+      "pan": 0.15,
+      "width": 0.4,
+      "reverb": 0.1,
+      "params": {
+        "crackle": 3,
+        "roar": 0.5
+      }
+    },
+    {
+      "name": "outside_wind",
+      "type": "wind",
+      "volume": 0.015,
+      "params": {
+        "centers": [
+          250,
+          500
+        ],
+        "gust": 3.0
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 1.0,
+    "damp": 4500,
+    "level": 0.3
+  },
+  "master": {
+    "low_cut": 25,
+    "high_cut": 14000,
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  }
+}
