@@ -758,3 +758,70 @@ def test_ambience_pack():
     assert {"amb_seaside_waves", "amb_night_train", "amb_aquarium_bubbles", "amb_cafe_closed",
             "amb_winter_stove", "amb_furin_summer"} <= set(amb)
     assert not set(amb) & set(pack_members("bgm"))
+
+
+def test_match_features_and_suggestions(tmp_path):
+    from scipy.io import wavfile
+    from otoloop.match import features, match, load_mono
+    rng = np.random.default_rng(0)
+    t = np.arange(int(0.5 * SR)) / SR
+    tone = np.sin(2 * np.pi * 300 * t) * np.exp(-t * 4)  # 暗くて澄んだ、余韻の長い音
+    noise = rng.normal(0, 0.3, len(t)) * np.exp(-t * 40)  # 明るくてザラザラ、余韻の短い音
+    a, b = features(tone), features(noise)
+    assert a["centroid_hz"] < b["centroid_hz"] and a["noisiness"] < b["noisiness"]
+    assert a["decay_sec"] > b["decay_sec"]
+    # 自分の音と同じ音を参考にすれば「近い」
+    spec = {"type": "sfx", "duration": 0.6, "seed": 1, "events": [{"instrument": "bell", "at": 0.0, "pitch": "A4", "vel": 0.7}]}
+    from otoloop.match import render_spec_mono
+    p = tmp_path / "ref.wav"
+    wavfile.write(p, SR, (render_spec_mono(spec) * 0.5 * 32767).astype(np.int16))
+    assert np.max(np.abs(load_mono(str(p)))) > 0.1
+    rep = match(str(p), spec)
+    assert rep["suggestions"] == ["参考とかなり近い。ここから先は耳で決める"]
+    # ノイズを参考にすると、明るさ・ノイズっぽさの直し方が出る
+    wavfile.write(p, SR, (noise * 32767 * 0.8).astype(np.int16))
+    tips = " ".join(match(str(p), spec)["suggestions"])
+    assert "明るさ" in tips and "ノイズっぽさ" in tips
+
+
+def test_match_cli(tmp_path, capsys):
+    from scipy.io import wavfile
+    from otoloop.cli import main
+    p = tmp_path / "ref.wav"
+    t = np.arange(int(0.3 * SR)) / SR
+    wavfile.write(p, SR, (np.sin(2 * np.pi * 2000 * t) * np.exp(-t * 10) * 20000).astype(np.int16))
+    main(["match", str(p), example_path("sfx_ui_click")])
+    out = capsys.readouterr().out
+    assert "明るさ(重心)" in out and "測っただけ" in out
+
+
+@pytest.mark.parametrize("kind,params", [
+    ("creak", {}), ("creak", {"pitch": 200, "sweep": 0.6, "wood": 500}), ("glass", {}), ("glass", {"break": False}),
+    ("bird", {"call": "song"}), ("bird", {"call": "trill"}), ("bird", {"call": "chirp"}), ("bird", {"call": "coo"}),
+    ("drop", {}), ("drop", {"surface": "hard"}), ("voice", {}), ("voice", {"whisper": 0, "far": 0.6, "vowels": "aiueo"}),
+])
+def test_new_sources(kind, params):
+    from otoloop.engine import PERC
+    from otoloop.midi import GM_DRUM
+    x = PERC[kind](0.8, np.random.default_rng(1), params)
+    assert np.isfinite(x).all() and 0.1 < np.max(np.abs(x)) <= 1.0
+    assert kind in GM_DRUM
+
+
+def test_new_sources_character():
+    """きしみは木の響き(中域中心)、ガラスとさえずりは高い、声っぽい音は中域"""
+    from otoloop.engine import PERC
+    from otoloop.match import features
+    c = lambda k, p={}: features(PERC[k](0.8, np.random.default_rng(2), p))["centroid_hz"]
+    assert 600 < c("creak") < 2500
+    assert c("glass") > 3000 and c("bird") > 2000
+    assert 400 < c("voice") < 2000
+    with pytest.raises(ValueError):
+        PERC["bird"](0.8, np.random.default_rng(2), {"call": "caw"})
+
+
+@pytest.mark.parametrize("kind", ["birds", "drips"])
+def test_new_textures(kind):
+    from otoloop.engine import TEXTURE
+    x = TEXTURE[kind](int(15 * SR), np.random.default_rng(4), {})
+    assert np.isfinite(x).all() and np.std(x) > 1e-4

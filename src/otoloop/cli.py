@@ -88,6 +88,11 @@ def main(argv=None):
     s.add_argument("others", nargs="*", help="比べる指示書(直近の曲など)")
     s.add_argument("--json", action="store_true", help="JSONで出力する")
 
+    m = sub.add_parser("match", help="参考の音と指示書の音を比べ、近づける直し方を出す(参考の音は測るだけ)")
+    m.add_argument("reference", help="参考の音(WAV。ffmpeg があれば OGG・MP3 なども)")
+    m.add_argument("spec", help="近づけたい指示書")
+    m.add_argument("--json", action="store_true", help="JSONで出力する")
+
     a = ap.parse_args(argv)
     if a.cmd == "render":
         files, sec, info = render_file(a.spec, a.out, a.format.split(","), a.loops, a.solo, a.name,
@@ -219,6 +224,14 @@ def main(argv=None):
             print(br.text())
             if a.avoid:
                 print(f"\n直近の曲との似ている度: いちばん近くて {max(br.nearest):.2f}(0.7 以上は似すぎ)")
+    elif a.cmd == "match":
+        import json as _json
+        from .match import match, text_report
+        rep = match(a.reference, load_spec(a.spec))
+        if a.json:
+            print(_json.dumps(rep, ensure_ascii=False, indent=2))
+        else:
+            print(text_report(rep, os.path.basename(a.reference), os.path.basename(a.spec)))
     elif a.cmd == "similar":
         import json as _json
         from .brief import signature, similarity, describe_similarity, AXES, AXIS_LABEL, TOO_SIMILAR

@@ -1,0 +1,63 @@
+{
+  "type": "sfx",
+  "title": "足音: 水たまりを踏む",
+  "duration": 0.9,
+  "seed": 51,
+  "events": [
+    {
+      "instrument": "footstep",
+      "at": 0.02,
+      "vel": 0.8,
+      "volume": 0.6,
+      "reverb": 0.15,
+      "params": {
+        "surface": "grass",
+        "weight": 1.0
+      }
+    },
+    {
+      "instrument": "drop",
+      "at": 0.03,
+      "vel": 0.7,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "splash": 0.9
+      },
+      "pitch": 700
+    },
+    {
+      "instrument": "drop",
+      "at": 0.07,
+      "vel": 0.5,
+      "volume": 0.35,
+      "reverb": 0.2,
+      "params": {
+        "splash": 0.6
+      },
+      "pitch": 1100
+    },
+    {
+      "instrument": "drop",
+      "at": 0.12,
+      "vel": 0.35,
+      "volume": 0.25,
+      "reverb": 0.2,
+      "params": {
+        "splash": 0.4
+      },
+      "pitch": 1600
+    }
+  ],
+  "reverb": {
+    "seconds": 0.6,
+    "damp": 6000,
+    "level": 0.2
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  },
+  "fade_out": 0.2
+}

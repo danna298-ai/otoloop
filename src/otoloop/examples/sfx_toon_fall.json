@@ -1,0 +1,65 @@
+{
+  "type": "sfx",
+  "title": "演出: 落下のヒュー(→ドスン)",
+  "duration": 1.9,
+  "seed": 34,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "length": 1.1,
+      "pitch": "C7",
+      "vel": 0.7,
+      "volume": 0.35,
+      "reverb": 0.2,
+      "params": {
+        "wave": "sine",
+        "slide": -30,
+        "slide_time": 1.1,
+        "slide_curve": 0.8,
+        "vibrato": 0.15,
+        "vibrato_rate": 9
+      }
+    },
+    {
+      "instrument": "whoosh",
+      "at": 0.0,
+      "vel": 0.4,
+      "volume": 0.15,
+      "reverb": 0.1,
+      "params": {},
+      "pitch": "C5",
+      "length": 1.1
+    },
+    {
+      "instrument": "impact",
+      "at": 1.12,
+      "vel": 0.9,
+      "volume": 0.6,
+      "reverb": 0.3,
+      "params": {
+        "crack": 0.5
+      },
+      "length": 1.36
+    },
+    {
+      "instrument": "kick",
+      "at": 1.12,
+      "vel": 0.9,
+      "volume": 0.5,
+      "reverb": 0.1,
+      "params": {}
+    }
+  ],
+  "reverb": {
+    "seconds": 1.0,
+    "damp": 5000,
+    "level": 0.3
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.3
+}

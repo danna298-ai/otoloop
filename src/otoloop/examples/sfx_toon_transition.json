@@ -1,0 +1,148 @@
+{
+  "type": "sfx",
+  "title": "演出: 時間経過・場面転換(シャラララン)",
+  "duration": 2.4,
+  "seed": 36,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "length": 0.5,
+      "pitch": "C6",
+      "vel": 0.55,
+      "volume": 0.3,
+      "reverb": 0.5,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.5
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.06,
+      "length": 0.5,
+      "pitch": "D6",
+      "vel": 0.5800000000000001,
+      "volume": 0.3,
+      "reverb": 0.5,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.5
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.12,
+      "length": 0.5,
+      "pitch": "E6",
+      "vel": 0.6100000000000001,
+      "volume": 0.3,
+      "reverb": 0.5,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.5
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.18,
+      "length": 0.5,
+      "pitch": "G6",
+      "vel": 0.64,
+      "volume": 0.3,
+      "reverb": 0.5,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.5
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.24,
+      "length": 0.5,
+      "pitch": "A6",
+      "vel": 0.67,
+      "volume": 0.3,
+      "reverb": 0.5,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.5
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.3,
+      "length": 0.5,
+      "pitch": "C7",
+      "vel": 0.7000000000000001,
+      "volume": 0.3,
+      "reverb": 0.5,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.5
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.36,
+      "length": 0.5,
+      "pitch": "D7",
+      "vel": 0.73,
+      "volume": 0.3,
+      "reverb": 0.5,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.5
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.42,
+      "length": 0.5,
+      "pitch": "E7",
+      "vel": 0.76,
+      "volume": 0.3,
+      "reverb": 0.5,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.5
+      }
+    },
+    {
+      "instrument": "whoosh",
+      "at": 0.0,
+      "vel": 0.5,
+      "volume": 0.2,
+      "reverb": 0.4,
+      "params": {},
+      "pitch": "C5",
+      "length": 0.6
+    },
+    {
+      "instrument": "bell",
+      "at": 0.55,
+      "vel": 0.6,
+      "volume": 0.3,
+      "reverb": 0.6,
+      "params": {
+        "decay": 1.4
+      },
+      "pitch": [
+        "C6",
+        "G6"
+      ],
+      "length": 1.2
+    }
+  ],
+  "reverb": {
+    "seconds": 1.8,
+    "damp": 8000,
+    "level": 0.6
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.5
+}

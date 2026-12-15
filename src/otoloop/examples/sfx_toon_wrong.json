@@ -1,0 +1,53 @@
+{
+  "type": "sfx",
+  "title": "演出: 不正解(ブブー)",
+  "duration": 1.1,
+  "seed": 38,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "length": 0.32,
+      "pitch": [
+        "E2",
+        "F2"
+      ],
+      "vel": 0.9,
+      "volume": 0.55,
+      "reverb": 0.05,
+      "params": {
+        "wave": "square",
+        "cutoff": 1600,
+        "sustain": 0.9
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.4,
+      "length": 0.45,
+      "pitch": [
+        "E2",
+        "F2"
+      ],
+      "vel": 0.9,
+      "volume": 0.55,
+      "reverb": 0.05,
+      "params": {
+        "wave": "square",
+        "cutoff": 1600,
+        "sustain": 0.9
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.5,
+    "damp": 6000,
+    "level": 0.1
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.15
+}

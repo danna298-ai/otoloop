@@ -7,7 +7,7 @@
 - 依存は numpy / scipy のみに保つ。ffmpeg は任意(無ければ WAV だけ出す)
 - テスト: `python -m pytest -q`(継ぎ目の段差と見本のレンダリングを確認する)
 - 効果音(`"type": "sfx"`)は `render_sfx` で処理する。こちらはループしないので、余白を足して循環処理を普通の畳み込みとして使い、最後に `duration` で切ってフェードする
-- 見本を追加したら README の表にも足す(`test_all_examples_valid` は examples/ を自動で全部見る)。効果音パックに入れるなら名前の頭を `sfx_ui_` / `sfx_ind_` / `ind_` / `sfx_horror_` にする(`io.PACKS` が名前で振り分ける)。ほかに `sfx_act_`(アクション)/ `sfx_step_`(足音)/ `sfx_retro_`(レトロ)/ `jingle_`(ジングル)/ `amb_`(環境音ループ。パック ambience)。どれでもない名前は BGM のパックに入る(ジュークボックスはこれを曲として取り込むので、BGM 以外に付けない)
+- 見本を追加したら README の表にも足す(`test_all_examples_valid` は examples/ を自動で全部見る)。効果音パックに入れるなら名前の頭を `sfx_ui_` / `sfx_ind_` / `ind_` / `sfx_horror_` にする(`io.PACKS` が名前で振り分ける)。ほかに `sfx_act_`(アクション)/ `sfx_step_`(足音)/ `sfx_retro_`(レトロ)/ `jingle_`(ジングル)/ `sfx_toon_`(演出)/ `sfx_life_`(生活音)/ `amb_`(環境音ループ。パック ambience)。どれでもない名前は BGM のパックに入る(ジュークボックスはこれを曲として取り込むので、BGM 以外に付けない)
 - 乱数は `part_rng(spec, トラック名)` でパートごとに作る。全体で1つの乱数を共有しないこと(1パートの修正が他パートの揺らぎを変えてしまう)
 - 音量の最終処理は `apply_master` に集約。優先順は `master.gain_db`(固定)→ `target_lufs` → `peak`。ピークは true peak(`loudness.true_peak_db`)で測る
 - ラウドネス・true peak の測定は曲全体のコピーを作らない(チャンネルごと・区切りごと)。長い曲(3分以上)でメモリが足りなくならないように

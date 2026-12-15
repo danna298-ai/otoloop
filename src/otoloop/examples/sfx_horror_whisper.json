@@ -1,0 +1,32 @@
+{
+  "type": "sfx",
+  "title": "ホラー: 耳元のささやき",
+  "duration": 2.4,
+  "seed": 44,
+  "events": [
+    {
+      "instrument": "voice",
+      "at": 0.1,
+      "vel": 0.8,
+      "volume": 0.7,
+      "reverb": 0.15,
+      "params": {
+        "whisper": 1.0,
+        "vowels": "ouaio"
+      },
+      "length": 1.9,
+      "pan": 0.7
+    }
+  ],
+  "reverb": {
+    "seconds": 1.0,
+    "damp": 6000,
+    "level": 0.25
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -18
+  },
+  "fade_out": 0.4
+}
