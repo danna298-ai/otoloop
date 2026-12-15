@@ -1,0 +1,49 @@
+{
+  "type": "sfx",
+  "title": "演出: ツッコミ(ハリセン風のパシーン)",
+  "duration": 0.8,
+  "seed": 35,
+  "events": [
+    {
+      "instrument": "noise",
+      "at": 0.0,
+      "vel": 1.0,
+      "volume": 0.8,
+      "reverb": 0.2,
+      "params": {
+        "period": 1
+      },
+      "length": 0.09
+    },
+    {
+      "instrument": "click",
+      "at": 0.0,
+      "vel": 1.0,
+      "volume": 0.5,
+      "reverb": 0.1,
+      "params": {}
+    },
+    {
+      "instrument": "impact",
+      "at": 0.005,
+      "vel": 0.5,
+      "volume": 0.3,
+      "reverb": 0.2,
+      "params": {
+        "crack": 0.5
+      },
+      "length": 0.76
+    }
+  ],
+  "reverb": {
+    "seconds": 0.6,
+    "damp": 8000,
+    "level": 0.25
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.2
+}

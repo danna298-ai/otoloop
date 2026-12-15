@@ -1,0 +1,97 @@
+{
+  "type": "sfx",
+  "title": "演出: ジャジャーン(決めシーン)",
+  "duration": 2.4,
+  "seed": 31,
+  "events": [
+    {
+      "instrument": "strings",
+      "at": 0.0,
+      "vel": 0.9,
+      "volume": 0.5,
+      "reverb": 0.4,
+      "params": {
+        "attack": 0.01,
+        "bow": 0.05
+      },
+      "pitch": [
+        "C3",
+        "G3",
+        "C4",
+        "E4"
+      ],
+      "length": 0.12
+    },
+    {
+      "instrument": "strings",
+      "at": 0.18,
+      "vel": 1.0,
+      "volume": 0.55,
+      "reverb": 0.45,
+      "params": {
+        "attack": 0.01,
+        "bow": 0.05
+      },
+      "pitch": [
+        "C3",
+        "G3",
+        "C4",
+        "E4",
+        "G4"
+      ],
+      "length": 1.4
+    },
+    {
+      "instrument": "tone",
+      "at": 0.18,
+      "length": 1.2,
+      "pitch": [
+        "C5",
+        "E5",
+        "G5"
+      ],
+      "vel": 0.8,
+      "volume": 0.3,
+      "reverb": 0.4,
+      "params": {
+        "wave": "saw",
+        "cutoff": 4000,
+        "attack": 0.01,
+        "decay": 1.2,
+        "sustain": 0.5
+      }
+    },
+    {
+      "instrument": "impact",
+      "at": 0.18,
+      "vel": 0.8,
+      "volume": 0.5,
+      "reverb": 0.4,
+      "params": {
+        "crack": 0.5
+      },
+      "length": 1.12
+    },
+    {
+      "instrument": "hiss",
+      "at": 0.18,
+      "vel": 0.5,
+      "volume": 0.15,
+      "reverb": 0.4,
+      "params": {},
+      "pitch": "C6",
+      "length": 1.0
+    }
+  ],
+  "reverb": {
+    "seconds": 1.8,
+    "damp": 6000,
+    "level": 0.6
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.6
+}

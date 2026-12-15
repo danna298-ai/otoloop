@@ -1,0 +1,40 @@
+{
+  "title": "環境音: 洞窟の水滴",
+  "mood": "暗い洞窟の奥。あちこちで不規則に落ちる水滴と、遠くの低いうなり。2分40秒で一巡",
+  "bpm": 60,
+  "beats_per_bar": 4,
+  "bars": 40,
+  "seed": 47,
+  "tracks": [],
+  "textures": [
+    {
+      "name": "drips",
+      "type": "drips",
+      "volume": 0.12,
+      "width": 0.8,
+      "reverb": 0.5,
+      "params": {
+        "rate": 1.0,
+        "pitch": 1300,
+        "echo": 0.6
+      }
+    },
+    {
+      "name": "cave_air",
+      "type": "rumble",
+      "volume": 0.04
+    }
+  ],
+  "reverb": {
+    "seconds": 3.0,
+    "damp": 5000,
+    "level": 0.7
+  },
+  "master": {
+    "low_cut": 25,
+    "high_cut": 14000,
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  }
+}

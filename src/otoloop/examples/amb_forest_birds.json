@@ -1,0 +1,48 @@
+{
+  "title": "環境音: 朝の森(鳥のさえずり)",
+  "mood": "朝の森。いくつかの種類の鳥が、近くと遠くで間をあけて鳴く。木々を抜ける風。2分40秒で一巡",
+  "bpm": 60,
+  "beats_per_bar": 4,
+  "bars": 40,
+  "seed": 46,
+  "tracks": [],
+  "textures": [
+    {
+      "name": "birds",
+      "type": "birds",
+      "volume": 0.12,
+      "width": 0.9,
+      "reverb": 0.3,
+      "params": {
+        "density": 20,
+        "kinds": 4,
+        "far": 0.5
+      }
+    },
+    {
+      "name": "leaves",
+      "type": "wind",
+      "volume": 0.03,
+      "params": {
+        "centers": [
+          500,
+          1200,
+          2500
+        ],
+        "gust": 2.0
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 1.6,
+    "damp": 7000,
+    "level": 0.4
+  },
+  "master": {
+    "low_cut": 25,
+    "high_cut": 14000,
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  }
+}

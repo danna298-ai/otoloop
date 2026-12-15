@@ -1,0 +1,56 @@
+{
+  "type": "sfx",
+  "title": "演出: 驚き(ビックリ)",
+  "duration": 1.0,
+  "seed": 39,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "length": 0.32,
+      "pitch": "C5",
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0.2,
+      "params": {
+        "wave": "square",
+        "cutoff": 5000,
+        "slide": 12,
+        "slide_time": 0.12,
+        "decay": 0.3
+      }
+    },
+    {
+      "instrument": "impact",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.35,
+      "reverb": 0.2,
+      "params": {
+        "crack": 0.5
+      },
+      "length": 0.88
+    },
+    {
+      "instrument": "whoosh",
+      "at": 0.0,
+      "vel": 0.5,
+      "volume": 0.2,
+      "reverb": 0.2,
+      "params": {},
+      "pitch": "C6",
+      "length": 0.15
+    }
+  ],
+  "reverb": {
+    "seconds": 0.6,
+    "damp": 8000,
+    "level": 0.25
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.2
+}

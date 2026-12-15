@@ -1039,7 +1039,8 @@ def inst_creak(vel, rng, p):
     y = lp(y, wood * 4) + bp(rng.normal(0, 1, n), 1200, 4000) * grip * 0.01 * np.max(np.abs(y))  # こすれのザラつき
     env = np.minimum(1, np.arange(n) / (0.04 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.08 * SR))
     y *= env
-    return y / (np.max(np.abs(y)) + 1e-9) * vel * 0.8
+    y = np.tanh(y / (np.max(np.abs(y)) + 1e-9) * 2.5) / np.tanh(2.5)  # 引っかかりの粒の頭を丸める(跳ねすぎないように)
+    return y * vel * 0.8
 
 
 def _smooth_noise(n, rng, points):

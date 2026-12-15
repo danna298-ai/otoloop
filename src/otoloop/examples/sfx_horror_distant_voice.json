@@ -1,0 +1,49 @@
+{
+  "type": "sfx",
+  "title": "ホラー: 遠くから聞こえる声のような音",
+  "duration": 4.0,
+  "seed": 45,
+  "events": [
+    {
+      "instrument": "voice",
+      "at": 0.1,
+      "vel": 0.7,
+      "volume": 0.7,
+      "reverb": 0.7,
+      "params": {
+        "whisper": 0.2,
+        "vowels": "oaou",
+        "far": 0.7
+      },
+      "pitch": 110,
+      "length": 2.8,
+      "pan": -0.4
+    },
+    {
+      "instrument": "voice",
+      "at": 1.4,
+      "vel": 0.5,
+      "volume": 0.4,
+      "reverb": 0.8,
+      "params": {
+        "whisper": 0.3,
+        "vowels": "aiu",
+        "far": 0.8
+      },
+      "pitch": 165,
+      "length": 2.0,
+      "pan": 0.3
+    }
+  ],
+  "reverb": {
+    "seconds": 3.5,
+    "damp": 3500,
+    "level": 0.8
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -18
+  },
+  "fade_out": 0.8
+}

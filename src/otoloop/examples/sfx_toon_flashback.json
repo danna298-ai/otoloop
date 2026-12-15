@@ -1,0 +1,71 @@
+{
+  "type": "sfx",
+  "title": "演出: ほわほわ(回想・夢)",
+  "duration": 3.0,
+  "seed": 33,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "length": 2.2,
+      "pitch": [
+        "C5",
+        "E5",
+        "G5",
+        "B5"
+      ],
+      "vel": 0.6,
+      "volume": 0.35,
+      "reverb": 0.6,
+      "params": {
+        "wave": "sine",
+        "attack": 0.4,
+        "vibrato": 0.4,
+        "vibrato_rate": 4,
+        "release": 0.6
+      }
+    },
+    {
+      "instrument": "sparkle",
+      "at": 0.1,
+      "vel": 0.5,
+      "volume": 0.35,
+      "reverb": 0.6,
+      "params": {
+        "density": 18,
+        "rise": 0.8,
+        "shimmer": 0.6
+      },
+      "pitch": "E6",
+      "length": 2.0
+    },
+    {
+      "instrument": "pad",
+      "at": 0.0,
+      "vel": 0.5,
+      "volume": 0.3,
+      "reverb": 0.6,
+      "params": {
+        "attack": 0.6,
+        "release": 0.8,
+        "cutoff": 3000
+      },
+      "pitch": [
+        "C4",
+        "G4"
+      ],
+      "length": 2.2
+    }
+  ],
+  "reverb": {
+    "seconds": 2.5,
+    "damp": 7000,
+    "level": 0.7
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.6
+}

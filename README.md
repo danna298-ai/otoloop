@@ -12,7 +12,7 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 - イントロ+ループ構成、パートごとのステム書き出し(ゲーム内で重ねて緊張感を変える用)
 - 音を動かせる: 位置・距離・音量を時間で変える(何かが這い回る、近づいてくる)
 - 雰囲気違いの版を自動で作る(夜版・緊迫版・静か版・ファミコン版など)
-- 見本64本(CC0)。UI・工場/機械・ホラー・アクション・足音・レトロ・ジングルの効果音パックと、環境音ループのパックをまとめて書き出せる
+- 見本85本(CC0)。UI・工場/機械・ホラー・アクション・足音・レトロ・演出・生活音・ジングルの効果音パックと、環境音ループのパックをまとめて書き出せる
 - 自動で何曲も作るときに似た曲が続かないよう、お題を引いたり曲どうしの似ている度を測ったりできる
 - 試聴画面: パートごとにミュート・ソロ・音量、修正前後の A/B 比較ができる HTML を作る
 - 鼻歌の録音からメロディを起こして、指示書に書き込める
@@ -47,7 +47,7 @@ otoloop render my_bgm.json --stems                   # パートごとのルー�
 otoloop analyze my_bgm.json                          # 点検レポート(--target mobile/portable/console)
 otoloop analyze out/my_bgm_loop.ogg                  # 書き出した音声も点検できる
 otoloop variant my_bgm.json --preset night           # 夜版の指示書を作る(night/tense/calm/chip/title)
-otoloop pack ui --out audio/sfx                      # 効果音パックをまとめて書き出す(ui/industrial/horror/action/footsteps/retro/jingles/ambience/bgm/all)
+otoloop pack ui --out audio/sfx                      # 効果音パックをまとめて書き出す(ui/industrial/horror/action/footsteps/retro/toon/life/jingles/ambience/bgm/all)
 otoloop preview my_bgm.json --compare old.json       # 試聴画面(HTML)。ミュート・ソロ・A/B比較
 otoloop hum humming.wav --bpm 100 --into my_bgm.json # 鼻歌からメロディを起こして書き込む
 otoloop guide                                        # 指示書の書き方を表示
@@ -117,12 +117,14 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 |---|---|
 | `ui` | `sfx_ui_click` `_hover` `_confirm` `_cancel` `_error` `_coin` `_levelup` `_notify` `_upgrade` `_open` `_close` `_toggle` `_page` `_type` |
 | `industrial` | `sfx_ind_press` `_steam` `_clank` `_gear` `_alarm` `_complete` `_drill`、環境音ループ `ind_factory_loop` `ind_machine_room_loop` |
-| `horror` | `sfx_jumpscare` `sfx_door_knock` `sfx_whoosh` `sfx_metal_hit` `sfx_horror_crawl_pass` `sfx_horror_drag` |
+| `horror` | `sfx_jumpscare` `sfx_door_knock` `sfx_whoosh` `sfx_metal_hit` `sfx_horror_crawl_pass` `sfx_horror_drag` `sfx_horror_door_creak`(ドアのきしみ)`_floor_creak`(床のきしみ)`_glass_break`(ガラス)`_whisper`(ささやき)`_distant_voice`(遠くの声のような音)`_bell`(鈴) |
 | `action` | `sfx_act_explosion_small` `_explosion_big` `_sword_swing` `_hit` `_heal` `_magic_cast` `_item_get` |
-| `footsteps` | `sfx_step_wood` `_stone` `_grass` `_gravel`(4歩ずつ) |
+| `footsteps` | `sfx_step_wood` `_stone` `_grass` `_gravel`(4歩ずつ)`_puddle`(水たまり) |
 | `retro` | `sfx_retro_jump` `_coin` `_hit` `_powerup`(ファミコン風) |
 | `jingles` | `jingle_victory`(勝利のファンファーレ)`jingle_gameover`(ゲームオーバー) |
-| `ambience` | 環境音ループ(曲の下にずっと流す): `amb_seaside_waves`(波)`amb_night_train`(電車)`amb_aquarium_bubbles`(水槽の泡)`amb_cafe_closed`(閉店後の店)`amb_winter_stove`(ストーブ)`amb_furin_summer`(風鈴) |
+| `ambience` | 環境音ループ(曲の下にずっと流す): `amb_seaside_waves`(波)`amb_night_train`(電車)`amb_aquarium_bubbles`(水槽の泡)`amb_cafe_closed`(閉店後の店)`amb_winter_stove`(ストーブ)`amb_furin_summer`(風鈴)`amb_forest_birds`(森の鳥)`amb_cave_drips`(洞窟の水滴) |
+| `toon` | 演出(バラエティ・アニメのお約束): `sfx_toon_tadaa`(ジャジャーン)`_success`(テッテレー)`_flashback`(ほわほわ・回想)`_fall`(落下のヒュー)`_tsukkomi`(ツッコミ)`_transition`(場面転換)`_correct`(ピンポン)`_wrong`(ブブー)`_surprise`(ビックリ) |
+| `life` | 生活音: `sfx_life_door_open_close`(ドアの開け閉め)`_dishes`(食器が当たる)`_ceramic_break`(陶器が割れる) |
 
 ### 品質基準
 

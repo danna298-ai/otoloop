@@ -1,0 +1,41 @@
+{
+  "type": "sfx",
+  "title": "ホラー: ガラスが割れる",
+  "duration": 2.8,
+  "seed": 43,
+  "events": [
+    {
+      "instrument": "glass",
+      "at": 0.02,
+      "vel": 1.0,
+      "volume": 0.8,
+      "reverb": 0.35,
+      "params": {
+        "size": 0.7,
+        "fall": 0.7
+      }
+    },
+    {
+      "instrument": "impact",
+      "at": 0.02,
+      "vel": 0.5,
+      "volume": 0.3,
+      "reverb": 0.4,
+      "params": {
+        "crack": 0.5
+      },
+      "length": 1.0
+    }
+  ],
+  "reverb": {
+    "seconds": 1.8,
+    "damp": 6000,
+    "level": 0.5
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -18
+  },
+  "fade_out": 0.5
+}

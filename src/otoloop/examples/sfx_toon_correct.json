@@ -1,0 +1,45 @@
+{
+  "type": "sfx",
+  "title": "演出: 正解(ピンポン)",
+  "duration": 1.4,
+  "seed": 37,
+  "events": [
+    {
+      "instrument": "bell",
+      "at": 0.0,
+      "vel": 0.9,
+      "volume": 0.5,
+      "reverb": 0.25,
+      "params": {
+        "decay": 0.6,
+        "ratio": 1.0
+      },
+      "pitch": "E6",
+      "length": 0.4
+    },
+    {
+      "instrument": "bell",
+      "at": 0.22,
+      "vel": 0.9,
+      "volume": 0.5,
+      "reverb": 0.25,
+      "params": {
+        "decay": 1.0,
+        "ratio": 1.0
+      },
+      "pitch": "C6",
+      "length": 0.8
+    }
+  ],
+  "reverb": {
+    "seconds": 0.8,
+    "damp": 8000,
+    "level": 0.3
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.3
+}

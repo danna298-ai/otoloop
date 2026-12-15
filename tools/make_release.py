@@ -20,7 +20,7 @@ from concurrent.futures import ProcessPoolExecutor
 from otoloop import example_path, list_examples, load_spec
 from otoloop.io import PACKS, pack_members
 
-ORDER = ["bgm", "ambience", "horror", "industrial", "ui", "action", "footsteps", "retro", "jingles"]
+ORDER = ["bgm", "ambience", "horror", "industrial", "ui", "action", "footsteps", "retro", "jingles", "toon", "life"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
