@@ -998,6 +998,221 @@ PERC = {"kick": inst_kick, "rim": inst_rim, "hat": inst_hat, "shaker": inst_shak
         "footstep": inst_footstep, "explosion": inst_explosion, "pipe": inst_pipe}
 
 
+# ---------------------------------------------------------------- 新しい音源(きしみ・ガラス・鳥・水滴・声っぽい音)
+def _resonate(x, modes):
+    """x を、いくつかの共鳴(中心 Hz, 幅 Hz, 量)に通して足す(木の板・ガラスの響き)"""
+    from scipy.signal import iirpeak, lfilter
+    y = np.zeros_like(x)
+    for fc, bw, a in modes:
+        if 20 < fc < SR * 0.45:
+            b, c = iirpeak(fc, max(fc / max(bw, 1.0), 0.5), fs=SR)
+            y += lfilter(b, c, x) * a
+    return y
+
+
+def inst_creak(vel, rng, p):
+    """きしみ(ドア・床・木の船)。こすれ(引っかかって滑る)の細かい衝撃が、木の響きを鳴らす。
+    length(秒。既定 1.2)、pitch(こすれの速さ Hz。高いほどキーッ、低いほどギギギ。既定 60)、
+    sweep(終わりの速さ / 始めの速さ。既定 1.8)、wood(響きの中心 Hz。既定 900)、rough(0〜1。引っかかりの乱れ。既定 0.4)"""
+    length = float(p.get("length", 1.2))
+    n = int(length * SR)
+    f0 = float(p.get("pitch", 60))
+    sweep = float(p.get("sweep", 1.8))
+    rough = float(np.clip(p.get("rough", 0.4), 0, 1))
+    wood = float(p.get("wood", 900))
+    # こすれの速さはゆっくり上下しながら sweep へ(ドアを開ける手の動き)
+    t = np.linspace(0, 1, n)
+    rate = f0 * sweep ** t * (1 + 0.25 * np.sin(2 * np.pi * rng.uniform(0.6, 1.4) * t + rng.uniform(0, 6.28)))
+    exc = np.zeros(n)
+    pos = 0.0
+    while True:
+        k = int(pos)
+        if k >= n:
+            break
+        exc[k] += rng.uniform(1 - 0.7 * rough, 1.0)
+        pos += SR / rate[k] * (1 + rng.normal(0, 0.15 * rough))
+    # 引っかかりの強さは途中で何度か強まる
+    grip = 0.5 + 0.5 * np.clip(_smooth_noise(n, rng, 6), 0, None)
+    exc = exc * grip
+    modes = [(wood * r, wood * r * 0.12, a) for r, a in ((0.55, 0.8), (1.0, 1.0), (1.62, 0.7), (2.4, 0.45), (3.7, 0.25))]
+    y = _resonate(exc, modes)
+    y = lp(y, wood * 4) + bp(rng.normal(0, 1, n), 1200, 4000) * grip * 0.01 * np.max(np.abs(y))  # こすれのザラつき
+    env = np.minimum(1, np.arange(n) / (0.04 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.08 * SR))
+    y *= env
+    return y / (np.max(np.abs(y)) + 1e-9) * vel * 0.8
+
+
+def _smooth_noise(n, rng, points):
+    """ゆっくり変わる -1〜1 の揺れ(points 個の点をなめらかにつなぐ)"""
+    xs = np.linspace(0, n, points + 2)
+    ys = rng.uniform(-1, 1, points + 2)
+    return np.interp(np.arange(n), xs, ys)
+
+
+def _glass_ping(rng, f, decay, n_max):
+    n = min(n_max, int(decay * 6 * SR))
+    tt = np.arange(n) / SR
+    y = np.zeros(n)
+    for ratio, a in ((1.0, 1.0), (2.32, 0.6), (3.86, 0.4), (5.4, 0.2)):
+        fr = f * ratio * rng.uniform(0.99, 1.01)
+        if fr < SR * 0.45:
+            y += a * np.sin(2 * np.pi * fr * tt + rng.uniform(0, 6.28)) * np.exp(-tt / (decay / ratio ** 0.6))
+    return y
+
+
+def inst_glass(vel, rng, p):
+    """ガラス。break(true: 割れる / false: グラスがふれるチン)、size(0〜1。割れる物の大きさ。既定 0.5)、
+    pitch(ふれる音の高さ Hz。既定 2600)、fall(0〜1。割れたかけらが落ちて散らばる量。既定 0.6)"""
+    if not p.get("break", True):
+        f = float(p.get("pitch", 2600))
+        y = _glass_ping(rng, f, float(p.get("decay", 0.5)), int(3 * SR))
+        m = int(0.003 * SR)
+        y[:m] += rng.normal(0, 0.5, m) * np.linspace(1, 0, m)
+        return y / (np.max(np.abs(y)) + 1e-9) * vel * 0.7
+    size = float(np.clip(p.get("size", 0.5), 0, 1))
+    fall = float(np.clip(p.get("fall", 0.6), 0, 1))
+    n = int((1.2 + 1.5 * size * fall) * SR)
+    out = np.zeros(n)
+    # 割れる瞬間: 鋭い衝撃 + 低めの「ガシャ」
+    m = int(0.05 * SR)
+    tt = np.arange(m) / SR
+    out[:m] += hp(rng.normal(0, 1, m), 2500) * np.exp(-tt * 70) * 1.2
+    out[:m] += bp(rng.normal(0, 1, m), 400 + 600 * (1 - size), 3000) * np.exp(-tt * 40) * (0.6 + 0.6 * size)
+    # かけら: 高い澄んだ響きがばらばらに鳴る(最初に密に、だんだんまばらに)
+    count = int(25 + 70 * size)
+    for i in range(count):
+        at = rng.power(0.35) * 0.5 * (0.6 + size)
+        f = np.exp(rng.uniform(np.log(2200), np.log(7500 - 2500 * size)))
+        ping = _glass_ping(rng, f, rng.uniform(0.02, 0.12), n)
+        k = int(at * SR)
+        out[k:k + len(ping)] += ping[: n - k] * rng.uniform(0.1, 0.6)
+    # 落ちたかけらが床で跳ねて散らばる
+    for i in range(int(fall * (8 + 20 * size))):
+        at = 0.25 + rng.power(0.8) * (n / SR - 0.45)
+        ping = _glass_ping(rng, np.exp(rng.uniform(np.log(3000), np.log(8000))), rng.uniform(0.015, 0.05), n)
+        k = int(at * SR)
+        out[k:k + len(ping)] += ping[: n - k] * rng.uniform(0.05, 0.25)
+    out = np.tanh(out / (np.max(np.abs(out)) + 1e-9) * 1.8)
+    return out / (np.max(np.abs(out)) + 1e-9) * vel * 0.8
+
+
+def inst_bird(vel, rng, p):
+    """小鳥のさえずり1フレーズ。call: chirp(チュン・短く上がる)/ trill(ピロロロ)/ song(いくつかの音の節)/ coo(ハトのような低いホー)、
+    pitch(基準の高さ Hz。既定 3200)。同じ指定でも乱数でフレーズが変わる"""
+    call = p.get("call", "song")
+    if call not in ("chirp", "trill", "song", "coo"):
+        raise ValueError(f"bird の call は chirp / trill / song / coo のどれか(指定: {call})")
+    f0 = float(p.get("pitch", 3200 if call != "coo" else 450))
+    notes = []  # (始まり秒, 長さ秒, 始めの高さ, 終わりの高さ)
+    if call == "chirp":
+        for i in range(int(rng.integers(1, 4))):
+            notes.append((i * rng.uniform(0.09, 0.15), rng.uniform(0.03, 0.06), f0 * rng.uniform(0.7, 0.9), f0 * rng.uniform(1.2, 1.5)))
+    elif call == "trill":
+        rate = rng.uniform(14, 24)
+        fs = f0 * rng.uniform(0.9, 1.1)
+        for i in range(int(rng.integers(6, 14))):
+            notes.append((i / rate, 0.6 / rate, fs * 1.08, fs * 0.92))
+    elif call == "song":
+        t = 0.0
+        for i in range(int(rng.integers(3, 7))):
+            d = rng.uniform(0.04, 0.16)
+            a, b = f0 * rng.uniform(0.7, 1.3), f0 * rng.uniform(0.7, 1.5)
+            notes.append((t, d, a, b))
+            t += d + rng.uniform(0.02, 0.08)
+    else:  # coo
+        for i, (d, a, b) in enumerate(((0.35, 1.0, 0.92), (0.25, 1.05, 1.0), (0.5, 1.0, 0.85))):
+            notes.append((i * 0.45, d, f0 * a, f0 * b))
+    end = max(s + d for s, d, _, _ in notes) + 0.05
+    n = int(end * SR)
+    out = np.zeros(n)
+    for s, d, a, b in notes:
+        m = int(d * SR)
+        tt = np.linspace(0, 1, m)
+        f = a * (b / a) ** tt
+        if call != "coo":
+            f = f * (1 + 0.03 * np.sin(2 * np.pi * rng.uniform(60, 120) * tt * d))  # 細かいふるえ
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        env = np.sin(np.pi * tt) ** (1.5 if call != "coo" else 0.8)
+        tone = np.sin(ph) + (0.15 * np.sin(2 * ph) if call != "coo" else 0.3 * np.sin(2 * ph) + 0.1 * np.sin(3 * ph))
+        k = int(s * SR)
+        out[k:k + m] += (tone * env)[: n - k]
+    if call == "coo":
+        out = lp(out + 0.05 * rng.normal(0, 1, n) * np.abs(out), 1800)
+    return out / (np.max(np.abs(out)) + 1e-9) * vel * 0.7
+
+
+def inst_drop(vel, rng, p):
+    """水滴(ポチャン・ピチョン)。pitch(Hz。小さい滴ほど高い。既定 1400)、splash(0〜1。はねる音。既定 0.3)、
+    surface: water(水面に落ちる。音が上がる)/ hard(石や床に落ちる。短く乾いた音)"""
+    f0 = float(p.get("pitch", 1400)) * rng.uniform(0.92, 1.08)
+    surface = p.get("surface", "water")
+    if surface not in ("water", "hard"):
+        raise ValueError(f"drop の surface は water / hard のどちらか(指定: {surface})")
+    if surface == "hard":
+        m = int(0.06 * SR)
+        tt = np.arange(m) / SR
+        y = bp(rng.normal(0, 1, m), f0 * 0.8, min(f0 * 4, SR * 0.45)) * np.exp(-tt * 120)
+        return y / (np.max(np.abs(y)) + 1e-9) * vel * 0.6
+    d = rng.uniform(0.04, 0.09)
+    n = int(d * 5 * SR)
+    tt = np.arange(n) / SR
+    f = f0 * (1 + 1.2 * (1 - np.exp(-tt / (d * 0.6))))  # 空気の泡が閉じて音が上がる
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt / d)
+    m = int(0.012 * SR)
+    y[:m] += bp(rng.normal(0, 1, m), 2000, 9000) * np.exp(-np.arange(m) / (0.002 * SR)) * p.get("splash", 0.3) * 2
+    return y / (np.max(np.abs(y)) + 1e-9) * vel * 0.6
+
+
+VOICE_VOWELS = {"a": (800, 1200, 2500), "i": (300, 2300, 3000), "u": (350, 1250, 2300),
+          "e": (500, 1900, 2600), "o": (450, 850, 2600), "n": (280, 1700, 2600)}
+
+
+def inst_voice(vel, rng, p):
+    """声っぽい音(言葉にならない)。whisper(0〜1。1 でささやき、0 で声のうなり。既定 1)、vowels(母音の並び。例 "aiu"。既定 "oau")、
+    length(秒。既定 1.5)、pitch(うなりの高さ Hz。既定 130)、far(0〜1。遠くでこもって聞こえる。既定 0)。
+    意味のある言葉は作らない。ホラーのささやき・遠くの人の気配・モンスターのうめきに"""
+    length = float(p.get("length", 1.5))
+    n = int(length * SR)
+    whisper = float(np.clip(p.get("whisper", 1.0), 0, 1))
+    vs = [v for v in str(p.get("vowels", "oau")) if v in VOICE_VOWELS] or ["a"]
+    f0 = float(p.get("pitch", 130))
+    t = np.arange(n) / SR
+    # 声の元: 息(ノイズ)と、声帯のうなり(のこぎり波に近いパルス)を混ぜる
+    vib = 1 + 0.02 * np.sin(2 * np.pi * 5.5 * t) + 0.03 * _smooth_noise(n, rng, 4)
+    ph = np.cumsum(f0 * vib) / SR
+    voiced = (2 * (ph % 1) - 1) - 0.5 * (2 * ((2 * ph) % 1) - 1)
+    breath = rng.normal(0, 1, n)
+    src = voiced * (1 - whisper) + breath * (0.35 + 0.65 * whisper)
+    # 母音の口の形を順に移す(フォルマントを時間で動かす。ブロックごとに帯域を変えて重ねる)
+    blk = int(0.03 * SR)
+    out = np.zeros(n + blk)
+    win = np.hanning(2 * blk)
+    k = 0
+    while k < n:
+        pos = k / max(n - 1, 1) * (len(vs) - 1)
+        i = int(pos)
+        w = pos - i
+        a, b = VOICE_VOWELS[vs[i]], VOICE_VOWELS[vs[min(i + 1, len(vs) - 1)]]
+        fm = [x * (1 - w) + y * w for x, y in zip(a, b)]
+        seg = src[k:k + 2 * blk]
+        seg = np.pad(seg, (0, 2 * blk - len(seg)))
+        y = sum(bp(seg, f * 0.88, f * 1.12) * amp for f, amp in zip(fm, (1.0, 0.7, 0.35)))
+        out[k:k + 2 * blk] += y * win
+        k += blk
+    out = out[:n]
+    # 息づかいのように強さが揺れる、頭と終わりはなめらかに
+    env = (0.6 + 0.4 * np.clip(_smooth_noise(n, rng, max(2, int(length * 3))), 0, None))
+    env *= np.minimum(1, t / 0.12) * np.minimum(1, (length - t) / 0.25)
+    out *= env
+    far = float(np.clip(p.get("far", 0), 0, 1))
+    if far > 0:
+        out = lp(out, 3500 - 2500 * far)
+    return out / (np.max(np.abs(out)) + 1e-9) * vel * 0.7
+
+
+PERC.update({"creak": inst_creak, "glass": inst_glass, "bird": inst_bird, "drop": inst_drop, "voice": inst_voice})
+
+
 # ---------------------------------------------------------------- 環境音
 def pink_noise(n, rng):
     X = sfft.rfft(rng.normal(0, 1, n))
@@ -1332,11 +1547,54 @@ def texture_fire(L, rng, p):
     return out * 0.5 + (roar * 0.55 + hiss * 0.6) * p.get("roar", 0.6) / 0.6
 
 
+def texture_birds(L, rng, p):
+    """森の鳥。density(さえずりの回数/分。既定 18)、kinds(何種類の鳥がいるか。既定 3)、far(0〜1。遠くの鳥の割合。既定 0.5)。
+    鳥ごとに鳴き方と高さが決まっていて、それぞれ間をあけて鳴く"""
+    dens = float(p.get("density", 18))
+    kinds = max(1, int(p.get("kinds", 3)))
+    far = float(np.clip(p.get("far", 0.5), 0, 1))
+    calls = ["song", "trill", "chirp", "coo"]
+    species = [(calls[i % len(calls)] if i < 3 else rng.choice(calls[:3]), rng.uniform(2400, 4800)) for i in range(kinds)]
+    out = np.zeros(L)
+    for _ in range(int(L / SR / 60 * dens)):
+        call, pitch = species[int(rng.integers(0, kinds))]
+        ph = inst_bird(rng.uniform(0.4, 1.0), rng, {"call": call, "pitch": pitch if call != "coo" else 450})
+        d = rng.random() < far
+        if d:  # 遠くの鳥: 小さく、高域が落ちる
+            ph = lp(ph, 3000) * 0.35
+        # 同じ鳥はしばらく続けて鳴く
+        s = int(rng.integers(0, L))
+        for r in range(int(rng.integers(1, 4))):
+            _wrap_add(out, s, ph * rng.uniform(0.7, 1.0))
+            s += len(ph) + int(rng.uniform(0.15, 0.8) * SR)
+    return out
+
+
+def texture_drips(L, rng, p):
+    """洞窟・地下の水滴。rate(1秒あたりの滴の数。既定 1.2)、pitch(滴の高さの中心 Hz。既定 1300)、
+    echo(0〜1。洞窟の反響。既定 0.6)。水滴ごとに高さと強さが違い、間隔も不規則"""
+    rate = float(p.get("rate", 1.2))
+    f0 = float(p.get("pitch", 1300))
+    echo = float(np.clip(p.get("echo", 0.6), 0, 1))
+    out = np.zeros(L)
+    # いくつかの「落ちる場所」がそれぞれの間隔で滴る(同じ場所は同じくらいの高さ)
+    spots = [(f0 * rng.uniform(0.6, 1.6), rng.uniform(0.4, 1.0)) for _ in range(5)]
+    for _ in range(int(L / SR * rate)):
+        f, a = spots[int(rng.integers(0, len(spots)))]
+        _wrap_add(out, int(rng.integers(0, L)), inst_drop(a * rng.uniform(0.6, 1.0), rng, {"pitch": f, "splash": 0.2}))
+    if echo > 0:  # 短い反響を何度か(循環なので継ぎ目をまたいでも途切れない)
+        y = out.copy()
+        for k, g in ((0.11, 0.45), (0.23, 0.3), (0.41, 0.18)):
+            y += np.roll(out, int(k * SR * (1 + echo))) * g * echo
+        out = y
+    return out
+
+
 TEXTURE = {"vinyl": texture_vinyl, "air": texture_air, "rain": texture_rain,
            "machine": texture_machine, "conveyor": texture_conveyor, "steam": texture_steam,
            "wind": texture_wind, "static": texture_static, "rumble": texture_rumble,
            "waves": texture_waves, "train": texture_train, "bubbles": texture_bubbles,
-           "cafe": texture_cafe, "fire": texture_fire}
+           "cafe": texture_cafe, "fire": texture_fire, "birds": texture_birds, "drips": texture_drips}
 
 
 # ---------------------------------------------------------------- 循環エフェクト

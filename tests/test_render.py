@@ -793,3 +793,35 @@ def test_match_cli(tmp_path, capsys):
     main(["match", str(p), example_path("sfx_ui_click")])
     out = capsys.readouterr().out
     assert "明るさ(重心)" in out and "測っただけ" in out
+
+
+@pytest.mark.parametrize("kind,params", [
+    ("creak", {}), ("creak", {"pitch": 200, "sweep": 0.6, "wood": 500}), ("glass", {}), ("glass", {"break": False}),
+    ("bird", {"call": "song"}), ("bird", {"call": "trill"}), ("bird", {"call": "chirp"}), ("bird", {"call": "coo"}),
+    ("drop", {}), ("drop", {"surface": "hard"}), ("voice", {}), ("voice", {"whisper": 0, "far": 0.6, "vowels": "aiueo"}),
+])
+def test_new_sources(kind, params):
+    from otoloop.engine import PERC
+    from otoloop.midi import GM_DRUM
+    x = PERC[kind](0.8, np.random.default_rng(1), params)
+    assert np.isfinite(x).all() and 0.1 < np.max(np.abs(x)) <= 1.0
+    assert kind in GM_DRUM
+
+
+def test_new_sources_character():
+    """きしみは木の響き(中域中心)、ガラスとさえずりは高い、声っぽい音は中域"""
+    from otoloop.engine import PERC
+    from otoloop.match import features
+    c = lambda k, p={}: features(PERC[k](0.8, np.random.default_rng(2), p))["centroid_hz"]
+    assert 600 < c("creak") < 2500
+    assert c("glass") > 3000 and c("bird") > 2000
+    assert 400 < c("voice") < 2000
+    with pytest.raises(ValueError):
+        PERC["bird"](0.8, np.random.default_rng(2), {"call": "caw"})
+
+
+@pytest.mark.parametrize("kind", ["birds", "drips"])
+def test_new_textures(kind):
+    from otoloop.engine import TEXTURE
+    x = TEXTURE[kind](int(15 * SR), np.random.default_rng(4), {})
+    assert np.isfinite(x).all() and np.std(x) > 1e-4
