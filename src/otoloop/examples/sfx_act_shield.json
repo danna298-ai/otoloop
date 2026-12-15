@@ -1,0 +1,67 @@
+{
+  "type": "sfx",
+  "title": "戦闘: 盾で防ぐ(ガキン)",
+  "duration": 1.1,
+  "seed": 72,
+  "events": [
+    {
+      "instrument": "pipe",
+      "at": 0.0,
+      "vel": 0.8,
+      "volume": 0.5,
+      "reverb": 0.3,
+      "params": {
+        "ring": 1.0,
+        "hit": 0.5
+      },
+      "pitch": 520
+    },
+    {
+      "instrument": "metal",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.35,
+      "reverb": 0.3,
+      "params": {
+        "bowed": false
+      },
+      "pitch": [
+        "E5",
+        "A#5"
+      ],
+      "length": 0.6
+    },
+    {
+      "instrument": "clank",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.3,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.8
+      }
+    },
+    {
+      "instrument": "impact",
+      "at": 0.0,
+      "vel": 0.5,
+      "volume": 0.3,
+      "reverb": 0.2,
+      "params": {
+        "crack": 0.3
+      },
+      "length": 0.4
+    }
+  ],
+  "reverb": {
+    "seconds": 0.8,
+    "damp": 6000,
+    "level": 0.3
+  },
+  "master": {
+    "drive": 1.0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.25
+}

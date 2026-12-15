@@ -1,0 +1,68 @@
+{
+  "type": "sfx",
+  "title": "UI: つかんで置く(ドラッグ・ドロップ)",
+  "duration": 0.75,
+  "seed": 63,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.35,
+      "reverb": 0.1,
+      "params": {
+        "wave": "sine",
+        "slide": 5,
+        "slide_time": 0.08,
+        "decay": 0.1
+      },
+      "pitch": "E5",
+      "length": 0.08
+    },
+    {
+      "instrument": "whoosh",
+      "at": 0.05,
+      "vel": 0.35,
+      "volume": 0.2,
+      "reverb": 0.1,
+      "params": {},
+      "pitch": "C6",
+      "length": 0.25
+    },
+    {
+      "instrument": "click",
+      "at": 0.42,
+      "vel": 0.8,
+      "volume": 0.5,
+      "reverb": 0.1,
+      "params": {
+        "tone": 900
+      },
+      "length": 0.03
+    },
+    {
+      "instrument": "tone",
+      "at": 0.42,
+      "vel": 0.7,
+      "volume": 0.35,
+      "reverb": 0.15,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.15
+      },
+      "pitch": "A4",
+      "length": 0.12
+    }
+  ],
+  "reverb": {
+    "seconds": 0.5,
+    "damp": 8000,
+    "level": 0.2
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.1
+}

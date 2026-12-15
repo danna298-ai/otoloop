@@ -1,0 +1,56 @@
+{
+  "type": "sfx",
+  "title": "レトロ: 敵を倒す(ポコッ → ヒュー)",
+  "duration": 0.7,
+  "seed": 98,
+  "events": [
+    {
+      "instrument": "pulse",
+      "at": 0.0,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.25
+      },
+      "pitch": "C6",
+      "length": 0.05
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.06,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.125,
+        "slide": -24,
+        "slide_time": 0.35
+      },
+      "pitch": "G5",
+      "length": 0.35
+    },
+    {
+      "instrument": "noise",
+      "at": 0.0,
+      "vel": 0.7,
+      "volume": 0.35,
+      "reverb": 0,
+      "params": {
+        "period": 3
+      },
+      "length": 0.08
+    }
+  ],
+  "reverb": {
+    "seconds": 0.3,
+    "damp": 6000,
+    "level": 0.0
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.08
+}

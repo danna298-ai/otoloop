@@ -1,0 +1,94 @@
+{
+  "type": "sfx",
+  "title": "工場: 電気のスパーク(バチッ・ジジッ)",
+  "duration": 1.2,
+  "seed": 92,
+  "events": [
+    {
+      "instrument": "noise",
+      "at": 0.0,
+      "vel": 1.0,
+      "volume": 0.6,
+      "reverb": 0.15,
+      "params": {
+        "period": 0
+      },
+      "length": 0.04
+    },
+    {
+      "instrument": "noise",
+      "at": 0.05,
+      "vel": 0.7,
+      "volume": 0.6,
+      "reverb": 0.15,
+      "params": {
+        "period": 1
+      },
+      "length": 0.02
+    },
+    {
+      "instrument": "noise",
+      "at": 0.09,
+      "vel": 0.8,
+      "volume": 0.6,
+      "reverb": 0.15,
+      "params": {
+        "period": 0
+      },
+      "length": 0.06
+    },
+    {
+      "instrument": "noise",
+      "at": 0.35,
+      "vel": 0.6,
+      "volume": 0.6,
+      "reverb": 0.15,
+      "params": {
+        "period": 2
+      },
+      "length": 0.03
+    },
+    {
+      "instrument": "noise",
+      "at": 0.38,
+      "vel": 0.9,
+      "volume": 0.6,
+      "reverb": 0.15,
+      "params": {
+        "period": 0
+      },
+      "length": 0.05
+    },
+    {
+      "instrument": "click",
+      "at": 0.0,
+      "vel": 1.0,
+      "volume": 0.4,
+      "reverb": 0.1,
+      "params": {
+        "tone": 4000
+      },
+      "length": 0.01
+    }
+  ],
+  "reverb": {
+    "seconds": 0.8,
+    "damp": 7000,
+    "level": 0.3
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.3,
+  "textures": [
+    {
+      "type": "static",
+      "at": 0.0,
+      "length": 0.55,
+      "volume": 0.5,
+      "fade": 0.05
+    }
+  ]
+}

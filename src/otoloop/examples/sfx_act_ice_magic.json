@@ -1,0 +1,71 @@
+{
+  "type": "sfx",
+  "title": "魔法: 氷(キィン・パキパキ)",
+  "duration": 1.6,
+  "seed": 76,
+  "events": [
+    {
+      "instrument": "sparkle",
+      "at": 0.0,
+      "vel": 0.7,
+      "volume": 0.4,
+      "reverb": 0.4,
+      "params": {
+        "density": 40,
+        "rise": 0.6,
+        "shimmer": 0.4
+      },
+      "pitch": "E6",
+      "length": 0.4
+    },
+    {
+      "instrument": "glass",
+      "at": 0.35,
+      "vel": 0.8,
+      "volume": 0.5,
+      "reverb": 0.3,
+      "params": {
+        "break": false,
+        "decay": 0.6
+      },
+      "pitch": 3300
+    },
+    {
+      "instrument": "glass",
+      "at": 0.38,
+      "vel": 0.6,
+      "volume": 0.4,
+      "reverb": 0.3,
+      "params": {
+        "size": 0.25,
+        "fall": 0.2
+      }
+    },
+    {
+      "instrument": "hiss",
+      "at": 0.35,
+      "vel": 0.4,
+      "volume": 0.2,
+      "reverb": 0.3,
+      "params": {
+        "lo": 5000,
+        "hi": 12000,
+        "attack": 0.01,
+        "release": 0.4
+      },
+      "pitch": "C5",
+      "length": 0.6
+    }
+  ],
+  "reverb": {
+    "seconds": 1.2,
+    "damp": 8000,
+    "level": 0.45
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.3
+}

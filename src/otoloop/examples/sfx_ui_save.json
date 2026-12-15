@@ -1,0 +1,57 @@
+{
+  "type": "sfx",
+  "title": "UI: 保存完了",
+  "duration": 0.9,
+  "seed": 64,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "vel": 0.7,
+      "volume": 0.4,
+      "reverb": 0.2,
+      "params": {
+        "wave": "sine",
+        "decay": 0.15
+      },
+      "pitch": "C6",
+      "length": 0.09
+    },
+    {
+      "instrument": "tone",
+      "at": 0.09,
+      "vel": 0.8,
+      "volume": 0.4,
+      "reverb": 0.25,
+      "params": {
+        "wave": "sine",
+        "decay": 0.4
+      },
+      "pitch": "G6",
+      "length": 0.3
+    },
+    {
+      "instrument": "bell",
+      "at": 0.09,
+      "vel": 0.35,
+      "volume": 0.2,
+      "reverb": 0.3,
+      "params": {
+        "decay": 0.5
+      },
+      "pitch": "G6",
+      "length": 0.2
+    }
+  ],
+  "reverb": {
+    "seconds": 0.7,
+    "damp": 8000,
+    "level": 0.3
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.2
+}

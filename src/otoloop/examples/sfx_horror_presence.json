@@ -1,0 +1,59 @@
+{
+  "type": "sfx",
+  "title": "ホラー: 背後の気配(すっと近づく)",
+  "duration": 3.5,
+  "seed": 102,
+  "events": [
+    {
+      "instrument": "whoosh",
+      "at": 0.3,
+      "vel": 0.4,
+      "volume": 0.4,
+      "reverb": 0.5,
+      "params": {
+        "sharpness": 0.1
+      },
+      "pitch": "C3",
+      "length": 2.2,
+      "pan": 0.6
+    },
+    {
+      "instrument": "voice",
+      "at": 0.6,
+      "vel": 0.35,
+      "volume": 0.35,
+      "reverb": 0.5,
+      "params": {
+        "whisper": 1.0,
+        "vowels": "huu",
+        "far": 0.3
+      },
+      "length": 1.8,
+      "pan": 0.7
+    },
+    {
+      "instrument": "drone",
+      "at": 0.0,
+      "vel": 0.5,
+      "volume": 0.3,
+      "reverb": 0.4,
+      "params": {},
+      "pitch": [
+        "C2",
+        "C#2"
+      ],
+      "length": 3.0
+    }
+  ],
+  "reverb": {
+    "seconds": 2.5,
+    "damp": 4000,
+    "level": 0.6
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -18
+  },
+  "fade_out": 0.8
+}

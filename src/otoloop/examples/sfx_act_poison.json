@@ -1,0 +1,105 @@
+{
+  "type": "sfx",
+  "title": "状態異常: 毒(ポコポコ・ジワッ)",
+  "duration": 1.4,
+  "seed": 78,
+  "events": [
+    {
+      "instrument": "drop",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.45,
+      "reverb": 0.2,
+      "params": {
+        "splash": 0.1
+      },
+      "pitch": 500
+    },
+    {
+      "instrument": "drop",
+      "at": 0.13999999999999999,
+      "vel": 0.6,
+      "volume": 0.45,
+      "reverb": 0.2,
+      "params": {
+        "splash": 0.1
+      },
+      "pitch": 560
+    },
+    {
+      "instrument": "drop",
+      "at": 0.24,
+      "vel": 0.6,
+      "volume": 0.45,
+      "reverb": 0.2,
+      "params": {
+        "splash": 0.1
+      },
+      "pitch": 620
+    },
+    {
+      "instrument": "drop",
+      "at": 0.38,
+      "vel": 0.6,
+      "volume": 0.45,
+      "reverb": 0.2,
+      "params": {
+        "splash": 0.1
+      },
+      "pitch": 500
+    },
+    {
+      "instrument": "drop",
+      "at": 0.48,
+      "vel": 0.6,
+      "volume": 0.45,
+      "reverb": 0.2,
+      "params": {
+        "splash": 0.1
+      },
+      "pitch": 560
+    },
+    {
+      "instrument": "drop",
+      "at": 0.62,
+      "vel": 0.6,
+      "volume": 0.45,
+      "reverb": 0.2,
+      "params": {
+        "splash": 0.1
+      },
+      "pitch": 620
+    },
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.25,
+      "reverb": 0.2,
+      "params": {
+        "wave": "saw",
+        "cutoff": 900,
+        "vibrato": 0.5,
+        "vibrato_rate": 3,
+        "attack": 0.2,
+        "release": 0.3
+      },
+      "pitch": [
+        "C3",
+        "C#3"
+      ],
+      "length": 1.0
+    }
+  ],
+  "reverb": {
+    "seconds": 0.8,
+    "damp": 5000,
+    "level": 0.3
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.3
+}

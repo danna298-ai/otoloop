@@ -1,0 +1,136 @@
+{
+  "type": "sfx",
+  "title": "UI: スライダーを動かす(カチカチ)",
+  "duration": 0.7,
+  "seed": 61,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "vel": 0.5,
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.03
+      },
+      "pitch": "G5",
+      "length": 0.03
+    },
+    {
+      "instrument": "tone",
+      "at": 0.06,
+      "vel": 0.54,
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.03
+      },
+      "pitch": "A5",
+      "length": 0.03
+    },
+    {
+      "instrument": "tone",
+      "at": 0.12,
+      "vel": 0.58,
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.03
+      },
+      "pitch": "B5",
+      "length": 0.03
+    },
+    {
+      "instrument": "tone",
+      "at": 0.18,
+      "vel": 0.62,
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.03
+      },
+      "pitch": "C6",
+      "length": 0.03
+    },
+    {
+      "instrument": "tone",
+      "at": 0.24,
+      "vel": 0.66,
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.03
+      },
+      "pitch": "D6",
+      "length": 0.03
+    },
+    {
+      "instrument": "tone",
+      "at": 0.3,
+      "vel": 0.7,
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.03
+      },
+      "pitch": "E6",
+      "length": 0.03
+    },
+    {
+      "instrument": "tone",
+      "at": 0.36,
+      "vel": 0.74,
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.03
+      },
+      "pitch": "F#6",
+      "length": 0.03
+    },
+    {
+      "instrument": "tone",
+      "at": 0.42,
+      "vel": 0.78,
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.03
+      },
+      "pitch": "G6",
+      "length": 0.03
+    },
+    {
+      "instrument": "tone",
+      "at": 0.48,
+      "vel": 0.8200000000000001,
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.03
+      },
+      "pitch": "A6",
+      "length": 0.03
+    }
+  ],
+  "reverb": {
+    "seconds": 0.3,
+    "damp": 8000,
+    "level": 0.1
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.1
+}

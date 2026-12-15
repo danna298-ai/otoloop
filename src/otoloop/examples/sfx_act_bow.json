@@ -1,0 +1,55 @@
+{
+  "type": "sfx",
+  "title": "戦闘: 弓を放つ(ビュン → トッ)",
+  "duration": 1.0,
+  "seed": 71,
+  "events": [
+    {
+      "instrument": "pluck",
+      "at": 0.0,
+      "vel": 0.8,
+      "volume": 0.4,
+      "reverb": 0.1,
+      "params": {
+        "brightness": 0.9
+      },
+      "pitch": "A2",
+      "length": 0.15
+    },
+    {
+      "instrument": "whoosh",
+      "at": 0.02,
+      "vel": 0.8,
+      "volume": 0.6,
+      "reverb": 0.1,
+      "params": {
+        "down": true,
+        "sharpness": 0.9
+      },
+      "pitch": "C6",
+      "length": 0.35
+    },
+    {
+      "instrument": "knock",
+      "at": 0.55,
+      "vel": 0.7,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "body": 380,
+        "hardness": 0.9
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.6,
+    "damp": 6000,
+    "level": 0.25
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.15
+}

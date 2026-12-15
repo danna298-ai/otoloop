@@ -1,0 +1,92 @@
+{
+  "type": "sfx",
+  "title": "レトロ: 短いゲームオーバー",
+  "duration": 1.8,
+  "seed": 99,
+  "events": [
+    {
+      "instrument": "pulse",
+      "at": 0.0,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5
+      },
+      "pitch": "C5",
+      "length": 0.16
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.18,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5
+      },
+      "pitch": "B4",
+      "length": 0.16
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.36,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5
+      },
+      "pitch": "A#4",
+      "length": 0.16
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.54,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5
+      },
+      "pitch": "A4",
+      "length": 0.16
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.72,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5,
+        "decay": 2,
+        "vibrato": 0.3,
+        "vibrato_rate": 6
+      },
+      "pitch": "G#4",
+      "length": 0.8
+    },
+    {
+      "instrument": "triangle",
+      "at": 0.72,
+      "vel": 0.9,
+      "volume": 0.5,
+      "reverb": 0,
+      "params": {},
+      "pitch": "G#2",
+      "length": 0.8
+    }
+  ],
+  "reverb": {
+    "seconds": 0.3,
+    "damp": 6000,
+    "level": 0.0
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.2
+}

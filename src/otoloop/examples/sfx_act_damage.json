@@ -1,0 +1,57 @@
+{
+  "type": "sfx",
+  "title": "戦闘: ダメージを受ける",
+  "duration": 0.6,
+  "seed": 73,
+  "events": [
+    {
+      "instrument": "impact",
+      "at": 0.0,
+      "vel": 0.8,
+      "volume": 0.6,
+      "reverb": 0.1,
+      "params": {
+        "crack": 0.9
+      },
+      "length": 0.35
+    },
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "vel": 0.8,
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "wave": "square",
+        "cutoff": 2500,
+        "slide": -12,
+        "slide_time": 0.2,
+        "decay": 0.25
+      },
+      "pitch": "A3",
+      "length": 0.2
+    },
+    {
+      "instrument": "noise",
+      "at": 0.0,
+      "vel": 0.7,
+      "volume": 0.4,
+      "reverb": 0.05,
+      "params": {
+        "period": 5
+      },
+      "length": 0.12
+    }
+  ],
+  "reverb": {
+    "seconds": 0.4,
+    "damp": 6000,
+    "level": 0.15
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.1
+}

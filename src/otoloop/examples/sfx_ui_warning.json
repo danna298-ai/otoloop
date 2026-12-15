@@ -1,0 +1,70 @@
+{
+  "type": "sfx",
+  "title": "UI: 警告(注意をうながす)",
+  "duration": 0.9,
+  "seed": 65,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0.1,
+      "params": {
+        "wave": "square",
+        "cutoff": 3500,
+        "sustain": 0.8
+      },
+      "pitch": [
+        "E5",
+        "A#5"
+      ],
+      "length": 0.16
+    },
+    {
+      "instrument": "tone",
+      "at": 0.24,
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0.1,
+      "params": {
+        "wave": "square",
+        "cutoff": 3500,
+        "sustain": 0.8
+      },
+      "pitch": [
+        "E5",
+        "A#5"
+      ],
+      "length": 0.16
+    },
+    {
+      "instrument": "tone",
+      "at": 0.48,
+      "vel": 0.85,
+      "volume": 0.4,
+      "reverb": 0.1,
+      "params": {
+        "wave": "square",
+        "cutoff": 3500,
+        "sustain": 0.8
+      },
+      "pitch": [
+        "E5",
+        "A#5"
+      ],
+      "length": 0.16
+    }
+  ],
+  "reverb": {
+    "seconds": 0.5,
+    "damp": 7000,
+    "level": 0.15
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.1
+}
