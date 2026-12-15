@@ -53,6 +53,7 @@ otoloop hum humming.wav --bpm 100 --into my_bgm.json # 鼻歌からメロディ�
 otoloop guide                                        # 指示書の書き方を表示
 otoloop brief --avoid a.json b.json                  # 直近の曲と似ないお題(テンポ・拍子・音階・編成…)を引く
 otoloop similar new.json a.json b.json               # 曲どうしの似ている度(0.7 以上は似すぎ)
+otoloop match 参考.wav sfx_door_knock.json           # 参考の音と比べて直し方を出す(参考の音は測るだけ)
 ```
 
 `otoloop` コマンドが見つからないときは `python -m otoloop ...` でも動きます。
@@ -182,8 +183,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 
 ## 今後の予定
 
-- 参考の音に近づける `otoloop match`(明るさ・ノイズっぽさ・立ち上がり・余韻を比べ、直し方を出す)
 - 見本の拡充(効果音を約80種、BGM を約30曲に。試聴できるカタログページも用意)
 - 修正→書き出しのくり返しを速くする(変えていないパートの再利用、並列書き出し)、指示書の JSON Schema と `otoloop validate`
-- Godot 向けの書き出し(`otoloop export godot`)、曲の構成(区間・エンディング)を指示書で書けるようにする
+- Godot 向けの書き出し(`otoloop export godot`)
 - ゲーム内でのリアルタイム生成(素材を事前に書き出し、ゲーム側で小節ごとに組み立てる方式)

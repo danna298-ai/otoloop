@@ -758,3 +758,38 @@ def test_ambience_pack():
     assert {"amb_seaside_waves", "amb_night_train", "amb_aquarium_bubbles", "amb_cafe_closed",
             "amb_winter_stove", "amb_furin_summer"} <= set(amb)
     assert not set(amb) & set(pack_members("bgm"))
+
+
+def test_match_features_and_suggestions(tmp_path):
+    from scipy.io import wavfile
+    from otoloop.match import features, match, load_mono
+    rng = np.random.default_rng(0)
+    t = np.arange(int(0.5 * SR)) / SR
+    tone = np.sin(2 * np.pi * 300 * t) * np.exp(-t * 4)  # 暗くて澄んだ、余韻の長い音
+    noise = rng.normal(0, 0.3, len(t)) * np.exp(-t * 40)  # 明るくてザラザラ、余韻の短い音
+    a, b = features(tone), features(noise)
+    assert a["centroid_hz"] < b["centroid_hz"] and a["noisiness"] < b["noisiness"]
+    assert a["decay_sec"] > b["decay_sec"]
+    # 自分の音と同じ音を参考にすれば「近い」
+    spec = {"type": "sfx", "duration": 0.6, "seed": 1, "events": [{"instrument": "bell", "at": 0.0, "pitch": "A4", "vel": 0.7}]}
+    from otoloop.match import render_spec_mono
+    p = tmp_path / "ref.wav"
+    wavfile.write(p, SR, (render_spec_mono(spec) * 0.5 * 32767).astype(np.int16))
+    assert np.max(np.abs(load_mono(str(p)))) > 0.1
+    rep = match(str(p), spec)
+    assert rep["suggestions"] == ["参考とかなり近い。ここから先は耳で決める"]
+    # ノイズを参考にすると、明るさ・ノイズっぽさの直し方が出る
+    wavfile.write(p, SR, (noise * 32767 * 0.8).astype(np.int16))
+    tips = " ".join(match(str(p), spec)["suggestions"])
+    assert "明るさ" in tips and "ノイズっぽさ" in tips
+
+
+def test_match_cli(tmp_path, capsys):
+    from scipy.io import wavfile
+    from otoloop.cli import main
+    p = tmp_path / "ref.wav"
+    t = np.arange(int(0.3 * SR)) / SR
+    wavfile.write(p, SR, (np.sin(2 * np.pi * 2000 * t) * np.exp(-t * 10) * 20000).astype(np.int16))
+    main(["match", str(p), example_path("sfx_ui_click")])
+    out = capsys.readouterr().out
+    assert "明るさ(重心)" in out and "測っただけ" in out
