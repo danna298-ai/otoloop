@@ -1,0 +1,97 @@
+{
+  "type": "sfx",
+  "title": "足音: 砂利の上を走る",
+  "duration": 2.13,
+  "seed": 86,
+  "events": [
+    {
+      "instrument": "footstep",
+      "at": 0.05,
+      "vel": 0.95,
+      "volume": 0.8,
+      "pan": -0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "gravel",
+        "weight": 0.9,
+        "roll": 0.025
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 0.33,
+      "vel": 0.85,
+      "volume": 0.8,
+      "pan": 0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "gravel",
+        "weight": 0.9,
+        "roll": 0.025
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 0.61,
+      "vel": 0.95,
+      "volume": 0.8,
+      "pan": -0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "gravel",
+        "weight": 0.9,
+        "roll": 0.025
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 0.89,
+      "vel": 0.85,
+      "volume": 0.8,
+      "pan": 0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "gravel",
+        "weight": 0.9,
+        "roll": 0.025
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 1.17,
+      "vel": 0.95,
+      "volume": 0.8,
+      "pan": -0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "gravel",
+        "weight": 0.9,
+        "roll": 0.025
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 1.45,
+      "vel": 0.85,
+      "volume": 0.8,
+      "pan": 0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "gravel",
+        "weight": 0.9,
+        "roll": 0.025
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.8,
+    "damp": 5000,
+    "level": 0.4
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  },
+  "fade_out": 0.1
+}

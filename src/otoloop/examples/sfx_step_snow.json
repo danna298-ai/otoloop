@@ -1,0 +1,67 @@
+{
+  "type": "sfx",
+  "title": "足音: 雪の上を歩く",
+  "duration": 2.65,
+  "seed": 82,
+  "events": [
+    {
+      "instrument": "footstep",
+      "at": 0.05,
+      "vel": 0.95,
+      "volume": 0.8,
+      "pan": -0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "snow",
+        "weight": 1.0
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 0.6,
+      "vel": 0.85,
+      "volume": 0.8,
+      "pan": 0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "snow",
+        "weight": 1.0
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 1.15,
+      "vel": 0.95,
+      "volume": 0.8,
+      "pan": -0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "snow",
+        "weight": 1.0
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 1.7,
+      "vel": 0.85,
+      "volume": 0.8,
+      "pan": 0.12,
+      "reverb": 0.2,
+      "params": {
+        "surface": "snow",
+        "weight": 1.0
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.8,
+    "damp": 5000,
+    "level": 0.4
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  },
+  "fade_out": 0.1
+}

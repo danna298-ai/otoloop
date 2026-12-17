@@ -1,0 +1,43 @@
+{
+  "type": "sfx",
+  "title": "戦闘: 回避(シュッ)",
+  "duration": 0.45,
+  "seed": 74,
+  "events": [
+    {
+      "instrument": "whoosh",
+      "at": 0.0,
+      "vel": 0.8,
+      "volume": 0.7,
+      "reverb": 0.1,
+      "params": {
+        "sharpness": 0.6
+      },
+      "pitch": "C5",
+      "length": 0.2
+    },
+    {
+      "instrument": "footstep",
+      "at": 0.2,
+      "vel": 0.4,
+      "volume": 0.3,
+      "reverb": 0.1,
+      "params": {
+        "surface": "stone",
+        "weight": 0.6,
+        "roll": 0.02
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 0.4,
+    "damp": 7000,
+    "level": 0.15
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.08
+}

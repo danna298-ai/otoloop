@@ -1,0 +1,75 @@
+{
+  "type": "sfx",
+  "title": "魔法: 強化(バフ。シャキーン)",
+  "duration": 1.5,
+  "seed": 79,
+  "events": [
+    {
+      "instrument": "riser",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.4,
+      "reverb": 0.3,
+      "params": {
+        "semitones": 12
+      },
+      "pitch": "C4",
+      "length": 0.45
+    },
+    {
+      "instrument": "tone",
+      "at": 0.45,
+      "vel": 0.8,
+      "volume": 0.35,
+      "reverb": 0.35,
+      "params": {
+        "wave": "saw",
+        "cutoff": 5000,
+        "decay": 0.6,
+        "sustain": 0.2
+      },
+      "pitch": [
+        "C5",
+        "G5",
+        "C6"
+      ],
+      "length": 0.5
+    },
+    {
+      "instrument": "sparkle",
+      "at": 0.45,
+      "vel": 0.7,
+      "volume": 0.35,
+      "reverb": 0.4,
+      "params": {
+        "density": 40,
+        "rise": 0.8
+      },
+      "pitch": "C7",
+      "length": 0.5
+    },
+    {
+      "instrument": "pipe",
+      "at": 0.45,
+      "vel": 0.5,
+      "volume": 0.25,
+      "reverb": 0.3,
+      "params": {
+        "ring": 0.3,
+        "hit": 0.4
+      },
+      "pitch": 900
+    }
+  ],
+  "reverb": {
+    "seconds": 1.2,
+    "damp": 8000,
+    "level": 0.45
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.3
+}

@@ -1,0 +1,69 @@
+{
+  "type": "sfx",
+  "title": "魔法: 炎(ゴウッ)",
+  "duration": 1.8,
+  "seed": 75,
+  "events": [
+    {
+      "instrument": "riser",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.35,
+      "reverb": 0.2,
+      "params": {
+        "semitones": 7
+      },
+      "pitch": "C4",
+      "length": 0.3
+    },
+    {
+      "instrument": "whoosh",
+      "at": 0.25,
+      "vel": 0.9,
+      "volume": 0.6,
+      "reverb": 0.2,
+      "params": {
+        "sharpness": 0.3
+      },
+      "pitch": "C4",
+      "length": 0.9
+    },
+    {
+      "instrument": "explosion",
+      "at": 0.28,
+      "vel": 0.6,
+      "volume": 0.45,
+      "reverb": 0.3,
+      "params": {
+        "size": 0.6,
+        "debris": 0.1,
+        "crack": 0.3
+      },
+      "length": 1.2
+    }
+  ],
+  "reverb": {
+    "seconds": 1.0,
+    "damp": 5000,
+    "level": 0.35
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.4,
+  "textures": [
+    {
+      "type": "fire",
+      "at": 0.28,
+      "length": 1.3,
+      "volume": 0.4,
+      "fade": 0.4,
+      "params": {
+        "crackle": 12,
+        "roar": 0.8
+      }
+    }
+  ]
+}

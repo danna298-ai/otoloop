@@ -1,0 +1,47 @@
+{
+  "type": "sfx",
+  "title": "UI: タブ切り替え",
+  "duration": 0.35,
+  "seed": 62,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.3,
+      "reverb": 0.05,
+      "params": {
+        "wave": "sine",
+        "decay": 0.03
+      },
+      "pitch": "E6",
+      "length": 0.03
+    },
+    {
+      "instrument": "tone",
+      "at": 0.01,
+      "vel": 0.6,
+      "volume": 0.35,
+      "reverb": 0.1,
+      "params": {
+        "wave": "triangle",
+        "decay": 0.08,
+        "slide": 2,
+        "slide_time": 0.05
+      },
+      "pitch": "A5",
+      "length": 0.07
+    }
+  ],
+  "reverb": {
+    "seconds": 0.4,
+    "damp": 8000,
+    "level": 0.15
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.1
+}

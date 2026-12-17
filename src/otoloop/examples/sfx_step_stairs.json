@@ -1,0 +1,91 @@
+{
+  "type": "sfx",
+  "title": "足音: 木の階段を上る",
+  "duration": 2.6,
+  "seed": 87,
+  "events": [
+    {
+      "instrument": "footstep",
+      "at": 0.05,
+      "vel": 0.9,
+      "volume": 0.8,
+      "pan": -0.1,
+      "reverb": 0.25,
+      "params": {
+        "surface": "wood",
+        "weight": 1.15
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 0.47,
+      "vel": 0.9,
+      "volume": 0.8,
+      "pan": 0.1,
+      "reverb": 0.25,
+      "params": {
+        "surface": "wood",
+        "weight": 1.1099999999999999
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 0.89,
+      "vel": 0.9,
+      "volume": 0.8,
+      "pan": -0.1,
+      "reverb": 0.25,
+      "params": {
+        "surface": "wood",
+        "weight": 1.0699999999999998
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 1.31,
+      "vel": 0.9,
+      "volume": 0.8,
+      "pan": 0.1,
+      "reverb": 0.25,
+      "params": {
+        "surface": "wood",
+        "weight": 1.0299999999999998
+      }
+    },
+    {
+      "instrument": "footstep",
+      "at": 1.73,
+      "vel": 0.9,
+      "volume": 0.8,
+      "pan": -0.1,
+      "reverb": 0.25,
+      "params": {
+        "surface": "wood",
+        "weight": 0.9899999999999999
+      }
+    },
+    {
+      "instrument": "creak",
+      "at": 0.9199999999999999,
+      "vel": 0.3,
+      "volume": 0.25,
+      "reverb": 0.3,
+      "params": {
+        "length": 0.25,
+        "pitch": 40,
+        "wood": 600
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 1.0,
+    "damp": 5000,
+    "level": 0.45
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  },
+  "fade_out": 0.15
+}

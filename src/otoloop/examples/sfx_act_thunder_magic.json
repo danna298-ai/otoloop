@@ -1,0 +1,140 @@
+{
+  "type": "sfx",
+  "title": "魔法: 雷(バリバリ・ドーン)",
+  "duration": 2.4,
+  "seed": 77,
+  "events": [
+    {
+      "instrument": "noise",
+      "at": 0.0,
+      "vel": 0.9,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "period": 1
+      },
+      "length": 0.05
+    },
+    {
+      "instrument": "noise",
+      "at": 0.02,
+      "vel": 0.85,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "period": 2
+      },
+      "length": 0.05
+    },
+    {
+      "instrument": "noise",
+      "at": 0.04,
+      "vel": 0.8,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "period": 3
+      },
+      "length": 0.05
+    },
+    {
+      "instrument": "noise",
+      "at": 0.06,
+      "vel": 0.75,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "period": 1
+      },
+      "length": 0.05
+    },
+    {
+      "instrument": "noise",
+      "at": 0.08,
+      "vel": 0.7,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "period": 2
+      },
+      "length": 0.05
+    },
+    {
+      "instrument": "noise",
+      "at": 0.1,
+      "vel": 0.65,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "period": 3
+      },
+      "length": 0.05
+    },
+    {
+      "instrument": "noise",
+      "at": 0.12,
+      "vel": 0.6,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "period": 1
+      },
+      "length": 0.05
+    },
+    {
+      "instrument": "noise",
+      "at": 0.14,
+      "vel": 0.55,
+      "volume": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "period": 2
+      },
+      "length": 0.05
+    },
+    {
+      "instrument": "explosion",
+      "at": 0.12,
+      "vel": 0.9,
+      "volume": 0.6,
+      "reverb": 0.5,
+      "params": {
+        "size": 1.4,
+        "debris": 0.0,
+        "crack": 0.9
+      },
+      "length": 2.0
+    },
+    {
+      "instrument": "impact",
+      "at": 0.1,
+      "vel": 0.7,
+      "volume": 0.4,
+      "reverb": 0.4,
+      "params": {
+        "crack": 1.0
+      },
+      "length": 1.2
+    }
+  ],
+  "reverb": {
+    "seconds": 2.0,
+    "damp": 4500,
+    "level": 0.5
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.5,
+  "textures": [
+    {
+      "type": "static",
+      "at": 0.0,
+      "length": 0.25,
+      "volume": 0.3,
+      "fade": 0.03
+    }
+  ]
+}

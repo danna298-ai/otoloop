@@ -1,0 +1,91 @@
+{
+  "type": "sfx",
+  "title": "レトロ: 1UP",
+  "duration": 1.0,
+  "seed": 97,
+  "events": [
+    {
+      "instrument": "pulse",
+      "at": 0.0,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5
+      },
+      "pitch": "E5",
+      "length": 0.1
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.1,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5
+      },
+      "pitch": "G5",
+      "length": 0.1
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.2,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5
+      },
+      "pitch": "E6",
+      "length": 0.1
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.30000000000000004,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5
+      },
+      "pitch": "C6",
+      "length": 0.1
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.4,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5
+      },
+      "pitch": "D6",
+      "length": 0.1
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.5,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.5
+      },
+      "pitch": "G6",
+      "length": 0.1
+    }
+  ],
+  "reverb": {
+    "seconds": 0.3,
+    "damp": 6000,
+    "level": 0.0
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.1
+}

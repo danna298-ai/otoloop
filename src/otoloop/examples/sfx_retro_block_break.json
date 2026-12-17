@@ -1,0 +1,43 @@
+{
+  "type": "sfx",
+  "title": "レトロ: ブロックを壊す",
+  "duration": 0.6,
+  "seed": 96,
+  "events": [
+    {
+      "instrument": "noise",
+      "at": 0.0,
+      "vel": 1.0,
+      "volume": 0.6,
+      "reverb": 0,
+      "params": {
+        "period": 8,
+        "period_slide": 1
+      },
+      "length": 0.18
+    },
+    {
+      "instrument": "pulse",
+      "at": 0.0,
+      "vel": 0.9,
+      "volume": 0.45,
+      "reverb": 0,
+      "params": {
+        "duty": 0.25
+      },
+      "pitch": "C4",
+      "length": 0.05
+    }
+  ],
+  "reverb": {
+    "seconds": 0.3,
+    "damp": 6000,
+    "level": 0.0
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.05
+}

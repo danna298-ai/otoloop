@@ -1,0 +1,108 @@
+{
+  "type": "sfx",
+  "title": "ホラー: 電灯のちらつき(ジジッ・パチッ)",
+  "duration": 2.5,
+  "seed": 101,
+  "events": [
+    {
+      "instrument": "click",
+      "at": 0.2,
+      "vel": 0.8,
+      "volume": 0.35,
+      "reverb": 0.2,
+      "params": {
+        "tone": 3500
+      },
+      "length": 0.015
+    },
+    {
+      "instrument": "click",
+      "at": 0.32,
+      "vel": 0.5,
+      "volume": 0.35,
+      "reverb": 0.2,
+      "params": {
+        "tone": 3500
+      },
+      "length": 0.015
+    },
+    {
+      "instrument": "click",
+      "at": 0.9,
+      "vel": 0.9,
+      "volume": 0.35,
+      "reverb": 0.2,
+      "params": {
+        "tone": 3500
+      },
+      "length": 0.015
+    },
+    {
+      "instrument": "click",
+      "at": 0.95,
+      "vel": 0.6,
+      "volume": 0.35,
+      "reverb": 0.2,
+      "params": {
+        "tone": 3500
+      },
+      "length": 0.015
+    },
+    {
+      "instrument": "click",
+      "at": 1.6,
+      "vel": 0.7,
+      "volume": 0.35,
+      "reverb": 0.2,
+      "params": {
+        "tone": 3500
+      },
+      "length": 0.015
+    },
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.25,
+      "reverb": 0.1,
+      "params": {
+        "wave": "saw",
+        "cutoff": 900,
+        "attack": 0.02,
+        "release": 0.2
+      },
+      "pitch": [
+        "A#1",
+        "A#2"
+      ],
+      "length": 2.2
+    }
+  ],
+  "reverb": {
+    "seconds": 1.2,
+    "damp": 5000,
+    "level": 0.35
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -18
+  },
+  "fade_out": 0.3,
+  "textures": [
+    {
+      "type": "static",
+      "at": 0.15,
+      "length": 0.25,
+      "volume": 0.4,
+      "fade": 0.02
+    },
+    {
+      "type": "static",
+      "at": 0.85,
+      "length": 0.18,
+      "volume": 0.5,
+      "fade": 0.02
+    }
+  ]
+}

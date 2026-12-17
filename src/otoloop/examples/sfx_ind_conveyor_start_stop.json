@@ -1,0 +1,80 @@
+{
+  "type": "sfx",
+  "title": "工場: コンベアが動き出して止まる",
+  "duration": 4.5,
+  "seed": 91,
+  "events": [
+    {
+      "instrument": "clank",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.3,
+      "reverb": 0.2,
+      "params": {
+        "size": 1.2
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.05,
+      "vel": 0.7,
+      "volume": 0.6,
+      "reverb": 0.2,
+      "params": {
+        "wave": "saw",
+        "cutoff": 700,
+        "slide": 12,
+        "slide_time": 0.8,
+        "attack": 0.4,
+        "release": 0.8
+      },
+      "pitch": "C2",
+      "length": 3.2
+    },
+    {
+      "instrument": "clank",
+      "at": 3.3,
+      "vel": 0.5,
+      "volume": 0.25,
+      "reverb": 0.2,
+      "params": {
+        "size": 1.0
+      }
+    },
+    {
+      "instrument": "hiss",
+      "at": 3.3,
+      "vel": 0.5,
+      "volume": 0.3,
+      "reverb": 0.3,
+      "params": {
+        "lo": 800,
+        "hi": 4000,
+        "attack": 0.01,
+        "release": 0.5
+      },
+      "pitch": "C4",
+      "length": 0.6
+    }
+  ],
+  "reverb": {
+    "seconds": 1.5,
+    "damp": 4500,
+    "level": 0.45
+  },
+  "master": {
+    "drive": 1.0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.4,
+  "textures": [
+    {
+      "type": "conveyor",
+      "at": 0.3,
+      "length": 3.2,
+      "volume": 0.35,
+      "fade": 0.6
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "type": "sfx",
+  "title": "工場: 溶鉱炉(ゴォォ・はぜる音)",
+  "duration": 3.5,
+  "seed": 93,
+  "events": [
+    {
+      "instrument": "hiss",
+      "at": 0.0,
+      "vel": 0.6,
+      "volume": 0.3,
+      "reverb": 0.3,
+      "params": {
+        "lo": 150,
+        "hi": 1200,
+        "attack": 0.6,
+        "release": 0.8
+      },
+      "pitch": "C3",
+      "length": 3.0
+    }
+  ],
+  "reverb": {
+    "seconds": 1.8,
+    "damp": 4000,
+    "level": 0.5
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.8,
+  "textures": [
+    {
+      "type": "fire",
+      "at": 0.0,
+      "length": 3.3,
+      "volume": 0.8,
+      "fade": 0.6,
+      "params": {
+        "crackle": 6,
+        "roar": 1.2
+      }
+    },
+    {
+      "type": "rumble",
+      "at": 0.0,
+      "length": 3.3,
+      "volume": 0.4,
+      "fade": 0.6
+    }
+  ]
+}

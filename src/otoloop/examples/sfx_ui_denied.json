@@ -1,0 +1,60 @@
+{
+  "type": "sfx",
+  "title": "UI: 購入できない・足りない",
+  "duration": 0.6,
+  "seed": 66,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "vel": 0.8,
+      "volume": 0.45,
+      "reverb": 0.05,
+      "params": {
+        "wave": "triangle",
+        "cutoff": 3000,
+        "decay": 0.12
+      },
+      "pitch": "D4",
+      "length": 0.1
+    },
+    {
+      "instrument": "tone",
+      "at": 0.11,
+      "vel": 0.8,
+      "volume": 0.45,
+      "reverb": 0.05,
+      "params": {
+        "wave": "triangle",
+        "cutoff": 3000,
+        "decay": 0.25,
+        "slide": -1,
+        "slide_time": 0.2
+      },
+      "pitch": "A3",
+      "length": 0.22
+    },
+    {
+      "instrument": "click",
+      "at": 0.0,
+      "vel": 0.4,
+      "volume": 0.3,
+      "reverb": 0.05,
+      "params": {
+        "tone": 700
+      },
+      "length": 0.03
+    }
+  ],
+  "reverb": {
+    "seconds": 0.4,
+    "damp": 7000,
+    "level": 0.1
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.1
+}
