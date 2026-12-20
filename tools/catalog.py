@@ -27,9 +27,30 @@ REPO = "https://github.com/danna298-ai/otoloop"
 RAW = "https://raw.githubusercontent.com/danna298-ai/otoloop/main/src/otoloop/examples"
 
 
-def encode(src, dst):
+PAD = 0.1  # ループ曲の前後に足す余白(秒)。ブラウザごとに Opus の頭の削り方が数十サンプル違うので、
+# 前にループの終わりを、後ろにループの頭を足しておき、ページ側で「終わりから数えた位置」でループする
+
+
+def padded(src, tmpdir):
+    """ループ1周の WAV の前後に、つながる音(終わり PAD 秒・頭 PAD 秒)を足した WAV を作る"""
+    from scipy.io import wavfile
+    import numpy as np
+    sr, x = wavfile.read(src)
+    n = int(PAD * sr)
+    y = np.concatenate([x[-n:], x, x[:n]])
+    dst = os.path.join(tmpdir, "pad_" + os.path.basename(src))
+    wavfile.write(dst, sr, y)
+    return dst
+
+
+def encode(src, dst, loop=False):
+    tmp = tempfile.mkdtemp() if loop else None
+    if loop:
+        src = padded(src, tmp)
     r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-c:a", "libopus", "-b:a", "96k",
                         "-vbr", "off", dst], capture_output=True, text=True)
+    if tmp:
+        shutil.rmtree(tmp, ignore_errors=True)
     if r.returncode != 0:
         raise RuntimeError(f"{src}: {r.stderr[-400:]}")
     return dst
@@ -125,12 +146,18 @@ async function play(el) {{
     const loop = el.dataset.loop === "1";
     const t = c.currentTime + 0.05;
     const sources = [], gains = [];
+    const len = parseFloat(el.dataset.len);
     bufs.forEach((b, i) => {{
       const s = c.createBufferSource(); s.buffer = b; s.loop = loop;
+      let offset = 0;
+      if (loop) {{
+        // 前後に {pad} 秒ずつ余白がある。頭の削られ方はブラウザで違うので、終わりから数えて位置を決める
+        s.loopEnd = b.duration - {pad}; s.loopStart = s.loopEnd - len; offset = s.loopStart;
+      }}
       const g = c.createGain();
       const box = el.querySelectorAll(".layers input")[i];
       g.gain.value = box && !box.checked ? 0 : 1;
-      s.connect(g).connect(c.destination); s.start(t); sources.push(s); gains.push(g);
+      s.connect(g).connect(c.destination); s.start(t, offset); sources.push(s); gains.push(g);
     }});
     if (!loop) sources[0].onended = () => {{ if (current && current.el === el) stop(); }};
     current = {{ el, btn, sources, gains }};
@@ -174,7 +201,7 @@ def item_html(e):
             f'<label><input type="checkbox" checked> {esc(LAYER_LABEL.get(l, l))}</label>' for l in e["layers"]) + "</div>"
     sec = f" · {e['seconds']:.1f}秒" if e.get("seconds") else ""
     links = f'<a href="{RAW}/{esc(e["spec"])}.json">指示書</a>'
-    return (f'<div class="item" data-files="{esc(",".join(e["files"]))}" data-loop="{1 if e["loop"] else 0}" data-text="{text}">'
+    return (f'<div class="item" data-files="{esc(",".join(e["files"]))}" data-loop="{1 if e["loop"] else 0}" data-len="{e.get("seconds", 0):.6f}" data-text="{text}">'
             f'<button class="play" aria-label="再生">▶</button><div class="meta"><b>{esc(e["title"])}</b>'
             f'<code>{esc(e["name"])}</code>{esc(sec)}<div class="mood">{esc(e["mood"])}</div>{layers}'
             f'<div class="links">{links}</div></div></div>')
@@ -202,11 +229,11 @@ def main():
         jobs, meta = [], {}
         for n, path in rendered.items():
             dst = os.path.join(snd, f"{n}.webm")
-            jobs.append((path, dst))
+            jobs.append((path, dst, info(n)["loop"]))
             meta[n] = dict(info(n), name=n, spec=n, cat=category(n), files=[f"sounds/{n}.webm"], seconds=wav_seconds(path))
         for (n, p), (label, path, sp) in zip(variants, vr):
             dst = os.path.join(snd, f"{label}.webm")
-            jobs.append((path, dst))
+            jobs.append((path, dst, True))
             i = info(n)
             meta[label] = dict(i, name=label, spec=n, cat="variants", title=f"{i['title']} [{p}]", files=[f"sounds/{label}.webm"],
                                seconds=wav_seconds(path))
@@ -215,7 +242,7 @@ def main():
             outs = []
             for w in wavs:
                 stem = os.path.splitext(os.path.basename(w))[0]
-                jobs.append((w, os.path.join(snd, f"{stem}.webm")))
+                jobs.append((w, os.path.join(snd, f"{stem}.webm"), True))
                 outs.append(f"sounds/{stem}.webm")
             i = info(n)
             meta[f"{n}_layers"] = dict(i, name=f"{n}_layers", spec=n, cat="layers", files=outs, seconds=wav_seconds(wavs[0]),
@@ -236,7 +263,7 @@ def main():
                         f'<p>{html.escape(desc)}</p><div class="grid">' + "".join(item_html(e) for e in items) + "</div></section>")
     import datetime
     page = PAGE.format(count=len(rendered), repo=REPO, nav="".join(nav), sections="\n".join(sections),
-                       date=datetime.date.today().isoformat(),
+                       date=datetime.date.today().isoformat(), pad=PAD,
                        catalog=json.dumps({k: {"files": v["files"], "loop": v["loop"]} for k, v in entries.items()}))
     with open(os.path.join(a.out, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
