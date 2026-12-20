@@ -160,6 +160,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 
 - **ループ再生**: `_loop.ogg` にはループ位置のタグ(LOOPSTART / LOOPLENGTH)、`_loop.wav` には smpl チャンクが入っています。RPGツクールMV/MZ はそのままループ、Godot は WAV を読み込むとループ位置が反映されます。そのほかのエンジンでは `stems.json` か書き出し時に表示される値を使ってください
 - **重ねて使う(ステム)**: `--stems` で書き出した各パートを同時に再生し、場面に応じて音量を変えます。全パートが同じ長さ・同じ音量基準なので、ずれません。パートが多いときは `otoloop layers` で3つの層(土台・刻み・旋律)にまとめると扱いやすくなります
+- **試聴カタログ**: https://danna298-ai.github.io/otoloop/ (全部の見本・雰囲気違いの版・重ねて使う版をブラウザで聞ける。`tools/catalog.py` で作り、Actions の pages ワークフローが公開する)
 - **配布 zip の追加分**: `variants/` に夜版・緊迫版・静か版・ファミコン版を12本、`layers/` に5曲の3層版が入っています(一覧は `tools/extras.json`)
 
 ## AIへの頼み方
