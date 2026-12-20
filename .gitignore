@@ -8,3 +8,4 @@ dist/
 *.ogg
 *.mp3
 .pytest_cache/
+site/

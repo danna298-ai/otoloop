@@ -917,3 +917,40 @@ def test_scatter_renders_seamless_and_in_midi():
     y = render_full(s)["audio"]
     assert np.isfinite(y).all() and np.abs(y).max() > 0
     assert len(spec_to_midi(s)) > 100
+
+
+# ---- 重ねて使う版(layers)
+def test_layers_sum_to_mix_and_split_roles():
+    import numpy as np
+    from otoloop import load_spec, example_path
+    from otoloop.layers import make_layers
+    r = make_layers(load_spec(example_path("horror_layers_01")))
+    assert r["members"][1] and r["members"][2] and r["members"][3]
+    assert all(n.startswith("l1_") for n in r["members"][1])  # 名前の l1_ / l2_ / l3_ に従う
+    assert np.abs(sum(r["layers"].values()) - r["audio"]).max() < 1e-5
+
+
+def test_layers_auto_classify_and_assign():
+    from otoloop.layers import make_layers
+    spec = {"bpm": 120, "bars": 2, "seed": 1,
+            "progression": [{"name": "C", "bass": "C2", "notes": ["C3", "E3", "G3"]}] * 2,
+            "tracks": [{"name": "pad", "instrument": "pad", "source": "progression", "style": "sustain", "volume": 0.2},
+                       {"name": "bass", "instrument": "bass", "source": "progression", "style": "root",
+                        "pattern": [[0, 1, 0.8]], "volume": 0.2},
+                       {"name": "kick", "instrument": "kick", "pattern_steps": "X...X...X...X...", "volume": 0.3},
+                       {"name": "mel", "instrument": "bell", "notes": [[0, 1, "E5", 0.6]], "volume": 0.1}]}
+    r = make_layers(spec)
+    assert r["members"] == {1: ["pad"], 2: ["bass", "kick"], 3: ["mel"]}
+    r = make_layers(spec, assign={"kick": 3})
+    assert "kick" in r["members"][3]
+
+
+def test_layers_cli_writes_files(tmp_path):
+    import json
+    from otoloop.cli import main
+    from otoloop import example_path
+    main(["layers", example_path("chip_boss_01"), "--out", str(tmp_path), "--format", "wav"])
+    d = tmp_path / "chip_boss_01_layers"
+    m = json.loads((d / "layers.json").read_text(encoding="utf-8"))
+    assert [e["layer"] for e in m["layers"]] == [1, 2, 3]
+    assert (d / "chip_boss_01_1_bed.wav").exists()

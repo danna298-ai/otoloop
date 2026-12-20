@@ -47,6 +47,7 @@ otoloop render my_bgm.json --stems                   # パートごとのルー�
 otoloop analyze my_bgm.json                          # 点検レポート(--target mobile/portable/console)
 otoloop analyze out/my_bgm_loop.ogg                  # 書き出した音声も点検できる
 otoloop variant my_bgm.json --preset night           # 夜版の指示書を作る(night/tense/calm/chip/title)
+otoloop layers my_bgm.json                           # 重ねて使う版: 土台・刻み・旋律の3層に分けて書き出す
 otoloop pack ui --out audio/sfx                      # 効果音パックをまとめて書き出す(ui/industrial/horror/action/footsteps/retro/toon/life/jingles/ambience/bgm/all)
 otoloop preview my_bgm.json --compare old.json       # 試聴画面(HTML)。ミュート・ソロ・A/B比較
 otoloop hum humming.wav --bpm 100 --into my_bgm.json # 鼻歌からメロディを起こして書き込む
@@ -158,7 +159,9 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 ## ゲームでの使い方
 
 - **ループ再生**: `_loop.ogg` にはループ位置のタグ(LOOPSTART / LOOPLENGTH)、`_loop.wav` には smpl チャンクが入っています。RPGツクールMV/MZ はそのままループ、Godot は WAV を読み込むとループ位置が反映されます。そのほかのエンジンでは `stems.json` か書き出し時に表示される値を使ってください
-- **重ねて使う(ステム)**: `--stems` で書き出した各パートを同時に再生し、場面に応じて音量を変えます。全パートが同じ長さ・同じ音量基準なので、ずれません
+- **重ねて使う(ステム)**: `--stems` で書き出した各パートを同時に再生し、場面に応じて音量を変えます。全パートが同じ長さ・同じ音量基準なので、ずれません。パートが多いときは `otoloop layers` で3つの層(土台・刻み・旋律)にまとめると扱いやすくなります
+- **試聴カタログ**: https://danna298-ai.github.io/otoloop/ (全部の見本・雰囲気違いの版・重ねて使う版をブラウザで聞ける。`tools/catalog.py` で作り、Actions の pages ワークフローが公開する)
+- **配布 zip の追加分**: `variants/` に夜版・緊迫版・静か版・ファミコン版を12本、`layers/` に5曲の3層版が入っています(一覧は `tools/extras.json`)
 
 ## AIへの頼み方
 
