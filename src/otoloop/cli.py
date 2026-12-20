@@ -49,6 +49,13 @@ def main(argv=None):
     v.add_argument("--out", default="out", help="--render のときの出力先")
     v.add_argument("--list", action="store_true", help="プリセットの一覧")
 
+    y = sub.add_parser("layers", help="重ねて使う版: パートを3つの層(土台・刻み・旋律)にまとめて書き出す")
+    y.add_argument("spec")
+    y.add_argument("--out", default="out")
+    y.add_argument("--format", default="wav,ogg", help="wav / ogg(カンマ区切り)")
+    y.add_argument("--layer", action="append", default=[], metavar="名前=層",
+                   help="パートの層を指定する(例 --layer lead=3)。何度でも書ける")
+
     k = sub.add_parser("pack", help="効果音・BGMの見本をまとめて書き出す(ui / industrial / horror / bgm / all)")
     k.add_argument("pack", nargs="?", default=None)
     k.add_argument("--out", default="out")
@@ -150,6 +157,22 @@ def main(argv=None):
             files, sec, info = render_file(out_path, a.out, ["wav", "ogg"])
             for f in files:
                 print(f"  {f}")
+    elif a.cmd == "layers":
+        from .layers import write_layers, LAYER_LABELS
+        assign = {}
+        for item in a.layer:
+            nm, _, lv = item.partition("=")
+            if not lv.isdigit():
+                sys.exit(f"--layer は 名前=層(1〜3)で書いてください: {item}")
+            assign[nm] = int(lv)
+        spec = load_spec(a.spec)
+        name = os.path.splitext(os.path.basename(a.spec))[0]
+        files, r = write_layers(spec, a.out, name, tuple(a.format.split(",")), assign)
+        for k, parts in r["members"].items():
+            if parts:
+                print(f"層{k} {LAYER_LABELS[k]}: {', '.join(parts)}")
+        for f in files:
+            print(f"  {f}")
     elif a.cmd == "pack":
         from .io import PACKS, pack_members, render_pack
         if a.list or not a.pack:

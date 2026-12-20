@@ -5,8 +5,11 @@
 - 効果音: 種類ごとの目安 ±1(下の SFX_TARGET と SFX_OVERRIDE)
 - ピーク: true peak -1 dBTP 以下
 - ループのつなぎ目: 段差の比(jump_ratio)が 1 未満
+
+--extras で、配布 zip に入れる雰囲気違いの版と重ねて使う版(tools/extras.json)も同じ基準で確かめる
+(重ねて使う版は、全部を重ねた音のラウドネスと、層ごとの true peak を見る)。
 """
-import json, sys
+import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 from otoloop.engine import load_spec
 from otoloop.io import list_examples
@@ -40,9 +43,9 @@ def sfx_target(name):
     return -18.0 if name in ("sfx_jumpscare", "sfx_door_knock", "sfx_whoosh", "sfx_metal_hit") else SFX_DEFAULT
 
 
-def check(name):
-    path = ir.files("otoloop") / "examples" / f"{name}.json"
-    spec = load_spec(str(path))
+def check(name, spec=None):
+    if spec is None:
+        spec = load_spec(str(ir.files("otoloop") / "examples" / f"{name}.json"))
     rep = analyze_spec(spec)
     sfx = rep["kind"] == "sfx"
     tgt = sfx_target(name) if sfx else (AMBIENCE_LUFS if name.startswith(AMBIENCE_PREFIX) else BGM_LUFS)
@@ -59,11 +62,42 @@ def check(name):
             "length_sec": rep["length_sec"], "problems": problems}
 
 
+def check_variant(item):
+    from otoloop.variant import make_variant
+    name, preset = item
+    spec, _ = make_variant(load_spec(str(ir.files("otoloop") / "examples" / f"{name}.json")), preset)
+    return check(f"{name}_{preset}", spec)
+
+
+def check_layers(name):
+    from otoloop.layers import make_layers
+    from otoloop.loudness import lufs, true_peak_db
+    r = make_layers(load_spec(str(ir.files("otoloop") / "examples" / f"{name}.json")))
+    total = sum(r["layers"].values())
+    loud = round(float(lufs(total, loop=True)), 1)
+    tps = {k: round(float(true_peak_db(v)), 2) for k, v in r["layers"].items() if r["members"][k]}
+    problems = []
+    if abs(loud - BGM_LUFS) > TOL:
+        problems.append(f"lufs {loud} (目安 {BGM_LUFS}±{TOL})")
+    problems += [f"層{k} true peak {tp} dBTP (> {PEAK_MAX})" for k, tp in tps.items() if tp > PEAK_MAX]
+    return {"name": f"{name}_layers", "kind": "layr", "lufs": loud, "target": BGM_LUFS,
+            "true_peak_db": max(tps.values()), "seam": "-", "problems": problems}
+
+
+def extras():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "extras.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
 def main(argv):
     as_json = "--json" in argv
-    names = [a for a in argv if not a.startswith("--")] or list_examples()
+    names = [a for a in argv if not a.startswith("--")] or ([] if "--extras" in argv else list_examples())
     with ProcessPoolExecutor() as ex:
         rows = list(ex.map(check, names))
+        if "--extras" in argv:
+            ext = extras()
+            rows += list(ex.map(check_variant, [tuple(v) for v in ext["variants"]]))
+            rows += list(ex.map(check_layers, ext["layers"]))
     if as_json:
         print(json.dumps(rows, ensure_ascii=False, indent=1))
     else:

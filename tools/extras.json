@@ -1,0 +1,18 @@
+{
+  "_note": "配布 zip に入れる「雰囲気違いの版」(otoloop variant)と「重ねて使う版」(otoloop layers)。make_release.py が読む",
+  "variants": [
+    ["fantasy_village_01", "night"],
+    ["fantasy_forest_01", "night"],
+    ["chip_town_01", "night"],
+    ["gb_town_01", "night"],
+    ["lofi_study_01", "night"],
+    ["fantasy_dungeon_01", "tense"],
+    ["chip_field_01", "tense"],
+    ["horror_ambient_01", "tense"],
+    ["title_01", "calm"],
+    ["fantasy_castle_01", "calm"],
+    ["battle_01", "chip"],
+    ["fantasy_village_01", "chip"]
+  ],
+  "layers": ["horror_layers_01", "fantasy_dungeon_01", "battle_01", "battle_boss_01", "chip_boss_01"]
+}

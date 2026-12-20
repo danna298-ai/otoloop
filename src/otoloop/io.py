@@ -203,11 +203,11 @@ PACKS = {
     "action": ("アクション・魔法(爆発・剣・打撃・回復・詠唱・アイテム入手)", lambda n: n.startswith("sfx_act_")),
     "footsteps": ("足音(木・石・草・砂利)", lambda n: n.startswith("sfx_step_")),
     "retro": ("レトロ(8bit風のジャンプ・コイン・ダメージ・パワーアップ)", lambda n: n.startswith("sfx_retro_")),
-    "jingles": ("ジングル(勝利・ゲームオーバー)", lambda n: n.startswith("jingle_")),
+    "jingles": ("ジングル(勝利・ゲームオーバー・レベルアップ・宿屋・クエスト達成・アイテム入手)", lambda n: n.startswith("jingle_")),
     "life": ("生活音(ドア・食器・陶器など)", lambda n: n.startswith("sfx_life_")),
     "toon": ("演出(バラエティ・アニメのお約束: ジャジャーン・テッテレー・ピンポン・ブブーなど)", lambda n: n.startswith("sfx_toon_")),
-    "ambience": ("環境音ループ(波・電車・水槽の泡・閉店後の店・ストーブ・風鈴)", lambda n: n.startswith("amb_")),
-    "bgm": ("BGMの見本(チル・ホラー・ファミコン風・戦闘・タイトル)",
+    "ambience": ("環境音ループ(波・電車・水槽の泡・閉店後の店・ストーブ・風鈴・森の鳥・洞窟の水滴)", lambda n: n.startswith("amb_")),
+    "bgm": ("BGMの見本(チル・lo-fi・ホラー・ファミコン/ゲームボーイ風・ファンタジー・戦闘・メニュー・タイトル)",
             lambda n: not n.startswith(("sfx_", "ind_", "jingle_", "amb_"))),
 }
 
