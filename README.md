@@ -12,7 +12,7 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 - イントロ+ループ構成、パートごとのステム書き出し(ゲーム内で重ねて緊張感を変える用)
 - 音を動かせる: 位置・距離・音量を時間で変える(何かが這い回る、近づいてくる)
 - 雰囲気違いの版を自動で作る(夜版・緊迫版・静か版・ファミコン版など)
-- 見本136本(CC0)。UI・工場/機械・ホラー・アクション・足音・レトロ・演出・生活音・ジングルの効果音パックと、環境音ループのパックをまとめて書き出せる
+- 見本138本(CC0)。UI・工場/機械・ホラー・アクション・足音・レトロ・演出・生活音・ジングルの効果音パックと、環境音ループのパックをまとめて書き出せる
 - 自動で何曲も作るときに似た曲が続かないよう、お題を引いたり曲どうしの似ている度を測ったりできる
 - 試聴画面: パートごとにミュート・ソロ・音量、修正前後の A/B 比較ができる HTML を作る
 - 鼻歌の録音からメロディを起こして、指示書に書き込める
@@ -99,6 +99,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 | 名前 | 内容 |
 |---|---|
 | `chill_ambient_01` | 午後の窓辺。68BPM、Dメジャー、16小節(56.5秒)のチル系アンビエント |
+| `chill_shooting_stars_01` | 流れ星の夜。72BPM、Fmaj7 の進行に、ベルの流れ星が左右からときどき流れる(`scatter` の見本) |
 | `horror_ambient_01` | 誰もいない廊下。ドローン、金属、狂ったオルゴール、ノック、心音、隙間風(48秒ループ) |
 | `horror_layers_01` | ゲーム内で重ねる前提のホラー。パート名が l1(平常)/ l2(気配)/ l3(接近)。`--stems` で書き出して使う。-18 LUFS |
 | `horror_room_01` | 砂嵐のテレビがある部屋。右から隙間風、左にテレビの砂嵐、全体にドローン。定位で空間を作る例 |
@@ -136,7 +137,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 | `footsteps` | `sfx_step_wood` `_stone` `_grass` `_gravel`(4歩ずつ)`_puddle`(水たまり)`_metal`(金属の床)`_snow`(雪)`_stairs`(木の階段)、走る `_wood_run` `_stone_run` `_grass_run` `_gravel_run`(6歩ずつ) |
 | `retro` | `sfx_retro_jump` `_coin` `_hit` `_powerup` `_block_break` `_1up` `_enemy_down` `_gameover_short`(ファミコン風) |
 | `jingles` | `jingle_victory`(勝利のファンファーレ)`jingle_gameover`(ゲームオーバー)`jingle_levelup`(レベルアップ)`jingle_inn`(宿屋で回復)`jingle_quest_clear`(クエスト達成)`jingle_item_long`(だいじな物を手に入れた) |
-| `ambience` | 環境音ループ(曲の下にずっと流す): `amb_seaside_waves`(波)`amb_night_train`(電車)`amb_aquarium_bubbles`(水槽の泡)`amb_cafe_closed`(閉店後の店)`amb_winter_stove`(ストーブ)`amb_furin_summer`(風鈴)`amb_forest_birds`(森の鳥)`amb_cave_drips`(洞窟の水滴) |
+| `ambience` | 環境音ループ(曲の下にずっと流す): `amb_seaside_waves`(波)`amb_night_train`(電車)`amb_aquarium_bubbles`(水槽の泡)`amb_aquarium_low_bubbles`(大きな水槽の低い泡)`amb_cafe_closed`(閉店後の店)`amb_winter_stove`(ストーブ)`amb_furin_summer`(風鈴)`amb_forest_birds`(森の鳥)`amb_cave_drips`(洞窟の水滴) |
 | `toon` | 演出(バラエティ・アニメのお約束): `sfx_toon_tadaa`(ジャジャーン)`_success`(テッテレー)`_flashback`(ほわほわ・回想)`_fall`(落下のヒュー)`_tsukkomi`(ツッコミ)`_transition`(場面転換)`_correct`(ピンポン)`_wrong`(ブブー)`_surprise`(ビックリ) |
 | `life` | 生活音: `sfx_life_door_open_close`(ドアの開け閉め)`_dishes`(食器が当たる)`_ceramic_break`(陶器が割れる) |
 

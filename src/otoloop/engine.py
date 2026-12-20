@@ -1445,23 +1445,42 @@ def texture_train(L, rng, p):
 
 def texture_bubbles(L, rng, p):
     """水槽の泡とポンプ。rate(泡の数/秒。既定 14)、size(0〜1。大きいほど低い音。既定 0.4)、
-    pump(ポンプのうなりの量。既定 0.5)"""
+    pump(ポンプのうなりの量。既定 0.5)。
+    pitch([低, 高] Hz。書くと size の代わりに泡の高さの範囲になる。例 [250, 900] で低く丸い「ポコ」)、
+    decay(1粒の長さの倍率。既定 1。pitch のときは低い泡ほど自動で長くなる)、rise(泡の音が上がる量。既定 0.6)"""
     rate = float(p.get("rate", 14))
     size = float(np.clip(p.get("size", 0.4), 0, 1))
+    rise = float(p.get("rise", 0.6))
+    dmul = float(p.get("decay", 1.0))
     x = np.zeros(L)
-    lo_f, hi_f = 3200 - 2400 * size, 6000 - 4200 * size  # 小さい泡ほど高い
+    by_pitch = "pitch" in p
+    if by_pitch:
+        lo_f, hi_f = (float(v) for v in p["pitch"])
+        if not (40 <= lo_f < hi_f <= 12000):
+            raise ValueError(f"bubbles の pitch は [低, 高] Hz(40〜12000、低 < 高)にしてください(指定: {p['pitch']})")
+    else:
+        lo_f, hi_f = 3200 - 2400 * size, 6000 - 4200 * size  # 小さい泡ほど高い
     # 泡は列になって上がる: 短い間隔の連なりと、少し間があく所を混ぜる
     pos = 0.0
     total = int(L / SR * rate)
+    last_pos, last_d = -1.0, 0.0
     for _ in range(total):
         pos += rng.exponential(1 / rate) * (0.4 if rng.random() < 0.6 else 1.6)
         f0 = np.exp(rng.uniform(np.log(lo_f), np.log(hi_f)))
-        d = rng.uniform(0.006, 0.02) * (1 + size)
+        if by_pitch:
+            d = rng.uniform(0.012, 0.03) * np.sqrt(900 / f0) * dmul  # 低い泡は長く鳴らないと「ポコ」にならない
+        else:
+            d = rng.uniform(0.006, 0.02) * (1 + size) * dmul
         n = int(d * 4 * SR)
         t = np.arange(n) / SR
-        chirp = 2 * np.pi * np.cumsum(f0 * (1 + 0.6 * t / d)) / SR  # 泡ができるとき音が少し上がる
-        _wrap_add(x, int(pos * SR), np.sin(chirp) * np.exp(-t / d) * rng.uniform(0.2, 1.0))
-    x = circ_filter(x, lo=200, hi=9000)
+        chirp = 2 * np.pi * np.cumsum(f0 * (1 + rise * t / d)) / SR  # 泡ができるとき音が少し上がる
+        amp = rng.uniform(0.2, 1.0)
+        if by_pitch and last_pos >= 0:
+            # 前の泡がまだ鳴っているうちに重なると音量の山ができるので、重なった分だけ弱める
+            amp *= float(np.clip((pos - last_pos) / (2.5 * last_d), 0.35, 1.0))
+        last_pos, last_d = pos, d
+        _wrap_add(x, int(pos * SR), np.sin(chirp) * np.exp(-t / d) * amp)
+    x = circ_filter(x, lo=min(200, lo_f * 0.6), hi=9000)
     t = np.arange(L) / SR
     hum_f = _loop_rate(L, 100)  # ポンプの振動(電源の2倍)
     hum = sum(a * np.sin(2 * np.pi * hum_f * h * t + rng.uniform(0, 6.28)) for h, a in ((1, 1), (2, 0.4), (3, 0.15)))
@@ -1706,9 +1725,8 @@ def pan_gains(p):
 
 def validate(spec):
     """よくある書き間違いを分かりやすいエラーにする"""
-    from .arrange import expand, has_form
-    if has_form(spec):
-        spec = expand(spec)  # 構成の書き間違いは展開のときにエラーになる
+    from .arrange import expand
+    spec = expand(spec)  # 構成・散らす音の書き間違いは展開のときにエラーになる
     for k in ("bpm", "bars", "tracks"):
         if k not in spec:
             raise ValueError(f"指示書に '{k}' がありません")
@@ -2059,9 +2077,9 @@ def render_full(spec, stems=False):
     返り値: {"audio": (N,2), "loop_start": サンプル, "loop_length": サンプル, "stems": {名前: (N,2)} or None}
     stems=True のとき、パートごとの音(そのパートのリバーブ込み)も同じ音量基準で返す。drive=0 なら全ステムの和が audio と一致する。
     form(曲の構成)のある指示書は、展開してから合成する(_render_info は元の指示書にも書く)。"""
-    from .arrange import expand, has_form
-    if has_form(spec):
-        flat = expand(spec)
+    from .arrange import expand
+    flat = expand(spec)
+    if flat is not spec:
         out = render_full(flat, stems)
         for k in ("_render_info", "_render_gain"):
             spec[k] = flat[k]
