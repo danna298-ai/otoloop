@@ -1,0 +1,165 @@
+{
+  "type": "sfx",
+  "title": "ジングル: だいじな物を手に入れた(長め)",
+  "duration": 6.0,
+  "seed": 144,
+  "events": [
+    {
+      "instrument": "bell",
+      "at": 0.0,
+      "length": 1.2,
+      "pitch": "A4",
+      "vel": 0.7,
+      "volume": 0.3,
+      "reverb": 0.45,
+      "params": {
+        "decay": 1.6
+      }
+    },
+    {
+      "instrument": "bell",
+      "at": 0.3,
+      "length": 1.2,
+      "pitch": "C#5",
+      "vel": 0.7,
+      "volume": 0.3,
+      "reverb": 0.45,
+      "params": {
+        "decay": 1.6
+      }
+    },
+    {
+      "instrument": "bell",
+      "at": 0.6,
+      "length": 1.2,
+      "pitch": "E5",
+      "vel": 0.7,
+      "volume": 0.3,
+      "reverb": 0.45,
+      "params": {
+        "decay": 1.6
+      }
+    },
+    {
+      "instrument": "bell",
+      "at": 0.9,
+      "length": 1.2,
+      "pitch": "A5",
+      "vel": 0.7,
+      "volume": 0.3,
+      "reverb": 0.45,
+      "params": {
+        "decay": 1.6
+      }
+    },
+    {
+      "instrument": "bell",
+      "at": 1.2,
+      "length": 1.2,
+      "pitch": "C#6",
+      "vel": 0.7,
+      "volume": 0.3,
+      "reverb": 0.45,
+      "params": {
+        "decay": 1.6
+      }
+    },
+    {
+      "instrument": "bell",
+      "at": 1.5,
+      "length": 1.2,
+      "pitch": "E6",
+      "vel": 0.7,
+      "volume": 0.3,
+      "reverb": 0.45,
+      "params": {
+        "decay": 1.6
+      }
+    },
+    {
+      "instrument": "strings",
+      "at": 0,
+      "length": 1.7999999999999998,
+      "pitch": [
+        "A3",
+        "E4"
+      ],
+      "vel": 0.6,
+      "volume": 0.25,
+      "reverb": 0.4,
+      "params": {
+        "attack": 0.6,
+        "release": 0.4,
+        "players": 5,
+        "bow": 0.05,
+        "cutoff": 6000
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 1.8,
+      "length": 2.6,
+      "pitch": [
+        "A4",
+        "C#5",
+        "E5",
+        "A5"
+      ],
+      "vel": 0.85,
+      "volume": 0.3,
+      "reverb": 0.45,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.8,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "strings",
+      "at": 1.8,
+      "length": 2.6,
+      "pitch": [
+        "A2",
+        "E3",
+        "C#4"
+      ],
+      "vel": 0.8,
+      "volume": 0.32,
+      "reverb": 0.45,
+      "params": {
+        "attack": 0.02,
+        "release": 0.4,
+        "players": 5,
+        "bow": 0.05,
+        "cutoff": 6000
+      }
+    },
+    {
+      "instrument": "sparkle",
+      "at": 1.8,
+      "length": 1.6,
+      "pitch": "A6",
+      "vel": 0.6,
+      "volume": 0.25,
+      "reverb": 0.5,
+      "params": {
+        "density": 30,
+        "rise": 0.7,
+        "shimmer": 0.5
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 2.4,
+    "damp": 7000,
+    "level": 0.55
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.9
+}
