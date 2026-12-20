@@ -1,0 +1,157 @@
+{
+  "type": "sfx",
+  "title": "ジングル: 宿屋で回復(ひと晩休む)",
+  "duration": 6.6,
+  "seed": 142,
+  "events": [
+    {
+      "instrument": "musicbox",
+      "at": 0.0,
+      "length": 0.625,
+      "pitch": "C5",
+      "vel": 0.75,
+      "volume": 0.4,
+      "reverb": 0.45,
+      "params": {}
+    },
+    {
+      "instrument": "musicbox",
+      "at": 0.625,
+      "length": 0.625,
+      "pitch": "E5",
+      "vel": 0.75,
+      "volume": 0.4,
+      "reverb": 0.45,
+      "params": {}
+    },
+    {
+      "instrument": "musicbox",
+      "at": 1.25,
+      "length": 0.625,
+      "pitch": "G5",
+      "vel": 0.75,
+      "volume": 0.4,
+      "reverb": 0.45,
+      "params": {}
+    },
+    {
+      "instrument": "musicbox",
+      "at": 1.875,
+      "length": 0.625,
+      "pitch": "F5",
+      "vel": 0.75,
+      "volume": 0.4,
+      "reverb": 0.45,
+      "params": {}
+    },
+    {
+      "instrument": "musicbox",
+      "at": 2.5,
+      "length": 0.625,
+      "pitch": "E5",
+      "vel": 0.75,
+      "volume": 0.4,
+      "reverb": 0.45,
+      "params": {}
+    },
+    {
+      "instrument": "musicbox",
+      "at": 3.125,
+      "length": 0.625,
+      "pitch": "D5",
+      "vel": 0.75,
+      "volume": 0.4,
+      "reverb": 0.45,
+      "params": {}
+    },
+    {
+      "instrument": "musicbox",
+      "at": 3.75,
+      "length": 1.5625,
+      "pitch": "C5",
+      "vel": 0.75,
+      "volume": 0.4,
+      "reverb": 0.45,
+      "params": {}
+    },
+    {
+      "instrument": "pluck",
+      "at": 0.0,
+      "length": 1.25,
+      "pitch": [
+        "C4",
+        "G4",
+        "E4"
+      ],
+      "vel": 0.55,
+      "volume": 0.28,
+      "reverb": 0.4,
+      "params": {
+        "decay": 1.6,
+        "brightness": 0.45
+      }
+    },
+    {
+      "instrument": "pluck",
+      "at": 1.875,
+      "length": 1.25,
+      "pitch": [
+        "F3",
+        "A3",
+        "C4"
+      ],
+      "vel": 0.55,
+      "volume": 0.28,
+      "reverb": 0.4,
+      "params": {
+        "decay": 1.6,
+        "brightness": 0.45
+      }
+    },
+    {
+      "instrument": "pluck",
+      "at": 3.75,
+      "length": 1.25,
+      "pitch": [
+        "C4",
+        "G4",
+        "E4"
+      ],
+      "vel": 0.55,
+      "volume": 0.28,
+      "reverb": 0.4,
+      "params": {
+        "decay": 1.6,
+        "brightness": 0.45
+      }
+    },
+    {
+      "instrument": "pad",
+      "at": 0,
+      "length": 5.3125,
+      "pitch": [
+        "C3",
+        "G3"
+      ],
+      "vel": 0.5,
+      "volume": 0.18,
+      "reverb": 0.5,
+      "params": {
+        "attack": 0.8,
+        "release": 1.2,
+        "cutoff": 3000
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 2.2,
+    "damp": 6500,
+    "level": 0.55
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.8
+}

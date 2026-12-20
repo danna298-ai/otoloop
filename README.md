@@ -12,7 +12,7 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 - イントロ+ループ構成、パートごとのステム書き出し(ゲーム内で重ねて緊張感を変える用)
 - 音を動かせる: 位置・距離・音量を時間で変える(何かが這い回る、近づいてくる)
 - 雰囲気違いの版を自動で作る(夜版・緊迫版・静か版・ファミコン版など)
-- 見本118本(CC0)。UI・工場/機械・ホラー・アクション・足音・レトロ・演出・生活音・ジングルの効果音パックと、環境音ループのパックをまとめて書き出せる
+- 見本136本(CC0)。UI・工場/機械・ホラー・アクション・足音・レトロ・演出・生活音・ジングルの効果音パックと、環境音ループのパックをまとめて書き出せる
 - 自動で何曲も作るときに似た曲が続かないよう、お題を引いたり曲どうしの似ている度を測ったりできる
 - 試聴画面: パートごとにミュート・ソロ・音量、修正前後の A/B 比較ができる HTML を作る
 - 鼻歌の録音からメロディを起こして、指示書に書き込める
@@ -108,6 +108,20 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 | `strings_choir_01` | 祈りの間。弦楽合奏・チェロ・合唱・ハープ。荘厳で少し不穏 |
 | `battle_01` | 迫る影(通常戦闘)。152BPM・ニ短調、弦のリード・撥弦の刻み・ドラム、16小節 |
 | `title_01` | はじまりの地図(タイトル画面)。84BPM・3拍子、オルゴール・ハープ・パッド、16小節 |
+| `chip_town_01` | 風車の村(ファミコン風)。126BPM・ト長調、16小節 |
+| `chip_shop_01` | 道具屋(ファミコン風)。118BPM・ヘ長調、はずむリズム、16小節 |
+| `chip_dungeon_01` | 地下迷宮(ファミコン風)。132BPM・イ短調(和声的短音階)、16小節 |
+| `chip_boss_01` | 魔王の間(ファミコン風のボス戦)。172BPM・ホ短調、16分の刻み、16小節 |
+| `gb_route_01` | 次の町への道(ゲームボーイ風)。144BPM・ハ長調、16小節 |
+| `gb_cave_01` | 洞くつ(ゲームボーイ風)。96BPM・ニのドリア旋法、16小節 |
+| `fantasy_village_01` | 麦畑の村(ファンタジー)。96BPM・ニ長調、笛のような旋律・ハープ・弦・シェイカー、16小節 |
+| `fantasy_forest_01` | 木漏れ日の森(ファンタジー)。108BPM・3拍子・ホのドリア旋法、ベル・ハープ・パッド・遠くの鳥、16小節 |
+| `fantasy_castle_01` | 王城の大広間(ファンタジー)。76BPM・変ロ長調、弦の旋律・合唱・ティンパニ風の太鼓、16小節 |
+| `fantasy_dungeon_01` | 封じられた遺跡(ファンタジー)。70BPM・ハのフリギア旋法、ベル・ドローン・撥弦・水滴、16小節 |
+| `chill_night_cafe_01` | 夜のカフェ(チル)。84BPM・スウィング、エレピのジャズ寄りの和音・ビブラフォン風のベル・ブラシ風のドラム、16小節 |
+| `battle_boss_01` | 立ちはだかる者(ボス戦)。162BPM・ニ短調(和声的短音階)、弦のリード・合唱・太鼓、16小節 |
+| `menu_settings_01` | 設定画面・ロード画面。90BPM・ト のリディア旋法、エレピの分散和音・間のあるベル、8小節 |
+| `menu_result_01` | リザルト画面。112BPM・ト長調、撥弦・弦・軽いドラム、16小節 |
 | `lofi_study_01` | 雨の日の机。76BPM の lo-fi。区間(sections)と構成(form)で書いた約3分の長い曲(イントロ + 3分強のループ + アウトロ) |
 | `acoustic_chill_01` | 縁側の午後。ギターのつま弾き、キックに合わせて引っ込むパッド(ダッキング)、コンプ |
 
@@ -121,7 +135,7 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 | `action` | `sfx_act_explosion_small` `_explosion_big` `_sword_swing` `_hit` `_heal` `_magic_cast` `_item_get` `_bow`(弓)`_shield`(盾で防ぐ)`_damage`(ダメージ)`_dodge`(回避)`_fire_magic` `_ice_magic` `_thunder_magic`(炎・氷・雷の魔法)`_poison`(毒)`_buff`(強化) |
 | `footsteps` | `sfx_step_wood` `_stone` `_grass` `_gravel`(4歩ずつ)`_puddle`(水たまり)`_metal`(金属の床)`_snow`(雪)`_stairs`(木の階段)、走る `_wood_run` `_stone_run` `_grass_run` `_gravel_run`(6歩ずつ) |
 | `retro` | `sfx_retro_jump` `_coin` `_hit` `_powerup` `_block_break` `_1up` `_enemy_down` `_gameover_short`(ファミコン風) |
-| `jingles` | `jingle_victory`(勝利のファンファーレ)`jingle_gameover`(ゲームオーバー) |
+| `jingles` | `jingle_victory`(勝利のファンファーレ)`jingle_gameover`(ゲームオーバー)`jingle_levelup`(レベルアップ)`jingle_inn`(宿屋で回復)`jingle_quest_clear`(クエスト達成)`jingle_item_long`(だいじな物を手に入れた) |
 | `ambience` | 環境音ループ(曲の下にずっと流す): `amb_seaside_waves`(波)`amb_night_train`(電車)`amb_aquarium_bubbles`(水槽の泡)`amb_cafe_closed`(閉店後の店)`amb_winter_stove`(ストーブ)`amb_furin_summer`(風鈴)`amb_forest_birds`(森の鳥)`amb_cave_drips`(洞窟の水滴) |
 | `toon` | 演出(バラエティ・アニメのお約束): `sfx_toon_tadaa`(ジャジャーン)`_success`(テッテレー)`_flashback`(ほわほわ・回想)`_fall`(落下のヒュー)`_tsukkomi`(ツッコミ)`_transition`(場面転換)`_correct`(ピンポン)`_wrong`(ブブー)`_surprise`(ビックリ) |
 | `life` | 生活音: `sfx_life_door_open_close`(ドアの開け閉め)`_dishes`(食器が当たる)`_ceramic_break`(陶器が割れる) |

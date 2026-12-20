@@ -1,0 +1,169 @@
+{
+  "type": "sfx",
+  "title": "ジングル: レベルアップ",
+  "duration": 3.2,
+  "seed": 141,
+  "events": [
+    {
+      "instrument": "tone",
+      "at": 0.0,
+      "length": 0.19285714285714284,
+      "pitch": "C5",
+      "vel": 0.85,
+      "volume": 0.36,
+      "reverb": 0.25,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.214,
+      "length": 0.19285714285714284,
+      "pitch": "E5",
+      "vel": 0.85,
+      "volume": 0.36,
+      "reverb": 0.25,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.429,
+      "length": 0.19285714285714284,
+      "pitch": "G5",
+      "vel": 0.85,
+      "volume": 0.36,
+      "reverb": 0.25,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.643,
+      "length": 0.19285714285714284,
+      "pitch": "C6",
+      "vel": 0.85,
+      "volume": 0.36,
+      "reverb": 0.25,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 0.857,
+      "length": 0.19285714285714284,
+      "pitch": "E6",
+      "vel": 0.85,
+      "volume": 0.36,
+      "reverb": 0.25,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 1.071,
+      "length": 0.19285714285714284,
+      "pitch": "G6",
+      "vel": 0.85,
+      "volume": 0.36,
+      "reverb": 0.25,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.15,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "tone",
+      "at": 1.286,
+      "length": 1.4,
+      "pitch": [
+        "C5",
+        "E5",
+        "G5",
+        "C6"
+      ],
+      "vel": 0.9,
+      "volume": 0.34,
+      "reverb": 0.35,
+      "params": {
+        "wave": "saw",
+        "attack": 0.01,
+        "release": 0.5,
+        "cutoff": 3500,
+        "vibrato": 0.1
+      }
+    },
+    {
+      "instrument": "strings",
+      "at": 1.286,
+      "length": 1.4,
+      "pitch": [
+        "C3",
+        "G3",
+        "E4"
+      ],
+      "vel": 0.8,
+      "volume": 0.35,
+      "reverb": 0.35,
+      "params": {
+        "attack": 0.02,
+        "release": 0.4,
+        "players": 5,
+        "bow": 0.05,
+        "cutoff": 6000
+      }
+    },
+    {
+      "instrument": "sparkle",
+      "at": 1.286,
+      "length": 0.8,
+      "pitch": "C7",
+      "vel": 0.6,
+      "volume": 0.25,
+      "reverb": 0.4,
+      "params": {
+        "density": 30,
+        "rise": 0.6
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 1.6,
+    "damp": 6500,
+    "level": 0.45
+  },
+  "master": {
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -16
+  },
+  "fade_out": 0.5
+}
