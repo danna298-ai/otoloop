@@ -1,0 +1,60 @@
+{
+  "title": "環境音: 深夜の大きな水槽(低い泡)",
+  "mood": "大きな水槽の底から上がる、低く丸い「ポコ」という泡。ポンプのうなりは控えめ。作業用 BGM の下に。2分40秒で一巡",
+  "bpm": 60,
+  "beats_per_bar": 4,
+  "bars": 40,
+  "seed": 48,
+  "tracks": [],
+  "textures": [
+    {
+      "name": "low_bubbles",
+      "type": "bubbles",
+      "volume": 0.11,
+      "pan": -0.2,
+      "width": 0.5,
+      "reverb": 0.2,
+      "params": {
+        "pitch": [
+          250,
+          700
+        ],
+        "rate": 7,
+        "pump": 0.25
+      }
+    },
+    {
+      "name": "small_bubbles",
+      "type": "bubbles",
+      "volume": 0.03,
+      "pan": 0.3,
+      "width": 0.4,
+      "reverb": 0.2,
+      "params": {
+        "pitch": [
+          700,
+          1400
+        ],
+        "rate": 4,
+        "pump": 0
+      }
+    },
+    {
+      "name": "room",
+      "type": "air",
+      "volume": 0.012
+    }
+  ],
+  "reverb": {
+    "seconds": 1.3,
+    "damp": 4500,
+    "level": 0.4
+  },
+  "master": {
+    "low_cut": 25,
+    "high_cut": 14000,
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -20
+  }
+}

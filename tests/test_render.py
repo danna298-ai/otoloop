@@ -825,3 +825,95 @@ def test_new_textures(kind):
     from otoloop.engine import TEXTURE
     x = TEXTURE[kind](int(15 * SR), np.random.default_rng(4), {})
     assert np.isfinite(x).all() and np.std(x) > 1e-4
+
+
+# ---- Issue #8: 低い泡(bubbles の pitch / decay / rise)
+def test_bubbles_without_new_keys_unchanged_shape_and_low_pitch():
+    import numpy as np
+    from otoloop.engine import TEXTURE, SR
+    from otoloop.match import features
+    L = int(6 * SR)
+    a = TEXTURE["bubbles"](L, np.random.default_rng(1), {})
+    b = TEXTURE["bubbles"](L, np.random.default_rng(1), {"decay": 1.0, "rise": 0.6})
+    assert np.allclose(a, b)  # 既定値を書いても書かなくても同じ音
+    low = TEXTURE["bubbles"](L, np.random.default_rng(1), {"pitch": [250, 400], "pump": 0, "rate": 6})
+    high = TEXTURE["bubbles"](L, np.random.default_rng(1), {"pitch": [2000, 3000], "pump": 0, "rate": 6})
+    assert features(low, "loop")["centroid_hz"] < 700 < features(high, "loop")["centroid_hz"]
+
+
+def test_bubbles_pitch_validation():
+    import numpy as np
+    import pytest
+    from otoloop.engine import TEXTURE, SR
+    with pytest.raises(ValueError, match="pitch"):
+        TEXTURE["bubbles"](SR, np.random.default_rng(1), {"pitch": [900, 300]})
+
+
+# ---- Issue #7: 散らす音(scatter)
+def _scatter_spec(**sc):
+    prog = [{"name": "C", "bass": "C2", "notes": ["C3", "E3", "G3"]},
+            {"name": "Am", "bass": "A1", "notes": ["A2", "C3", "E3"]}] * 4
+    base = {"per_bar": 1, "notes": [3, 5], "gap": 0.25, "range": ["C5", "C7"], "pan": [-0.6, 0.6]}
+    base.update(sc)
+    return {"bpm": 90, "bars": 8, "seed": 4, "progression": prog,
+            "tracks": [{"name": "mel", "instrument": "pluck", "notes": [[0, 2, "E5", 0.6]], "volume": 0.2},
+                       {"name": "stars", "instrument": "bell", "volume": 0.1, "scatter": base}]}
+
+
+def test_scatter_expands_to_chord_tones_and_is_stable():
+    import copy
+    from otoloop.arrange import expand
+    s = _scatter_spec()
+    a = expand(s)
+    subs = [t for t in a["tracks"] if t.get("_scatter_of") == "stars"]
+    assert subs and all("scatter" not in t for t in subs)
+    notes = [n for t in subs for n in t["notes"]]
+    assert notes
+    for beat, _, m, _ in notes:
+        assert 0 <= beat < 32
+        bar = int(beat // 4)
+        pcs = {0, 4, 7} if bar % 2 == 0 else {9, 0, 4}
+        assert m % 12 in pcs and 72 <= m <= 96
+    # ほかのトラックを直しても並びは同じ
+    s2 = copy.deepcopy(s)
+    s2["tracks"][0]["notes"] = [[1, 1, "G5", 0.5]]
+    s2["tracks"][0]["volume"] = 0.5
+    b = expand(s2)
+    assert [t["notes"] for t in b["tracks"] if t.get("_scatter_of")] == [t["notes"] for t in subs]
+    assert expand(s) is not s and "scatter" in s["tracks"][1]  # 元は変えない
+
+
+def test_scatter_direction_avoid_and_errors():
+    import pytest
+    from otoloop.arrange import expand
+    down = [t for t in expand(_scatter_spec(direction="down", notes=[4, 4]))["tracks"] if t.get("_scatter_of")]
+    seq = sorted(n for t in down for n in t["notes"])
+    # 列の中では下がっていく(4音ずつ)
+    for i in range(0, len(seq) - 3, 4):
+        grp = seq[i:i + 4]
+        if abs(grp[3][0] - grp[0][0] - 0.75) < 1e-6:
+            assert grp[0][2] >= grp[1][2] >= grp[2][2] >= grp[3][2]
+    s = _scatter_spec(avoid="mel")
+    for t in expand(s)["tracks"]:
+        if t.get("_scatter_of"):
+            assert all(n[0] >= 2 for n in t["notes"])  # mel が鳴る 0〜2 拍には置かない
+    with pytest.raises(ValueError, match="direction"):
+        expand(_scatter_spec(direction="sideways"))
+    with pytest.raises(ValueError, match="知らない項目"):
+        expand(_scatter_spec(speed=3))
+    s = _scatter_spec()
+    s.pop("progression")
+    with pytest.raises(ValueError, match="scale"):
+        expand(s)
+    s["tracks"][1]["scatter"]["scale"] = "D dorian"
+    assert any(t.get("_scatter_of") for t in expand(s)["tracks"])
+
+
+def test_scatter_renders_seamless_and_in_midi():
+    import numpy as np
+    from otoloop.engine import render_full
+    from otoloop.midi import spec_to_midi
+    s = _scatter_spec()
+    y = render_full(s)["audio"]
+    assert np.isfinite(y).all() and np.abs(y).max() > 0
+    assert len(spec_to_midi(s)) > 100

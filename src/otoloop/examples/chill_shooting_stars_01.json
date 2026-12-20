@@ -1,0 +1,316 @@
+{
+  "title": "チル: 流れ星の夜",
+  "mood": "ゆったりした長調のパッドとエレピに、ベルの流れ星が左右からときどき流れる。scatter の見本",
+  "bpm": 72,
+  "beats_per_bar": 4,
+  "bars": 16,
+  "seed": 71,
+  "progression": [
+    {
+      "name": "Fmaj7",
+      "bass": "F2",
+      "notes": [
+        "F3",
+        "A3",
+        "C4",
+        "E4"
+      ]
+    },
+    {
+      "name": "Em7",
+      "bass": "E2",
+      "notes": [
+        "E3",
+        "G3",
+        "B3",
+        "D4"
+      ]
+    },
+    {
+      "name": "Dm7",
+      "bass": "D2",
+      "notes": [
+        "D3",
+        "F3",
+        "A3",
+        "C4"
+      ]
+    },
+    {
+      "name": "Cmaj7",
+      "bass": "C2",
+      "notes": [
+        "C3",
+        "E3",
+        "G3",
+        "B3"
+      ]
+    },
+    {
+      "name": "Fmaj7",
+      "bass": "F2",
+      "notes": [
+        "F3",
+        "A3",
+        "C4",
+        "E4"
+      ]
+    },
+    {
+      "name": "Em7",
+      "bass": "E2",
+      "notes": [
+        "E3",
+        "G3",
+        "B3",
+        "D4"
+      ]
+    },
+    {
+      "name": "Dm7",
+      "bass": "D2",
+      "notes": [
+        "D3",
+        "F3",
+        "A3",
+        "C4"
+      ]
+    },
+    {
+      "name": "Cmaj7",
+      "bass": "C2",
+      "notes": [
+        "C3",
+        "E3",
+        "G3",
+        "B3"
+      ]
+    },
+    {
+      "name": "Fmaj7",
+      "bass": "F2",
+      "notes": [
+        "F3",
+        "A3",
+        "C4",
+        "E4"
+      ]
+    },
+    {
+      "name": "Em7",
+      "bass": "E2",
+      "notes": [
+        "E3",
+        "G3",
+        "B3",
+        "D4"
+      ]
+    },
+    {
+      "name": "Dm7",
+      "bass": "D2",
+      "notes": [
+        "D3",
+        "F3",
+        "A3",
+        "C4"
+      ]
+    },
+    {
+      "name": "Cmaj7",
+      "bass": "C2",
+      "notes": [
+        "C3",
+        "E3",
+        "G3",
+        "B3"
+      ]
+    },
+    {
+      "name": "Fmaj7",
+      "bass": "F2",
+      "notes": [
+        "F3",
+        "A3",
+        "C4",
+        "E4"
+      ]
+    },
+    {
+      "name": "Em7",
+      "bass": "E2",
+      "notes": [
+        "E3",
+        "G3",
+        "B3",
+        "D4"
+      ]
+    },
+    {
+      "name": "Dm7",
+      "bass": "D2",
+      "notes": [
+        "D3",
+        "F3",
+        "A3",
+        "C4"
+      ]
+    },
+    {
+      "name": "Cmaj7",
+      "bass": "C2",
+      "notes": [
+        "C3",
+        "E3",
+        "G3",
+        "B3"
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "name": "pad",
+      "instrument": "pad",
+      "source": "progression",
+      "style": "sustain",
+      "volume": 0.12,
+      "reverb": 0.5,
+      "eq": {
+        "low_cut": 180
+      },
+      "params": {
+        "attack": 1.8,
+        "release": 2.5,
+        "cutoff": 1400
+      },
+      "duck": {
+        "by": "kick",
+        "amount_db": 5,
+        "release": 0.3
+      }
+    },
+    {
+      "name": "keys",
+      "instrument": "epiano",
+      "source": "progression",
+      "style": "hits",
+      "volume": 0.3,
+      "reverb": 0.3,
+      "eq": {
+        "low_cut": 200
+      },
+      "pattern": [
+        [
+          0,
+          1.5,
+          0.5
+        ],
+        [
+          1.5,
+          0.5,
+          0.3
+        ],
+        [
+          2.5,
+          1.5,
+          0.45
+        ]
+      ],
+      "strum_ms": 30,
+      "params": {
+        "cutoff": 3000,
+        "tremolo": 0.2,
+        "decay": 2.5
+      }
+    },
+    {
+      "name": "bass",
+      "instrument": "bass",
+      "source": "progression",
+      "style": "root",
+      "volume": 0.22,
+      "eq": {
+        "high_cut": 400
+      },
+      "pattern": [
+        [
+          0,
+          1.5,
+          0.8
+        ],
+        [
+          2.5,
+          0.5,
+          0.55
+        ],
+        [
+          3,
+          1,
+          0.7
+        ]
+      ],
+      "params": {
+        "cutoff": 420
+      }
+    },
+    {
+      "name": "kick",
+      "instrument": "kick",
+      "volume": 0.35,
+      "pattern_steps": "X.........X.....",
+      "params": {
+        "decay": 7,
+        "cutoff": 900
+      }
+    },
+    {
+      "name": "hat",
+      "instrument": "hat",
+      "volume": 0.07,
+      "pattern_steps": "..x...x...x...x.",
+      "params": {
+        "decay": 25
+      }
+    },
+    {
+      "name": "stars",
+      "instrument": "bell",
+      "volume": 0.045,
+      "reverb": 0.7,
+      "bars": [
+        3,
+        16
+      ],
+      "scatter": {
+        "per_bar": 0.6,
+        "notes": [
+          4,
+          7
+        ],
+        "direction": "down",
+        "gap": 0.14,
+        "range": [
+          "E5",
+          "E7"
+        ],
+        "pan": [
+          -0.75,
+          0.75
+        ],
+        "fade": 0.82
+      }
+    }
+  ],
+  "reverb": {
+    "seconds": 2.2,
+    "damp": 5000,
+    "level": 0.35
+  },
+  "master": {
+    "low_cut": 30,
+    "high_cut": 15000,
+    "drive": 0,
+    "peak": 0.89,
+    "target_lufs": -18
+  }
+}
