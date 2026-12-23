@@ -8,10 +8,11 @@ OtoLoop は JSON の「指示書」を読み、numpy だけで音を合成して
 
 1. `otoloop example my_song.json` で見本をコピー(または一から書く)
 2. 依頼された雰囲気に合わせて JSON を編集
-3. `otoloop render my_song.json --out audio/bgm --loops 3`
-4. **`otoloop analyze my_song.json` で点検し、提案を見て直す**(あなたは音を聴けないので、これが耳の代わり。下の「点検(analyze)」参照)
-5. 曲の形が決まったら `--lock-gain` を付けて一度書き出し、全体音量を固定する
-6. 「ここを直して」と言われたら、該当パートだけ JSON を直して再レンダリング(他のパートは触らない。下の「修正のルール」参照)
+3. `otoloop validate my_song.json` で書き間違いを調べ、エラーが無くなるまで直す(下の「書き間違いの検査(validate)」参照)
+4. `otoloop render my_song.json --out audio/bgm --loops 3`
+5. **`otoloop analyze my_song.json` で点検し、提案を見て直す**(あなたは音を聴けないので、これが耳の代わり。下の「点検(analyze)」参照)
+6. 曲の形が決まったら `--lock-gain` を付けて一度書き出し、全体音量を固定する
+7. 「ここを直して」と言われたら、該当パートだけ JSON を直して再レンダリング(他のパートは触らない。下の「修正のルール」参照)
 
 `--solo <トラック名>` でパート単体を確認できる。
 
@@ -19,7 +20,7 @@ OtoLoop は JSON の「指示書」を読み、numpy だけで音を合成して
 
 | 項目 | 必須 | 説明 |
 |---|---|---|
-| `title`, `mood` | | メモ用。`mood` に狙いを書いておくと後の修正がしやすい |
+| `title`, `mood`, `key` | | メモ用(`key` は調。例 "D major")。音は変わらない。`mood` に狙いを書いておくと後の修正がしやすい |
 | `bpm` | ○ | テンポ |
 | `beats_per_bar` | | 1小節の拍数(既定 4) |
 | `bars` | ○ | 小節数(イントロを含む全体)。長さ = bars × beats_per_bar × 60 / bpm 秒 |
@@ -447,6 +448,35 @@ AI に「毎回違う雰囲気で」と頼んでも、いちばんそれらし�
 - 層の決め方: トラック名が `l1_` / `l2_` / `l3_` で始まればそれに従う。ほかは、伸ばす和音・持続音・環境音 = 1、ベース・打楽器・刻む伴奏(hits・arp)= 2、音符で書いた旋律 = 3。持続音が無い曲(バトルなど)は和音の伴奏を 1 にする
 - 分け方を変えるときは `--layer 名前=層`(例 `--layer hat=3`)。何度でも書ける
 
+## 書き間違いの検査(validate)
+
+```
+otoloop validate 曲.json            # 問題を1行ずつ。エラーがあれば終了コード 1
+otoloop validate 曲.json --json     # 機械で読みやすい形
+otoloop validate -                  # 標準入力から読む(LLM の出力をそのまま調べる)
+```
+
+音を作らないので一瞬で終わる。書き出し(render)は知らない項目を黙って無視するので、`volum` のような誤字はここで見つける。
+
+- 出力は `エラー tracks[1].volum(bass): 「volum」という項目はありません…「volume」の書き間違いではありませんか。` の形。`tracks[1]` は 0 から数えた番号、かっこの中はパート名
+- **エラー**: 合成できないか、書いたとおりに鳴らないもの(項目名の誤字、型や範囲の違い、読めない音名、無い楽器や style、音を書いていないトラック、コードの数と小節数の違い、無いトラック名・区間名の参照など)。全部直す
+- **注意**: 合成はできるが、書いた内容の一部が効かないもの(曲の長さを超えた音符など)。狙いどおりなら残してよい
+- 1つの誤りが別の誤りを呼ぶことがあるので、直したらもう一度調べる
+- `--json` は `{"ok", "results": [{"spec", "ok", "problems": [{"level", "path", "code", "message", "name", "more"}]}]}`。Python からは `otoloop.check.check(spec)` が `problems` を返す
+
+### JSON Schema
+
+`otoloop schema` が、指示書の形を JSON Schema(draft 2020-12)で出す。エディタの補完にも、LLM の出力の形を縛る(structured output)のにも使える。
+
+```
+otoloop schema -o otoloop.schema.json                 # 全部入り(エディタ用。指示書に "$schema": "./otoloop.schema.json" と書く)
+otoloop schema --kind song --llm -o song.schema.json  # ループ曲だけ・LLM の出力を縛る用
+```
+
+- `--kind` は `song`(ループ曲)/ `form`(sections + form の長い曲)/ `sfx`(効果音)。`--llm` は、題名・コード進行・音量なども必須にして、和音を決めてから音符を書く順番にする
+- llama.cpp のサーバーなら `response_format` の JSON Schema に、Ollama なら `format` に渡す。Schema は出力の形を縛るだけでモデルには見えないので、書き方(`otoloop guide`)は別にプロンプトへ入れる
+- Schema で縛れるのは、項目名・型・選べる値・音名の形まで。小数の範囲は縛れない実装がある(llama.cpp は整数だけ)。コードの数 = bars のような関係も書けない。**縛って出力させた後も `otoloop validate` で調べる**
+
 ## 点検(analyze)
 
 ```
@@ -557,7 +587,7 @@ otoloop hum 録音.wav --bpm 100 --into 曲.json --track melody --at 16   # 曲�
 
 ## 手順と完了条件
 1. `otoloop guide` を読んでから、`audio/specs/〈名前〉.json` に指示書を書く
-2. `otoloop render audio/specs/〈名前〉.json --out audio/bgm --loops 3 --seam --lock-gain`
+2. `otoloop validate audio/specs/〈名前〉.json` でエラーが無いことを確かめ、`otoloop render audio/specs/〈名前〉.json --out audio/bgm --loops 3 --seam --lock-gain`
 3. `otoloop analyze audio/specs/〈名前〉.json` で点検し、提案のうち曲の狙いに合わないものを直して、もう一度書き出す
 4. 表示されたピークが -1〜-3 dBFS に収まり、つなぎ目の段差の比が1未満であること(target_lufs を使うならピークはそれより低くてよい)
 5. 曲の構成(テンポ・キー・コード進行・各パートの役割)、前の曲と変えた軸(「雰囲気を大きく変える」の表から)、点検で直した点・あえて残した点を短く報告する
