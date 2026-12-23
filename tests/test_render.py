@@ -954,3 +954,17 @@ def test_layers_cli_writes_files(tmp_path):
     m = json.loads((d / "layers.json").read_text(encoding="utf-8"))
     assert [e["layer"] for e in m["layers"]] == [1, 2, 3]
     assert (d / "chip_boss_01_1_bed.wav").exists()
+
+
+def test_pattern_past_last_bar_wraps_to_loop_head():
+    """pattern の拍が小節の長さ以上でも落ちない。最後の小節からはみ出した音はループの頭へ回る(アウトロの無い曲)"""
+    from otoloop.engine import render_full
+    spec = {"title": "t", "bpm": 120, "bars": 2, "progression": [{"name": "Dm", "notes": ["D3", "F3", "A3"]}] * 2,
+            "tracks": [{"name": "a", "instrument": "pluck", "source": "progression", "style": "hits",
+                        "humanize_ms": 0, "humanize_vel": 0, "pattern": [[4, 1, 0.8]]}]}
+    over = render_full(spec)
+    spec["tracks"][0]["pattern"] = [[0, 1, 0.8]]
+    head = render_full(spec)
+    key = next(k for k, v in head.items() if isinstance(v, np.ndarray) and v.ndim == 2)
+    # どちらも1小節目と2小節目の頭で鳴るので、同じ大きさの音になる
+    assert np.sqrt(np.mean(over[key] ** 2)) == pytest.approx(np.sqrt(np.mean(head[key] ** 2)), rel=0.05)
