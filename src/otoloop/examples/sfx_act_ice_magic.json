@@ -26,9 +26,9 @@
       "reverb": 0.3,
       "params": {
         "break": false,
-        "decay": 0.6
-      },
-      "pitch": 3300
+        "decay": 0.6,
+        "pitch": 3300
+      }
     },
     {
       "instrument": "glass",

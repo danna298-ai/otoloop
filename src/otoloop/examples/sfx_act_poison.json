@@ -11,9 +11,9 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 500
+        "splash": 0.1,
+        "pitch": 500
+      }
     },
     {
       "instrument": "drop",
@@ -22,9 +22,9 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 560
+        "splash": 0.1,
+        "pitch": 560
+      }
     },
     {
       "instrument": "drop",
@@ -33,9 +33,9 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 620
+        "splash": 0.1,
+        "pitch": 620
+      }
     },
     {
       "instrument": "drop",
@@ -44,9 +44,9 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 500
+        "splash": 0.1,
+        "pitch": 500
+      }
     },
     {
       "instrument": "drop",
@@ -55,9 +55,9 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 560
+        "splash": 0.1,
+        "pitch": 560
+      }
     },
     {
       "instrument": "drop",
@@ -66,9 +66,9 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 620
+        "splash": 0.1,
+        "pitch": 620
+      }
     },
     {
       "instrument": "tone",

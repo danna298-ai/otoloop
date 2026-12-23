@@ -13,9 +13,9 @@
       "params": {
         "sweep": 1.6,
         "wood": 850,
-        "rough": 0.5
+        "rough": 0.5,
+        "pitch": 45
       },
-      "pitch": 45,
       "length": 2.6
     },
     {

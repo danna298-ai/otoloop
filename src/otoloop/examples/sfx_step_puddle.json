@@ -22,9 +22,9 @@
       "volume": 0.5,
       "reverb": 0.2,
       "params": {
-        "splash": 0.9
-      },
-      "pitch": 700
+        "splash": 0.9,
+        "pitch": 700
+      }
     },
     {
       "instrument": "drop",
@@ -33,9 +33,9 @@
       "volume": 0.35,
       "reverb": 0.2,
       "params": {
-        "splash": 0.6
-      },
-      "pitch": 1100
+        "splash": 0.6,
+        "pitch": 1100
+      }
     },
     {
       "instrument": "drop",
@@ -44,9 +44,9 @@
       "volume": 0.25,
       "reverb": 0.2,
       "params": {
-        "splash": 0.4
-      },
-      "pitch": 1600
+        "splash": 0.4,
+        "pitch": 1600
+      }
     }
   ],
   "reverb": {

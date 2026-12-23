@@ -56,9 +56,9 @@
       "reverb": 0.3,
       "params": {
         "ring": 0.3,
-        "hit": 0.4
-      },
-      "pitch": 900
+        "hit": 0.4,
+        "pitch": 900
+      }
     }
   ],
   "reverb": {

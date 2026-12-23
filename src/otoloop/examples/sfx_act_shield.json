@@ -12,9 +12,9 @@
       "reverb": 0.3,
       "params": {
         "ring": 1.0,
-        "hit": 0.5
-      },
-      "pitch": 520
+        "hit": 0.5,
+        "pitch": 520
+      }
     },
     {
       "instrument": "metal",

@@ -12,9 +12,9 @@
       "reverb": 0.2,
       "params": {
         "break": false,
-        "decay": 0.12
-      },
-      "pitch": 2900
+        "decay": 0.12,
+        "pitch": 2900
+      }
     },
     {
       "instrument": "glass",
@@ -24,9 +24,9 @@
       "reverb": 0.2,
       "params": {
         "break": false,
-        "decay": 0.1
-      },
-      "pitch": 2300
+        "decay": 0.1,
+        "pitch": 2300
+      }
     },
     {
       "instrument": "glass",
@@ -36,9 +36,9 @@
       "reverb": 0.2,
       "params": {
         "break": false,
-        "decay": 0.08
-      },
-      "pitch": 3400
+        "decay": 0.08,
+        "pitch": 3400
+      }
     },
     {
       "instrument": "knock",

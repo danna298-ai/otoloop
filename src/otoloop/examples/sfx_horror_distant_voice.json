@@ -13,9 +13,9 @@
       "params": {
         "whisper": 0.2,
         "vowels": "oaou",
-        "far": 0.7
+        "far": 0.7,
+        "pitch": 110
       },
-      "pitch": 110,
       "length": 2.8,
       "pan": -0.4
     },
@@ -28,9 +28,9 @@
       "params": {
         "whisper": 0.3,
         "vowels": "aiu",
-        "far": 0.8
+        "far": 0.8,
+        "pitch": 165
       },
-      "pitch": 165,
       "length": 2.0,
       "pan": 0.3
     }
