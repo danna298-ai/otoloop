@@ -2225,7 +2225,7 @@ def render_full(spec, stems=False):
         for (sb, ln, midis, v) in track_events(spec, tr):
             if sb < intro_beats - 1e-9:
                 in_intro = [0]
-            elif sb < loop_end_beats - 1e-9:
+            elif not O or sb < loop_end_beats - 1e-9:  # アウトロが無ければ、終わりを越えた音はループの頭へ回る
                 # ループの最後の数小節は、アウトロの頭の余韻のもとにもなる(同じ音を両方に置く)
                 in_intro = [1, 2] if O and sb >= loop_end_beats - ctx_beats - 1e-9 else [1]
             else:
