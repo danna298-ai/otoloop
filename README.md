@@ -21,7 +21,7 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 
 ## インストール
 
-すぐ使える音だけ欲しい場合は、[Releases](https://github.com/danna298-ai/otoloop/releases) から見本57本の音声(OGG / WAV、CC0)の zip をダウンロードできます。
+すぐ使える音だけ欲しい場合は、[Releases](https://github.com/danna298-ai/otoloop/releases) から見本141本と、雰囲気違いの版・重ねて使う版の音声(OGG / WAV、CC0)の zip をダウンロードできます。
 
 
 ```bash
@@ -206,7 +206,6 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 
 ## 今後の予定
 
-- 見本の拡充(効果音を約80種、BGM を約30曲に。試聴できるカタログページも用意)
 - 修正→書き出しのくり返しを速くする(変えていないパートの再利用、並列書き出し)
 - Godot 向けの書き出し(`otoloop export godot`)
 - ゲーム内でのリアルタイム生成(素材を事前に書き出し、ゲーム側で小節ごとに組み立てる方式)
