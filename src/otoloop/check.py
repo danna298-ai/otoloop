@@ -14,7 +14,7 @@ import json
 import math
 import re
 
-from .arrange import SCATTER_SCALES, expand
+from .arrange import SCATTER_SCALES, expand, key_scale
 from .engine import PERC, TONAL, note_to_midi, track_events, validate
 from .schema import INSTRUMENT_PARAMS, json_schema
 
@@ -184,7 +184,7 @@ class _Checker:
     def why_not(k):
         if k in ("pattern_steps", "section_steps"):
             return "音程のある楽器は notes か source: \"progression\" で書いてください"
-        if k in ("source", "style", "pattern", "scatter"):
+        if k in ("source", "style", "pattern", "scatter", "mirror"):
             return "打楽器は pattern_steps か notes で書いてください"
         return ""
 
@@ -324,8 +324,8 @@ class _Checker:
             keys = ("pattern_steps", "notes", "section_steps", "section_notes")
             how = "pattern_steps(例 \"x...x...x...x...\")か notes"
         else:
-            keys = ("source", "notes", "section_notes", "scatter")
-            how = "source: \"progression\"、notes、scatter のどれか"
+            keys = ("source", "notes", "section_notes", "scatter", "mirror")
+            how = "source: \"progression\"、notes、scatter、mirror のどれか"
         if self.kind == "form":
             how += "(区間ごとなら section_notes" + ("・section_steps)" if inst in PERC else ")")
         if (inst in PERC or inst in TONAL) and not any(tr.get(k) not in (None, [], {}, "") for k in keys):
@@ -357,6 +357,8 @@ class _Checker:
             self.bar_range(tr.get("bars"), f"{at}.bars")
         if isinstance(tr.get("scatter"), dict):
             self.scatter(tr["scatter"], f"{at}.scatter", names)
+        if isinstance(tr.get("mirror"), dict):
+            self.mirror(tr["mirror"], f"{at}.mirror", names, sections)
 
     def beats(self, notes, bars, bpb, path, what, level):
         if not (_is_int(bars) and _is_num(bpb)):
@@ -365,11 +367,11 @@ class _Checker:
             if isinstance(n, list) and n and _is_num(n[0]) and n[0] >= bars * bpb:
                 self.add(f"{path}[{j}]", "timing", f"開始拍 {n[0]:g} が{what}の長さ({bars * bpb:g} 拍)を超えているので鳴りません", level)
 
-    def bar_range(self, b, path):
+    def bar_range(self, b, path, total=None, what="曲"):
         if not isinstance(b, list) or not b:
             return
         many = isinstance(b[0], list)
-        total = self.spec.get("bars")
+        total = self.spec.get("bars") if total is None else total
         for j, r in enumerate(b if many else [b]):
             if not (isinstance(r, list) and len(r) == 2 and all(_is_int(x) for x in r)):
                 continue
@@ -377,7 +379,7 @@ class _Checker:
             if r[0] > r[1]:
                 self.add(at, "bars", f"開始小節({r[0]})が終了小節({r[1]})より後です")
             elif _is_int(total) and r[1] > total:
-                self.add(at, "bars", f"小節 {r[1]} は曲の長さ({total} 小節)を超えています", "warning")
+                self.add(at, "bars", f"小節 {r[1]} は{what}の長さ({total} 小節)を超えています", "warning")
 
     def scatter(self, sc, at, names):
         if "scale" not in sc and not self.has_progression():
@@ -398,6 +400,28 @@ class _Checker:
                 self.ref(avoid, names, f"{at}.avoid", "トラック")
         else:
             self.refs(avoid, names, f"{at}.avoid", "トラック")
+
+    def mirror(self, mi, at, names, sections):
+        of = mi.get("of")
+        if isinstance(of, str):
+            src = next((t for i, t in self.items("tracks") if t.get("name", f"track{i}") == of), None)
+            if src is None:
+                self.ref(of, names, f"{at}.of", "トラック")
+            elif "mirror" in src:
+                self.add(f"{at}.of", "reference", f"「{of}」も mirror のトラックです。元の旋律のトラックを書いてください")
+            elif not any(src.get(k) for k in ("notes", "section_notes")) or src.get("instrument") in PERC:
+                self.add(f"{at}.of", "reference", f"「{of}」には旋律がありません。notes か section_notes を持つ、音程のある楽器のトラックを書いてください")
+        if mi.get("flip", "scale") == "scale" and "scale" not in mi and not key_scale(self.spec.get("key")):
+            self.add(at, "missing", "折り返す音階が分かりません。scale(例 \"C major\")を書くか、曲の key を同じ形で書いてください。音階: " + ", ".join(sorted(SCATTER_SCALES)))
+        only = mi.get("only")
+        if self.kind != "form":
+            self.bar_range(only, f"{at}.only")
+            return
+        for n, b in (only.items() if isinstance(only, dict) else ()):
+            if n not in sections:
+                self.ref(n, list(sections), f"{at}.only.{n}", "区間")
+            elif isinstance(sections[n], dict):
+                self.bar_range(b, f"{at}.only.{n}", sections[n].get("bars"), "区間")
 
     def sfx(self):
         spec = self.spec

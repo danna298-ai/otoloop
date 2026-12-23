@@ -24,7 +24,10 @@ form の1要素(文字列なら区間名だけ):
 
 展開しても seed とトラック名は変わらないので、1パートを直しても他のパートの揺らぎは変わらない。
 """
+import bisect
 import copy
+import math
+import re
 
 import numpy as np
 
@@ -110,10 +113,12 @@ def _steps_to_notes(steps, b0, bpb, nbars):
 
 def expand(spec):
     """form のある指示書を普通の指示書(bars・progression・トラックごとの bars 範囲)にし、
-    scatter(散らす音)を音符に書き出す。どちらも無ければそのまま返す。元の指示書は変えない。"""
+    mirror(旋律の返事)と scatter(散らす音)を音符に書き出す。どれも無ければそのまま返す。元の指示書は変えない。"""
     if not isinstance(spec, dict) or spec.get("type") == "sfx":
         return spec
     out = _expand_form(spec) if has_form(spec) else spec
+    if any("mirror" in tr for tr in out.get("tracks", [])):  # scatter の avoid が返事も避けられるように、先に書き出す
+        out = expand_mirror(out if out is not spec else copy.deepcopy(spec))
     if any("scatter" in tr for tr in out.get("tracks", [])):
         out = expand_scatter(out if out is not spec else copy.deepcopy(spec))
     return out
@@ -155,6 +160,7 @@ def _expand_form(spec):
         out.pop("progression", None)
 
     names = [tr.get("name", f"track{i}") for i, tr in enumerate(spec.get("tracks", []))]
+    mirrored = {tr["mirror"].get("of") for tr in spec.get("tracks", []) if isinstance(tr.get("mirror"), dict)}
     for i, tr in enumerate(out.get("tracks", [])):
         name = names[i]
         if "bars" in tr:
@@ -166,6 +172,8 @@ def _expand_form(spec):
             for sname in d:
                 if sname not in sections:
                     raise ValueError(f"トラック {name}: {key} の区間 '{sname}' が sections にありません")
+        if name in mirrored:
+            tr["_mirror_src"] = _form_phrases(tr, items, play_in, sec_notes, bpb)
         active = []
         for it in items:
             on = (play_in is None or it["section"] in play_in) and name not in it.get("mute", [])
@@ -230,11 +238,11 @@ SCATTER_SCALES = {"major": [0, 2, 4, 5, 7, 9, 11], "minor": [0, 2, 3, 5, 7, 8, 1
                   "harmonic": [0, 2, 3, 5, 7, 8, 11], "penta": [0, 2, 4, 7, 9], "minor_penta": [0, 3, 5, 7, 10]}
 
 
-def _scale_pcs(text):
+def _scale_pcs(text, what="scatter"):
     """"D dorian" → 音名のピッチクラスの集合"""
     parts = str(text).split()
     if len(parts) != 2 or parts[1] not in SCATTER_SCALES:
-        raise ValueError(f"scatter の scale は「主音 音階」で書いてください(例 \"D dorian\")。音階は {sorted(SCATTER_SCALES)}(指定: {text})")
+        raise ValueError(f"{what} の scale は「主音 音階」で書いてください(例 \"D dorian\")。音階は {sorted(SCATTER_SCALES)}(指定: {text})")
     root = int(round(note_to_midi(parts[0] + "4"))) % 12
     return {(root + x) % 12 for x in SCATTER_SCALES[parts[1]]}
 
@@ -349,3 +357,171 @@ def expand_scatter(spec):
     out = dict(spec)
     out["tracks"] = tracks
     return out
+
+
+# ---------------------------------------------------------------- 旋律の返事(mirror)
+MIRROR_KEYS = {"of", "flip", "axis", "scale", "delay", "octave_shift", "only", "reverse", "fit_chord"}
+MIRROR_FLIPS = ("scale", "semitone", "none")
+
+
+def key_scale(key):
+    """調のメモ(例 "D major"・"A minor"・"D major (Lydian寄り)")→ "D major" の形。読めなければ None"""
+    m = re.match(r"\s*([A-Ga-g][#b]?)\s+([A-Za-z_]+)", key) if isinstance(key, str) else None
+    return f"{m[1]} {m[2].lower()}" if m and m[2].lower() in SCATTER_SCALES else None
+
+
+def _form_phrases(tr, items, play_in, sec_notes, bpb):
+    """返事のもとになる旋律を、区間の回ごとに集める。移調する前の高さと、移調の幅を分けて持つ(折り返しは元の調で行うため)。
+    その回の mute / only は見ない(元を休ませて返事だけ鳴らせるように)"""
+    out = []
+    for it in items:
+        if play_in is not None and it["section"] not in play_in:
+            continue
+        b0 = (it["start"] - 1) * bpb
+        b1 = b0 + it["bars"] * bpb
+        notes = [[*n, 0] for n in tr.get("notes", []) if b0 <= n[0] < b1]
+        notes += [[b0 + n[0], *n[1:], it.get("transpose", 0)] for n in sec_notes.get(it["section"]) or []]
+        out.append({"section": it["section"], "bar": it["start"], "bars": it["bars"], "notes": notes})
+    return out
+
+
+def _song_phrases(tr, spec):
+    """form の無い曲の旋律。イントロ・ループ・アウトロの境目で分ける"""
+    for n in tr.get("notes", []):
+        if len(n) != 4:
+            raise ValueError(f"トラック {tr.get('name')}: notes の要素は [開始拍, 長さ, 音名, 強さ] の4つです: {n}")
+    bpb, bars = spec.get("beats_per_bar", 4), spec["bars"]
+    cuts = [0, spec.get("intro_bars", 0), bars - spec.get("outro_bars", 0), bars]
+    on = {b for a, z in bar_ranges(tr, bars) for b in range(a, z + 1)}
+    out = []
+    for lo, hi in zip(cuts, cuts[1:]):
+        for a, z in _ranges([b for b in range(lo + 1, hi + 1) if b in on]):
+            out.append({"section": None, "bar": a, "bars": z - a + 1,
+                        "notes": [[*n, 0] for n in tr.get("notes", []) if (a - 1) * bpb <= n[0] < z * bpb]})
+    return out
+
+
+def _pick_bars(phrases, only, bpb, form, name):
+    """only(返す小節)で旋律を切り出す。[(始まりの拍, 終わりの拍, 音符)]"""
+    if only is not None and isinstance(only, dict) != form:
+        how = "{区間名: [[開始小節, 終了小節], ...]}(区間の頭から数える)" if form else "[[開始小節, 終了小節], ...]"
+        raise ValueError(f"トラック {name}: mirror の only は {how} で書いてください")
+    out = []
+    for ph in phrases:
+        first, last = ph["bar"], ph["bar"] + ph["bars"] - 1
+        ranges = [[first, last]]
+        if only is not None:
+            ranges = only.get(ph["section"], []) if form else only
+            ranges = [ranges] if ranges and not isinstance(ranges[0], list) else ranges
+            if form:
+                ranges = [[a + first - 1, z + first - 1] for a, z in ranges]
+            ranges = sorted([max(a, first), min(z, last)] for a, z in ranges if a <= last and z >= first)
+            if any(r[1] >= s[0] for r, s in zip(ranges, ranges[1:])):
+                raise ValueError(f"トラック {name}: mirror の only の範囲が重なっています: {only}")
+        for a, z in ranges:
+            lo, hi = (a - 1) * bpb, z * bpb
+            out.append((lo, hi, [n for n in ph["notes"] if lo <= n[0] < hi]))
+    return out
+
+
+def _flipper(flip, axis, pcs):
+    """高さを axis で折り返す関数"""
+    if flip == "none":
+        return lambda m: m
+    if flip == "semitone":
+        return lambda m: 2 * axis - m
+    ladder = [m for m in range(-120, 260) if m % 12 in pcs]  # 音階の音を低い順に並べたもの
+
+    def degree(m):  # 何段目か。音階に無い音は、隣の2音の間の位置で表す
+        i = bisect.bisect_right(ladder, m) - 1
+        return i + (m - ladder[i]) / (ladder[i + 1] - ladder[i])
+
+    twice = round(2 * degree(axis))  # 半段まで(音階の音が、必ず音階の音へ移るように)
+
+    def turn(m):
+        d = twice - degree(m)
+        i = math.floor(d + 1e-9)
+        return ladder[i] + round((d - i) * (ladder[i + 1] - ladder[i]))
+    return turn
+
+
+def _fit_to_chord(m, chord):
+    """コードの音と半音でぶつかる音を、その隣のコードの音へ寄せる。ぶつからない音はそのまま"""
+    pcs = {int(round(note_to_midi(x))) % 12 for x in chord["notes"] + ([chord["bass"]] if "bass" in chord else [])}
+    if round(m) % 12 in pcs:
+        return m
+    return next((m + d for d in (-1, 1) if round(m + d) % 12 in pcs), m)
+
+
+def expand_mirror(spec):
+    """mirror を持つトラックを、元の旋律から作った音符を持つ普通のトラックにする"""
+    bpb = spec.get("beats_per_bar", 4)
+    total = spec["bars"] * bpb
+    lo = spec.get("intro_bars", 0) * bpb
+    hi = total - spec.get("outro_bars", 0) * bpb
+    prog = spec.get("progression")
+    form = "_form" in spec
+    names = [t.get("name", f"track{i}") for i, t in enumerate(spec["tracks"])]
+    made = {}
+    for i, tr in enumerate(spec["tracks"]):
+        if "mirror" not in tr:
+            continue
+        mi, name = tr["mirror"], names[i]
+        unknown = set(mi) - MIRROR_KEYS
+        if unknown:
+            raise ValueError(f"トラック {name}: mirror の知らない項目 {sorted(unknown)}。使えるのは {sorted(MIRROR_KEYS)}")
+        if not _tonal(tr):
+            raise ValueError(f"トラック {name}: mirror は音程のある楽器に使ってください")
+        of = mi.get("of")
+        if of not in names:
+            raise ValueError(f"トラック {name}: mirror の of にあるトラック '{of}' がありません")
+        src = spec["tracks"][names.index(of)]
+        if "mirror" in src:
+            raise ValueError(f"トラック {name}: mirror の of には、mirror ではないトラックを書いてください('{of}' も mirror です)")
+        phrases = src["_mirror_src"] if form else _song_phrases(src, spec)
+        melody = sorted((n for ph in phrases for n in ph["notes"]), key=lambda n: n[0])
+        if not melody or not _tonal(src):
+            raise ValueError(f"トラック {name}: mirror の元のトラック '{of}' に旋律がありません(notes か section_notes を持つ、音程のある楽器を指定してください)")
+        flip = mi.get("flip", "scale")
+        if flip not in MIRROR_FLIPS:
+            raise ValueError(f"トラック {name}: mirror の flip は {' / '.join(MIRROR_FLIPS)} のどれか(指定: {flip})")
+        pcs = None
+        if flip == "scale":
+            scale = mi.get("scale") or key_scale(spec.get("key"))
+            if not scale:
+                raise ValueError(f"トラック {name}: mirror で折り返す音階が分かりません。mirror に scale(例 \"C major\")を書くか、曲の key を「主音 音階」で書いてください")
+            pcs = _scale_pcs(scale, "mirror")
+        top = lambda p: max(note_to_midi(x) for x in p) if isinstance(p, list) else note_to_midi(p)
+        turn = _flipper(flip, top(mi["axis"] if "axis" in mi else melody[0][2]), pcs)
+        delay = mi.get("delay", 0)
+        if delay < 0:
+            raise ValueError(f"トラック {name}: mirror の delay は 0 以上にしてください(指定: {delay})")
+        up = 12 * mi.get("octave_shift", 0)
+        notes = []
+        for a, z, phrase in _pick_bars(phrases, mi.get("only"), bpb, form, name):
+            for beat, length, pitch, vel, semi in phrase:
+                if mi.get("reverse"):  # 範囲の中で時間を逆にする。範囲の外まで伸びる音は、範囲の頭で切りそろえる
+                    end = min(beat + length, z)
+                    beat, length = a + z - end, end - beat
+                t = round(beat + delay, 6)
+                if a >= hi or a < lo:  # イントロ・アウトロは1回だけなので、区間からはみ出す返事は置かない
+                    times = [t] if t < (total if a >= hi else lo) else []
+                elif t < hi:
+                    times = [t]
+                else:  # ループの終わりをまたぐ返事は頭へ回す。最後の1周のぶんはアウトロへ続ける
+                    times = [round(lo + (t - lo) % (hi - lo), 6)] + ([t] if t < total else [])
+                for t in times:
+                    ms = [turn(note_to_midi(x)) + semi + up for x in (pitch if isinstance(pitch, list) else [pitch])]
+                    if mi.get("fit_chord") and prog and length >= 1:
+                        ms = [_fit_to_chord(m, prog[int(t // bpb)]) for m in ms]
+                    if min(ms) < 0 or max(ms) > 127:
+                        raise ValueError(f"トラック {name}: mirror の返事が高すぎるか低すぎます(MIDI {min(ms):g}〜{max(ms):g})。axis か octave_shift を直してください")
+                    ms = [int(m) if m == int(m) else m for m in ms]
+                    notes.append([t, length, ms if isinstance(pitch, list) else ms[0], vel])
+        made[i] = {**{k: v for k, v in tr.items() if k != "mirror"}, "_mirror_of": of,
+                   **({"_mirror_fit": True} if mi.get("fit_chord") else {}),
+                   "notes": sorted(tr.get("notes", []) + notes, key=lambda n: n[0])}
+    tracks = [made.get(i, tr) for i, tr in enumerate(spec["tracks"])]
+    for tr in tracks:
+        tr.pop("_mirror_src", None)
+    return {**spec, "tracks": tracks}
