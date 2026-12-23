@@ -1186,7 +1186,7 @@ def inst_voice(vel, rng, p):
     src = voiced * (1 - whisper) + breath * (0.35 + 0.65 * whisper)
     # 母音の口の形を順に移す(フォルマントを時間で動かす。ブロックごとに帯域を変えて重ねる)
     blk = int(0.03 * SR)
-    out = np.zeros(n + blk)
+    out = np.zeros(n + 2 * blk)  # 最後の区切りがはみ出す分まで取り、あとで n に切る
     win = np.hanning(2 * blk)
     k = 0
     while k < n:

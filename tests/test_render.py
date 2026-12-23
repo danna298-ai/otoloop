@@ -968,3 +968,12 @@ def test_pattern_past_last_bar_wraps_to_loop_head():
     key = next(k for k, v in head.items() if isinstance(v, np.ndarray) and v.ndim == 2)
     # どちらも1小節目と2小節目の頭で鳴るので、同じ大きさの音になる
     assert np.sqrt(np.mean(over[key] ** 2)) == pytest.approx(np.sqrt(np.mean(head[key] ** 2)), rel=0.05)
+
+
+@pytest.mark.parametrize("length", [0.01, 0.3, 0.45, 1.0, 1.5, 1.9, 2.0, 2.8])
+def test_voice_any_length(length):
+    """声の音源は、母音を切り替える区切り(0.03 秒)で割り切れない長さでも落ちない"""
+    from otoloop.engine import SR, inst_voice
+    y = inst_voice(0.7, np.random.default_rng(1), {"length": length})
+    assert len(y) == int(length * SR)
+    assert np.all(np.isfinite(y)) and np.max(np.abs(y)) > 0.1
