@@ -1,13 +1,13 @@
 {
   "type": "sfx",
   "title": "演出: 不正解(ブブー)",
-  "duration": 1.1,
+  "duration": 0.95,
   "seed": 38,
   "events": [
     {
       "instrument": "tone",
       "at": 0.0,
-      "length": 0.32,
+      "length": 0.17,
       "pitch": [
         "E2",
         "F2"
@@ -23,7 +23,7 @@
     },
     {
       "instrument": "tone",
-      "at": 0.4,
+      "at": 0.25,
       "length": 0.45,
       "pitch": [
         "E2",

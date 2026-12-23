@@ -752,6 +752,45 @@ def test_scene_texture_params():
         TEXTURE["waves"](L, np.random.default_rng(1), {"shore": "mud"})
 
 
+def test_waves_keep_left_and_right_together():
+    """波は左右の強弱がそろう(stereo linked)。spread なら今までどおり別々に動く"""
+    from otoloop.engine import TEXTURE, texture_stereo
+    L = int(40 * SR)
+    x = TEXTURE["waves"](L, np.random.default_rng(3), {})
+    def sides(tx):
+        st = texture_stereo(x, {"type": "waves", "width": 0.8, **tx})
+        env = np.sqrt((st[:L // 4410 * 4410].reshape(-1, 4410, 2) ** 2).mean(1))
+        return np.corrcoef(env.T)[0, 1], np.corrcoef(st.T)[0, 1], st
+    env, fine, st = sides({})
+    assert env > 0.95 and fine < 0.95  # 動きはそろい、中身は違う(広がりは残る)
+    assert abs(st[0] - st[-1]).max() <= np.percentile(np.abs(np.diff(st, axis=0)), 99.9)
+    assert sides({"stereo": "spread"})[0] < 0.8
+
+
+@pytest.mark.parametrize("kind, params", [("bubbles", {"pop": 1}), ("drips", {"wet": 1, "rate": 4})])
+def test_watery_textures_loop_seamlessly(kind, params):
+    from otoloop.engine import TEXTURE
+    L = int(12.3 * SR)
+    x = TEXTURE[kind](L, np.random.default_rng(3), params)
+    assert np.isfinite(x).all() and np.std(x) > 1e-3
+    assert abs(x[0] - x[-1]) <= np.percentile(np.abs(np.diff(x)), 99.9)
+
+
+def test_drop_wet_and_creak_squeal():
+    from otoloop.engine import inst_creak, inst_drop
+    rng = lambda: np.random.default_rng(2)
+    def high(x, hz):
+        s = np.abs(np.fft.rfft(x)) ** 2
+        return s[np.fft.rfftfreq(len(x), 1 / SR) > hz].sum() / s.sum()
+    assert np.array_equal(inst_drop(0.7, rng(), {"pitch": 700}), inst_drop(0.7, rng(), {"pitch": 700, "wet": 0}))
+    for f in (60, 700, 6000):
+        y = inst_drop(0.7, rng(), {"pitch": f, "wet": 1, "splash": 1})
+        assert np.isfinite(y).all() and np.max(np.abs(y)) <= 0.7
+    plain, squeal = (inst_creak(0.9, rng(), {"squeal": s}) for s in (0, 1))
+    assert high(squeal, 2700) > high(plain, 2700) * 1.5
+    inst_creak(0.9, rng(), {"squeal": 1, "length": 0.05})  # 短くても落ちない
+
+
 def test_ambience_pack():
     from otoloop.io import pack_members
     amb = pack_members("ambience")

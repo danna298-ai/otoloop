@@ -111,10 +111,10 @@ INSTRUMENT_PARAMS = {
     "footstep": {"surface": _enum(*FOOT_SURFACES), "weight": POS, "roll": NONNEG},
     "explosion": {"size": POS, "length": POS, "debris": UNIT, "crack": UNIT},
     "pipe": {"pitch": HZ, "ring": POS, "hit": UNIT},
-    "creak": {"length": POS, "pitch": HZ, "sweep": POS, "wood": HZ, "rough": UNIT},
+    "creak": {"length": POS, "pitch": HZ, "sweep": POS, "wood": HZ, "rough": UNIT, "squeal": UNIT},
     "glass": {"break": BOOL, "size": UNIT, "fall": UNIT, "pitch": HZ, "decay": POS},
     "bird": {"call": _enum("chirp", "trill", "song", "coo"), "pitch": HZ},
-    "drop": {"pitch": HZ, "splash": UNIT, "surface": _enum("water", "hard")},
+    "drop": {"pitch": HZ, "splash": UNIT, "surface": _enum("water", "hard"), "wet": UNIT},
     "voice": {"whisper": UNIT, "vowels": {"type": "string", "pattern": "^[a-z]*[aiueon][a-z]*$", "description": "母音の並び(例 \"oau\")。使われるのは a i u e o n だけ"}, "length": POS, "pitch": HZ, "far": UNIT},
 }
 
@@ -131,10 +131,10 @@ TEXTURE_PARAMS = {
     "waves": {"period": POS, "strength": UNIT, "shore": _enum("sand", "rock"), "irregular": UNIT},
     "train": {"speed": POS, "muffle": HZ, "crossings": _int(0)},
     "bubbles": {"rate": NONNEG, "size": UNIT, "pump": NONNEG,
-                "pitch": _tuple(_num(40, 12000), _num(40, 12000), desc="[低, 高] Hz"), "decay": POS, "rise": NONNEG},
+                "pitch": _tuple(_num(40, 12000), _num(40, 12000), desc="[低, 高] Hz"), "decay": POS, "rise": NONNEG, "pop": UNIT},
     "cafe": {"rate": NONNEG, "distance": UNIT, "fridge": NONNEG, "clock": NONNEG},
     "birds": {"density": NONNEG, "kinds": _int(1), "far": UNIT},
-    "drips": {"rate": NONNEG, "pitch": HZ, "echo": UNIT},
+    "drips": {"rate": NONNEG, "pitch": HZ, "echo": UNIT, "wet": UNIT},
     "fire": {"crackle": NONNEG, "roar": NONNEG},
 }
 
@@ -226,7 +226,7 @@ def _event(inst):
 
 
 def _texture(kind, sfx):
-    p = {"type": {"const": kind}, "name": STR, "params": _obj(TEXTURE_PARAMS[kind]), **_LEVEL, "width": UNIT, "reverb": UNIT, "mute": BOOL}
+    p = {"type": {"const": kind}, "name": STR, "params": _obj(TEXTURE_PARAMS[kind]), **_LEVEL, "width": UNIT, "stereo": _enum("spread", "linked"), "reverb": UNIT, "mute": BOOL}
     p.update({"at": NONNEG, "length": POS, "fade": NONNEG} if sfx else _MOTION)
     return _obj(p, ["type"])
 

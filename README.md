@@ -12,7 +12,7 @@ JSONの「指示書」から、**継ぎ目のないループBGM** と **効果�
 - イントロ+ループ構成、パートごとのステム書き出し(ゲーム内で重ねて緊張感を変える用)
 - 音を動かせる: 位置・距離・音量を時間で変える(何かが這い回る、近づいてくる)
 - 雰囲気違いの版を自動で作る(夜版・緊迫版・静か版・ファミコン版など)
-- 見本138本(CC0)。UI・工場/機械・ホラー・アクション・足音・レトロ・演出・生活音・ジングルの効果音パックと、環境音ループのパックをまとめて書き出せる
+- 見本141本(CC0)。UI・工場/機械・ホラー・アクション・足音・レトロ・演出・生活音・ジングルの効果音パックと、環境音ループのパックをまとめて書き出せる
 - 自動で何曲も作るときに似た曲が続かないよう、お題を引いたり曲どうしの似ている度を測ったりできる
 - 試聴画面: パートごとにミュート・ソロ・音量、修正前後の A/B 比較ができる HTML を作る
 - 鼻歌の録音からメロディを起こして、指示書に書き込める
@@ -136,14 +136,14 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 |---|---|
 | `ui` | `sfx_ui_click` `_hover` `_confirm` `_cancel` `_error` `_coin` `_levelup` `_notify` `_upgrade` `_open` `_close` `_toggle` `_page` `_type` `_slider` `_tab` `_drag_drop` `_save` `_warning` `_denied`(購入できない) |
 | `industrial` | `sfx_ind_press` `_steam` `_clank` `_gear` `_alarm` `_complete` `_drill` `_conveyor_start_stop` `_spark`(電気のスパーク)`_furnace`(溶鉱炉)`_research_done` `_delivery`(納品)、環境音ループ `ind_factory_loop` `ind_machine_room_loop` |
-| `horror` | `sfx_jumpscare` `sfx_door_knock` `sfx_whoosh` `sfx_metal_hit` `sfx_horror_crawl_pass` `sfx_horror_drag` `sfx_horror_door_creak`(ドアのきしみ)`_floor_creak`(床のきしみ)`_glass_break`(ガラス)`_whisper`(ささやき)`_distant_voice`(遠くの声のような音)`_bell`(鈴)`_light_flicker`(電灯のちらつき)`_presence`(背後の気配) |
+| `horror` | `sfx_jumpscare` `sfx_door_knock` `sfx_whoosh` `sfx_metal_hit` `sfx_horror_crawl_pass` `sfx_horror_drag` `sfx_horror_door_creak`(ドアのきしみ)`_floor_creak`(床のきしみ)`_glass_break`(ガラス)`_whisper`(ささやき)`_distant_voice` `_distant_voice_unison` `_distant_voice_long`(遠くの声のような音。高さの違う2人・同じ高さの2人・長く伸びる)`_bell`(鈴)`_light_flicker`(電灯のちらつき)`_presence`(背後の気配) |
 | `action` | `sfx_act_explosion_small` `_explosion_big` `_sword_swing` `_hit` `_heal` `_magic_cast` `_item_get` `_bow`(弓)`_shield`(盾で防ぐ)`_damage`(ダメージ)`_dodge`(回避)`_fire_magic` `_ice_magic` `_thunder_magic`(炎・氷・雷の魔法)`_poison`(毒)`_buff`(強化) |
 | `footsteps` | `sfx_step_wood` `_stone` `_grass` `_gravel`(4歩ずつ)`_puddle`(水たまり)`_metal`(金属の床)`_snow`(雪)`_stairs`(木の階段)、走る `_wood_run` `_stone_run` `_grass_run` `_gravel_run`(6歩ずつ) |
 | `retro` | `sfx_retro_jump` `_coin` `_hit` `_powerup` `_block_break` `_1up` `_enemy_down` `_gameover_short`(ファミコン風) |
 | `jingles` | `jingle_victory`(勝利のファンファーレ)`jingle_gameover`(ゲームオーバー)`jingle_levelup`(レベルアップ)`jingle_inn`(宿屋で回復)`jingle_quest_clear`(クエスト達成)`jingle_item_long`(だいじな物を手に入れた) |
 | `ambience` | 環境音ループ(曲の下にずっと流す): `amb_seaside_waves`(波)`amb_night_train`(電車)`amb_aquarium_bubbles`(水槽の泡)`amb_aquarium_low_bubbles`(大きな水槽の低い泡)`amb_cafe_closed`(閉店後の店)`amb_winter_stove`(ストーブ)`amb_furin_summer`(風鈴)`amb_forest_birds`(森の鳥)`amb_cave_drips`(洞窟の水滴) |
 | `toon` | 演出(バラエティ・アニメのお約束): `sfx_toon_tadaa`(ジャジャーン)`_success`(テッテレー)`_flashback`(ほわほわ・回想)`_fall`(落下のヒュー)`_tsukkomi`(ツッコミ)`_transition`(場面転換)`_correct`(ピンポン)`_wrong`(ブブー)`_surprise`(ビックリ) |
-| `life` | 生活音: `sfx_life_door_open_close`(ドアの開け閉め)`_dishes`(食器が当たる)`_ceramic_break`(陶器が割れる) |
+| `life` | 生活音: `sfx_life_door_open_close`(ドアの開け閉め)`_dishes`(磁器の食器が当たる)`_dishes_pottery`(陶器の食器が当たる)`_ceramic_break`(陶器が割れる) |
 
 ### 品質基準
 

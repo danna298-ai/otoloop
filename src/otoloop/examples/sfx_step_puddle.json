@@ -8,44 +8,47 @@
       "instrument": "footstep",
       "at": 0.02,
       "vel": 0.8,
-      "volume": 0.6,
+      "volume": 0.5,
       "reverb": 0.15,
       "params": {
-        "surface": "grass",
-        "weight": 1.0
+        "surface": "stone",
+        "weight": 1.2
       }
     },
     {
       "instrument": "drop",
       "at": 0.03,
       "vel": 0.7,
-      "volume": 0.5,
+      "volume": 0.7,
       "reverb": 0.2,
       "params": {
         "splash": 0.9,
-        "pitch": 700
+        "pitch": 420,
+        "wet": 1.0
       }
     },
     {
       "instrument": "drop",
       "at": 0.07,
       "vel": 0.5,
-      "volume": 0.35,
+      "volume": 0.5,
       "reverb": 0.2,
       "params": {
-        "splash": 0.6,
-        "pitch": 1100
+        "splash": 0.8,
+        "pitch": 650,
+        "wet": 1.0
       }
     },
     {
       "instrument": "drop",
       "at": 0.12,
       "vel": 0.35,
-      "volume": 0.25,
+      "volume": 0.35,
       "reverb": 0.2,
       "params": {
-        "splash": 0.4,
-        "pitch": 1600
+        "splash": 0.6,
+        "pitch": 900,
+        "wet": 1.0
       }
     }
   ],
