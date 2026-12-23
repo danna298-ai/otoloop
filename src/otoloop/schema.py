@@ -9,7 +9,7 @@ Schema は、ローカルLLM の出力の形を縛る使い方(llama.cpp・Ollam
 check.py が別に調べる。
 """
 from .engine import CHIP, PERC, TEXTURE, TONAL, VOWELS, FOOT_SURFACES
-from .arrange import SCATTER_SCALES
+from .arrange import MIRROR_FLIPS, SCATTER_SCALES
 
 KINDS = ("song", "form", "sfx")
 
@@ -143,6 +143,9 @@ NOTE_PATTERN = "^[A-Ga-g][#b]?-?[0-9]$"
 STEPS_PATTERN = "^[xX.]+$"
 _NOTE_NAME = {"type": "string", "pattern": NOTE_PATTERN}
 _MIDI = _num(0, 127)
+_SCALE = {"type": "string", "pattern": "^[A-Ga-g][#b]? (" + "|".join(sorted(SCATTER_SCALES)) + ")$",
+          "description": "主音と音階(例 \"D dorian\")。音階は " + " / ".join(sorted(SCATTER_SCALES))}
+_BARS = {"anyOf": [_ref("bar_range"), _arr(_ref("bar_range"), 1)]}
 
 _DEFS = {
     "pitch": {"anyOf": [_NOTE_NAME, _MIDI], "description": "音名(例 \"C4\"、\"F#3\"、\"Bb2\")か MIDI 番号"},
@@ -167,8 +170,7 @@ _DEFS = {
         "per_bar": POS, "notes": {"anyOf": [_int(1), _tuple(_int(1), _int(1), desc="[最小, 最大]")]},
         "direction": _enum("down", "up", "random"), "gap": NONNEG, "length": NONNEG,
         "range": _tuple(_ref("pitch"), _ref("pitch"), desc="[低い音, 高い音]"),
-        "scale": {"type": "string", "pattern": "^[A-Ga-g][#b]? (" + "|".join(sorted(SCATTER_SCALES)) + ")$",
-                  "description": "主音と音階(例 \"D dorian\")。音階は " + " / ".join(sorted(SCATTER_SCALES))},
+        "scale": _SCALE,
         "pan": _tuple(_num(-1, 1), _num(-1, 1), desc="[左, 右]"), "pans": _int(1), "fade": UNIT, "vel": UNIT,
         "avoid": {"anyOf": [STR, _arr(STR)]}}),
     "reverb": _obj({"seconds": POS, "damp": HZ, "level": NONNEG}),
@@ -181,6 +183,11 @@ _MOTION = {"pan_path": _ref("pan_path"), "distance_path": _ref("distance_path"),
 _LEVEL = {"volume": UNIT, "gain_db": NUM, "pan": _num(-1, 1)}
 
 
+def _mirror(form):
+    return _obj({"of": STR, "flip": _enum(*MIRROR_FLIPS), "axis": _ref("pitch"), "scale": _SCALE, "delay": NONNEG,
+                 "octave_shift": _int(), "only": _map(_BARS) if form else _BARS, "reverse": BOOL, "fit_chord": BOOL}, ["of"])
+
+
 def _track(inst, form):
     """トラック1つ分。楽器ごとに分けるのは、params と、その楽器で効く項目が違うため。
     instrument を先頭に置くのは、文法で縛る生成がどの楽器の形かをすぐ決められるように(候補を抱えたまま進むと遅い)"""
@@ -188,7 +195,7 @@ def _track(inst, form):
     if form:
         p["play_in"] = _arr(STR)
     else:
-        p["bars"] = {"anyOf": [_ref("bar_range"), _arr(_ref("bar_range"), 1)]}
+        p["bars"] = _BARS
     if inst in PERC:
         p["pattern_steps"] = _ref("steps")
         if form:
@@ -199,6 +206,8 @@ def _track(inst, form):
         if inst in CHIP:
             p["fast_arp"] = _int(0)
         p["scatter"] = _ref("scatter")
+        if inst not in ("riser", "whoosh", "crawl"):
+            p["mirror"] = _ref("form_mirror" if form else "song_mirror")
     p["notes"] = _arr(_ref("note"))
     if form:
         p["section_notes"] = _map(_arr(_ref("note")))
@@ -274,6 +283,7 @@ def json_schema(kind="all", llm=False):
             variants("sfx_event", insts, _event)
             variants("sfx_texture", TEXTURE, lambda t: _texture(t, True))
         else:
+            defs[f"{k}_mirror"] = _mirror(k == "form")
             variants(f"{k}_track", insts, lambda i, k=k: _track(i, k == "form"))
             variants("texture", TEXTURE, lambda t: _texture(t, False))
     if "form" in kinds:
