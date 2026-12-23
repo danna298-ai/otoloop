@@ -19,6 +19,7 @@
 - パートの仕上げ(リバーブ・`mono_lows`・マスターEQ)は線形なので、`add_part` で周波数領域にまとめて1回でかけ、すぐ全体の和に足す(パートの音を最後まで溜めない)。stems のときはパートごとの音を float32 で持つ。ステムの和 = ミックス(drive 0 のとき)を保つこと
 - 長いループ(20 秒以上)は `_fast_loop_len` で FFT の速い長さ(素因数 31 以下)にそろえる(ずれは 0.05% 以内)。イントロ・アウトロの余白も `next_fast_len` にする
 - 構成(`sections` + `form`)は `arrange.expand` で普通の指示書(`bars` / `intro_bars` / `outro_bars` / トラックの `bars` 範囲の配列)に展開する。`load_spec` は展開しない(書き戻す処理があるため)。指示書を読む関数(`render_full` / `validate` / `analysis` / `brief.signature` / `midi` / `variant`)は入口で `expand` を呼ぶ(form が無ければそのまま返す)
+- `mirror`(旋律の返事)と `scatter` も `arrange.expand` が音符に書き出す(mirror が先)。form の曲の mirror は、区間の回ごとに移調前の旋律を集めて(`_form_phrases`)折り返し、あとから移調する
 - 構成で書いた曲では、ダッキングで下げた分の平均を、`by` が鳴っている区間だけ持ち上げる(`duck_gain(..., makeup=True)`)。キックが抜けた区間だけ他のパートが大きくなるのを防ぐ
 - 低音(150Hz以下)は左右共通にする(`mono_lows`)。環境音やリバーブで左右をずらすときも低音はずらさない
 - 点検は `analysis.py`。提案文は「指示書のどのキーをどう変えるか」まで書く

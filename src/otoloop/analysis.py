@@ -297,6 +297,10 @@ def _suggest(rep, target, spec=None):
         exs = "、".join(f"{t['track']} {t['bar']}小節目 {t['note']}(コード {t['chord']})" for t in ex)
         out.append(f"強拍で1拍以上鳴る非和声音が {len(sc['strong_beat_non_chord_tones'])} 個あります(例: {exs})。"
                    f" 狙った響きならそのまま、濁って聞こえるなら和音の構成音へ。")
+        replies = {t.get("name", f"track{i}") for i, t in enumerate(spec["tracks"]) if "_mirror_of" in t and "_mirror_fit" not in t} if spec else set()
+        hit = sorted(replies & {t["track"] for t in sc["strong_beat_non_chord_tones"]})
+        if hit:
+            out.append(f"上の非和声音のうち「{'」「'.join(hit)}」は mirror の返事です。mirror に \"fit_chord\": true を書くと、コードの音と半音でぶつかる音だけを寄せられます(折り返す高さ axis を変える手もあります)。")
     if not out:
         out.append("大きな問題は見つかりませんでした。")
     return out
