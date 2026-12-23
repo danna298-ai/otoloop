@@ -2,6 +2,8 @@
 otoloop render <指示書.json> [--out DIR] [--format wav,ogg] [--loops N] [--solo TRACK]
 otoloop example [保存先.json] [--from 見本名]   # 見本の指示書をコピー(--list で一覧)
 otoloop guide                   # 指示書の書き方(AIエージェント向け)を表示
+otoloop validate <指示書.json>  # 書き間違いを場所つきでまとめて出す(音は作らない)
+otoloop schema [--kind song]    # 指示書の JSON Schema を出す
 """
 import argparse
 import os
@@ -10,6 +12,35 @@ import sys
 
 from .engine import load_spec
 from .io import render_file, example_path, list_examples, guide_text
+
+
+def _validate(paths, as_json):
+    """指示書を調べて結果を出し、終了コードを返す(エラーがあれば 1。注意だけなら 0)"""
+    import json as _json
+    from .check import check_text, format_problems
+    results = []
+    for path in paths:
+        try:
+            if path == "-":
+                data = sys.stdin.buffer.read()
+            else:
+                with open(path, "rb") as f:
+                    data = f.read()
+            problems = check_text(data.decode("utf-8"))
+        except (OSError, UnicodeDecodeError) as e:
+            why = "UTF-8 で保存してください" if isinstance(e, UnicodeDecodeError) else e.strerror
+            problems = [{"level": "error", "path": "", "code": "file", "message": f"ファイルを読めません: {why}"}]
+        errors = sum(p["level"] == "error" for p in problems)
+        results.append({"spec": path, "ok": errors == 0, "problems": problems})
+        if not as_json:
+            head = "問題ありません" if not problems else f"エラー {errors} 件・注意 {len(problems) - errors} 件"
+            print(f"{path}: {head}")
+            for line in format_problems(problems).splitlines():
+                print(f"  {line}")
+    ok = all(r["ok"] for r in results)
+    if as_json:
+        print(_json.dumps({"ok": ok, "results": results}, ensure_ascii=False, indent=2))
+    return 0 if ok else 1
 
 
 def main(argv=None):
@@ -38,6 +69,16 @@ def main(argv=None):
     e.add_argument("--list", action="store_true", help="見本の一覧を表示")
 
     sub.add_parser("guide", help="指示書の書き方を表示する")
+
+    c = sub.add_parser("validate", help="指示書の書き間違いを、場所つきでまとめて出す(音は作らない)")
+    c.add_argument("specs", nargs="+", metavar="spec", help="指示書(.json)。- なら標準入力から読む")
+    c.add_argument("--json", action="store_true", help="JSONで出力する(LLM に直させるときなど)")
+
+    j = sub.add_parser("schema", help="指示書の JSON Schema を出す(エディタの補完、LLM の出力の形を縛る用途)")
+    j.add_argument("--kind", default="all", choices=["song", "form", "sfx", "all"],
+                   help="song: ループ曲 / form: 構成で書いた長い曲 / sfx: 効果音 / all: どれでも(既定)")
+    j.add_argument("--llm", action="store_true", help="LLM の出力を縛る用の版(題名・和音・音量なども必須にする。--kind で1種類を選ぶ)")
+    j.add_argument("-o", "--output", default=None, help="保存先(既定: 画面に出す)")
 
     v = sub.add_parser("variant", help="雰囲気違いの指示書を作る(夜版・緊迫版など)")
     v.add_argument("spec", nargs="?", default=None)
@@ -135,6 +176,20 @@ def main(argv=None):
             sys.exit(f"{dest} は既にあります")
         shutil.copy(example_path(a.src), dest)
         print(f"見本 {a.src} を {dest} に作りました")
+    elif a.cmd == "validate":
+        sys.exit(_validate(a.specs, a.json))
+    elif a.cmd == "schema":
+        import json as _json
+        from .schema import json_schema
+        if a.llm and a.kind == "all":
+            sys.exit("--llm を使うときは --kind song / form / sfx のどれかを選んでください")
+        text = _json.dumps(json_schema(a.kind, llm=a.llm), ensure_ascii=False, indent=None if a.llm else 1)
+        if a.output:
+            with open(a.output, "w", encoding="utf-8") as f:
+                f.write(text + "\n")
+            print(f"{a.output} に保存しました")
+        else:
+            print(text)
     elif a.cmd == "variant":
         import json as _json
         from .variant import make_variant, PRESETS
