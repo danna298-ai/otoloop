@@ -46,6 +46,8 @@ otoloop render my_bgm.json --format wav,ogg,mid      # MIDIも出してDAWで仕
 otoloop render my_bgm.json --stems                   # パートごとのループ音源 + stems.json
 otoloop analyze my_bgm.json                          # 点検レポート(--target mobile/portable/console)
 otoloop analyze out/my_bgm_loop.ogg                  # 書き出した音声も点検できる
+otoloop validate my_bgm.json                         # 書き間違い(項目名の誤字・型・音名など)を場所つきでまとめて出す
+otoloop schema --kind song -o song.schema.json       # 指示書の JSON Schema(エディタの補完・LLM の出力の形を縛る)
 otoloop variant my_bgm.json --preset night           # 夜版の指示書を作る(night/tense/calm/chip/title)
 otoloop layers my_bgm.json                           # 重ねて使う版: 土台・刻み・旋律の3層に分けて書き出す
 otoloop pack ui --out audio/sfx                      # 効果音パックをまとめて書き出す(ui/industrial/horror/action/footsteps/retro/toon/life/jingles/ambience/bgm/all)
@@ -204,6 +206,6 @@ print(text_report(analyze_spec(load_spec("my_bgm.json"), target="portable")))
 ## 今後の予定
 
 - 見本の拡充(効果音を約80種、BGM を約30曲に。試聴できるカタログページも用意)
-- 修正→書き出しのくり返しを速くする(変えていないパートの再利用、並列書き出し)、指示書の JSON Schema と `otoloop validate`
+- 修正→書き出しのくり返しを速くする(変えていないパートの再利用、並列書き出し)
 - Godot 向けの書き出し(`otoloop export godot`)
 - ゲーム内でのリアルタイム生成(素材を事前に書き出し、ゲーム側で小節ごとに組み立てる方式)

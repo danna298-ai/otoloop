@@ -27,6 +27,7 @@ jobs:
         run: |
           otoloop example --list
           otoloop example sfx_ui_click.json --from sfx_ui_click
+          otoloop validate sfx_ui_click.json
           otoloop render sfx_ui_click.json --out ci_out --format wav
           otoloop analyze sfx_ui_click.json
 
