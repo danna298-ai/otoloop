@@ -11,9 +11,9 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 500
+        "splash": 0.1,
+        "pitch": 500
+      }
     },
     {
       "instrument": "drop",
@@ -22,9 +22,9 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 560
+        "splash": 0.1,
+        "pitch": 560
+      }
     },
     {
       "instrument": "drop",
@@ -33,9 +33,9 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 620
+        "splash": 0.1,
+        "pitch": 620
+      }
     },
     {
       "instrument": "drop",
@@ -44,9 +44,9 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 500
+        "splash": 0.1,
+        "pitch": 500
+      }
     },
     {
       "instrument": "drop",
@@ -55,9 +55,9 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 560
+        "splash": 0.1,
+        "pitch": 560
+      }
     },
     {
       "instrument": "drop",
@@ -66,29 +66,25 @@
       "volume": 0.45,
       "reverb": 0.2,
       "params": {
-        "splash": 0.1
-      },
-      "pitch": 620
+        "splash": 0.1,
+        "pitch": 620
+      }
     },
     {
-      "instrument": "tone",
-      "at": 0.0,
-      "vel": 0.6,
-      "volume": 0.25,
+      "instrument": "hiss",
+      "at": 0.15,
+      "length": 0.6,
+      "pitch": "C4",
+      "vel": 0.5,
+      "volume": 0.16,
       "reverb": 0.2,
       "params": {
-        "wave": "saw",
-        "cutoff": 900,
-        "vibrato": 0.5,
-        "vibrato_rate": 3,
-        "attack": 0.2,
-        "release": 0.3
-      },
-      "pitch": [
-        "C3",
-        "C#3"
-      ],
-      "length": 1.0
+        "lo": 700,
+        "hi": 3800,
+        "attack": 0.3,
+        "release": 0.4,
+        "flutter": 0.5
+      }
     }
   ],
   "reverb": {

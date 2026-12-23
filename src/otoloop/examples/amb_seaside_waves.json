@@ -11,7 +11,7 @@
       "name": "waves",
       "type": "waves",
       "volume": 0.12,
-      "width": 1.0,
+      "width": 0.8,
       "params": {
         "shore": "sand",
         "period": 9,
@@ -29,7 +29,9 @@
           1100
         ],
         "gust": 2.0
-      }
+      },
+      "width": 0.6,
+      "stereo": "linked"
     }
   ],
   "reverb": {

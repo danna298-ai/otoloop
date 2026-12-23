@@ -15,8 +15,9 @@
       "reverb": 0.5,
       "params": {
         "rate": 1.0,
-        "pitch": 1300,
-        "echo": 0.6
+        "pitch": 750,
+        "echo": 0.6,
+        "wet": 0.85
       }
     },
     {

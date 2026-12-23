@@ -8,7 +8,7 @@
       "instrument": "footstep",
       "at": 0.05,
       "vel": 0.95,
-      "volume": 0.8,
+      "volume": 0.6,
       "pan": -0.12,
       "reverb": 0.2,
       "params": {
@@ -20,7 +20,7 @@
       "instrument": "footstep",
       "at": 0.55,
       "vel": 0.85,
-      "volume": 0.8,
+      "volume": 0.6,
       "pan": 0.12,
       "reverb": 0.2,
       "params": {
@@ -32,7 +32,7 @@
       "instrument": "footstep",
       "at": 1.05,
       "vel": 0.95,
-      "volume": 0.8,
+      "volume": 0.6,
       "pan": -0.12,
       "reverb": 0.2,
       "params": {
@@ -44,12 +44,104 @@
       "instrument": "footstep",
       "at": 1.55,
       "vel": 0.85,
-      "volume": 0.8,
+      "volume": 0.6,
       "pan": 0.12,
       "reverb": 0.2,
       "params": {
         "surface": "metal",
         "weight": 1.0
+      }
+    },
+    {
+      "instrument": "clank",
+      "at": 0.05,
+      "vel": 0.95,
+      "volume": 0.4,
+      "pan": -0.12,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.35
+      }
+    },
+    {
+      "instrument": "click",
+      "at": 0.05,
+      "vel": 0.95,
+      "volume": 0.6,
+      "pan": -0.12,
+      "reverb": 0.1,
+      "params": {
+        "tone": 4200,
+        "length": 0.02
+      }
+    },
+    {
+      "instrument": "clank",
+      "at": 0.55,
+      "vel": 0.85,
+      "volume": 0.4,
+      "pan": 0.12,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.35
+      }
+    },
+    {
+      "instrument": "click",
+      "at": 0.55,
+      "vel": 0.85,
+      "volume": 0.6,
+      "pan": 0.12,
+      "reverb": 0.1,
+      "params": {
+        "tone": 4200,
+        "length": 0.02
+      }
+    },
+    {
+      "instrument": "clank",
+      "at": 1.05,
+      "vel": 0.95,
+      "volume": 0.4,
+      "pan": -0.12,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.35
+      }
+    },
+    {
+      "instrument": "click",
+      "at": 1.05,
+      "vel": 0.95,
+      "volume": 0.6,
+      "pan": -0.12,
+      "reverb": 0.1,
+      "params": {
+        "tone": 4200,
+        "length": 0.02
+      }
+    },
+    {
+      "instrument": "clank",
+      "at": 1.55,
+      "vel": 0.85,
+      "volume": 0.4,
+      "pan": 0.12,
+      "reverb": 0.2,
+      "params": {
+        "size": 0.35
+      }
+    },
+    {
+      "instrument": "click",
+      "at": 1.55,
+      "vel": 0.85,
+      "volume": 0.6,
+      "pan": 0.12,
+      "reverb": 0.1,
+      "params": {
+        "tone": 4200,
+        "length": 0.02
       }
     }
   ],

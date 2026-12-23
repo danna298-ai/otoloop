@@ -13,10 +13,11 @@
       "params": {
         "sweep": 1.6,
         "wood": 850,
-        "rough": 0.5
-      },
-      "pitch": 45,
-      "length": 2.6
+        "rough": 0.5,
+        "pitch": 45,
+        "length": 2.6,
+        "squeal": 1.0
+      }
     },
     {
       "instrument": "knock",

@@ -68,6 +68,7 @@ def test_examples_pass(name):
     spec = load_spec(example_path(name))
     before = copy.deepcopy(spec)
     assert errors(spec) == {}
+    assert [p["path"] for p in check(spec) if p["code"] == "ignored"] == []  # 書いたのに効かない項目が無い
     assert spec == before  # 調べるだけで、指示書は変えない
 
 

@@ -1013,7 +1013,8 @@ def _resonate(x, modes):
 def inst_creak(vel, rng, p):
     """きしみ(ドア・床・木の船)。こすれ(引っかかって滑る)の細かい衝撃が、木の響きを鳴らす。
     length(秒。既定 1.2)、pitch(こすれの速さ Hz。高いほどキーッ、低いほどギギギ。既定 60)、
-    sweep(終わりの速さ / 始めの速さ。既定 1.8)、wood(響きの中心 Hz。既定 900)、rough(0〜1。引っかかりの乱れ。既定 0.4)"""
+    sweep(終わりの速さ / 始めの速さ。既定 1.8)、wood(響きの中心 Hz。既定 900)、rough(0〜1。引っかかりの乱れ。既定 0.4)、
+    squeal(0〜1。強くこすれた所で混じる、高く軋む「キィッ」の量。既定 0)"""
     length = float(p.get("length", 1.2))
     n = int(length * SR)
     f0 = float(p.get("pitch", 60))
@@ -1037,6 +1038,19 @@ def inst_creak(vel, rng, p):
     modes = [(wood * r, wood * r * 0.12, a) for r, a in ((0.55, 0.8), (1.0, 1.0), (1.62, 0.7), (2.4, 0.45), (3.7, 0.25))]
     y = _resonate(exc, modes)
     y = lp(y, wood * 4) + bp(rng.normal(0, 1, n), 1200, 4000) * grip * 0.01 * np.max(np.abs(y))  # こすれのザラつき
+    squeal = float(np.clip(p.get("squeal", 0), 0, 1))
+    if squeal > 0:
+        # 蝶番が強くこすれた瞬間だけ、狭い高音の共鳴が鳴く。山は何回か、強さも高さも変える
+        bite = np.zeros(n)
+        count = max(2, int(round(length * 3)))
+        for j in range(count):
+            m = int(rng.uniform(0.1, 0.24) * SR)
+            s = int((j + rng.uniform(0.1, 0.7)) / count * n)
+            e = np.sin(np.pi * np.arange(m) / m) ** 1.5 * rng.uniform(0.5, 1.0)
+            bite[s:s + m] = np.maximum(bite[s:s + m], e[: n - s])
+        high = _resonate(exc, [(wood * k, wood * k * 0.03, a) for k, a in ((3.1, 1.0), (4.3, 0.8), (6.2, 0.5))])
+        high *= bite
+        y = y / (np.max(np.abs(y)) + 1e-9) + high / (np.max(np.abs(high)) + 1e-9) * squeal
     env = np.minimum(1, np.arange(n) / (0.04 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.08 * SR))
     y *= env
     y = np.tanh(y / (np.max(np.abs(y)) + 1e-9) * 2.5) / np.tanh(2.5)  # 引っかかりの粒の頭を丸める(跳ねすぎないように)
@@ -1142,9 +1156,31 @@ def inst_bird(vel, rng, p):
     return out / (np.max(np.abs(out)) + 1e-9) * vel * 0.7
 
 
+def _wet_drop(f0, wet, splash, rng):
+    """水っぽい水滴。長く鳴る1つの音は金属や電子音に聞こえるので、短い泡をいくつもずらして重ね、しぶきのノイズを足す"""
+    n = int(0.35 * SR)
+    out = np.zeros(n)
+    bubbles = [(0.004, 1.0, 1.0)] + [(rng.uniform(0.012, 0.03 + 0.1 * wet), rng.uniform(0.55, 2.1), rng.uniform(0.2, 0.65))
+                                     for _ in range(2 + int(5 * wet))]
+    for at, ratio, a in bubbles:
+        f = f0 * ratio
+        d = rng.uniform(0.010, 0.018) * (1.8 - wet) * np.sqrt(900 / f)  # 低い泡ほど長い
+        m = min(int(d * 6 * SR), n - int(at * SR))
+        tt = np.arange(m) / SR
+        fr = f * (1 + 0.35 * (tt / d) ** 1.5 / (1 + 0.35 * (tt / d) ** 1.5))  # 終わりぎわに少し上がる
+        y = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-tt / d) * np.minimum(1, tt / 0.0015)
+        out[int(at * SR):int(at * SR) + m] += y * a
+    t = np.arange(n) / SR
+    spray = bp(rng.normal(0, 1, n), 700, 6500) * np.minimum(1, t / 0.002) * np.exp(-t / (0.012 + 0.03 * splash))
+    spray *= np.clip(1 + _smooth_noise(n, rng, 120), 0, None)  # しぶきの粒立ち
+    out += spray / (np.max(np.abs(spray)) + 1e-9) * splash * (0.5 + 0.5 * wet)
+    return out / (np.max(np.abs(out)) + 1e-9)
+
+
 def inst_drop(vel, rng, p):
     """水滴(ポチャン・ピチョン)。pitch(Hz。小さい滴ほど高い。既定 1400)、splash(0〜1。はねる音。既定 0.3)、
-    surface: water(水面に落ちる。音が上がる)/ hard(石や床に落ちる。短く乾いた音)"""
+    surface: water(水面に落ちる。音が上がる)/ hard(石や床に落ちる。短く乾いた音)、
+    wet(0〜1。水っぽさ。上げると響きが短くなり、小さな泡としぶきが重なって「ピチャッ」になる。既定 0)"""
     f0 = float(p.get("pitch", 1400)) * rng.uniform(0.92, 1.08)
     surface = p.get("surface", "water")
     if surface not in ("water", "hard"):
@@ -1154,6 +1190,9 @@ def inst_drop(vel, rng, p):
         tt = np.arange(m) / SR
         y = bp(rng.normal(0, 1, m), f0 * 0.8, min(f0 * 4, SR * 0.45)) * np.exp(-tt * 120)
         return y / (np.max(np.abs(y)) + 1e-9) * vel * 0.6
+    wet = float(np.clip(p.get("wet", 0), 0, 1))
+    if wet > 0:
+        return _wet_drop(f0, wet, float(p.get("splash", 0.3)), rng) * vel * 0.6
     d = rng.uniform(0.04, 0.09)
     n = int(d * 5 * SR)
     tt = np.arange(n) / SR
@@ -1186,7 +1225,7 @@ def inst_voice(vel, rng, p):
     src = voiced * (1 - whisper) + breath * (0.35 + 0.65 * whisper)
     # 母音の口の形を順に移す(フォルマントを時間で動かす。ブロックごとに帯域を変えて重ねる)
     blk = int(0.03 * SR)
-    out = np.zeros(n + blk)
+    out = np.zeros(n + 2 * blk)  # 最後の区切りがはみ出す分まで取り、あとで n に切る
     win = np.hanning(2 * blk)
     k = 0
     while k < n:
@@ -1447,11 +1486,13 @@ def texture_bubbles(L, rng, p):
     """水槽の泡とポンプ。rate(泡の数/秒。既定 14)、size(0〜1。大きいほど低い音。既定 0.4)、
     pump(ポンプのうなりの量。既定 0.5)。
     pitch([低, 高] Hz。書くと size の代わりに泡の高さの範囲になる。例 [250, 900] で低く丸い「ポコ」)、
-    decay(1粒の長さの倍率。既定 1。pitch のときは低い泡ほど自動で長くなる)、rise(泡の音が上がる量。既定 0.6)"""
+    decay(1粒の長さの倍率。既定 1。pitch のときは低い泡ほど自動で長くなる)、rise(泡の音が上がる量。既定 0.6)、
+    pop(0〜1。泡が水面ではじける「プチッ」の量。既定 0)"""
     rate = float(p.get("rate", 14))
     size = float(np.clip(p.get("size", 0.4), 0, 1))
     rise = float(p.get("rise", 0.6))
     dmul = float(p.get("decay", 1.0))
+    pop = float(np.clip(p.get("pop", 0), 0, 1))
     x = np.zeros(L)
     by_pitch = "pitch" in p
     if by_pitch:
@@ -1479,8 +1520,16 @@ def texture_bubbles(L, rng, p):
             # 前の泡がまだ鳴っているうちに重なると音量の山ができるので、重なった分だけ弱める
             amp *= float(np.clip((pos - last_pos) / (2.5 * last_d), 0.35, 1.0))
         last_pos, last_d = pos, d
-        _wrap_add(x, int(pos * SR), np.sin(chirp) * np.exp(-t / d) * amp)
+        _wrap_add(x, int(pos * SR), np.sin(chirp) * np.exp(-t / d) * amp * (1 - 0.6 * pop))
+        if pop > 0:  # はじける瞬間: 1〜2 ミリ秒の小さな粒。高さを泡ごとに変える
+            m = int(0.012 * SR)
+            tt = np.arange(m) / SR
+            fp = rng.uniform(1800, 5200)
+            tick = (np.sin(2 * np.pi * fp * tt) + 0.5 * rng.normal(0, 1, m)) * np.exp(-tt / rng.uniform(0.0008, 0.002))
+            _wrap_add(x, int((pos + d) * SR), tick * np.minimum(1, tt / 0.0002) * amp * pop)
     x = circ_filter(x, lo=min(200, lo_f * 0.6), hi=9000)
+    if pop > 0:  # はじける粒の頭を丸める
+        x = np.tanh(x / (np.max(np.abs(x)) + 1e-9) * 1.8)
     t = np.arange(L) / SR
     hum_f = _loop_rate(L, 100)  # ポンプの振動(電源の2倍)
     hum = sum(a * np.sin(2 * np.pi * hum_f * h * t + rng.uniform(0, 6.28)) for h, a in ((1, 1), (2, 0.4), (3, 0.15)))
@@ -1592,7 +1641,7 @@ def texture_birds(L, rng, p):
 
 def texture_drips(L, rng, p):
     """洞窟・地下の水滴。rate(1秒あたりの滴の数。既定 1.2)、pitch(滴の高さの中心 Hz。既定 1300)、
-    echo(0〜1。洞窟の反響。既定 0.6)。水滴ごとに高さと強さが違い、間隔も不規則"""
+    echo(0〜1。洞窟の反響。既定 0.6)、wet(0〜1。水っぽさ。drop の wet と同じ。既定 0)。水滴ごとに高さと強さが違い、間隔も不規則"""
     rate = float(p.get("rate", 1.2))
     f0 = float(p.get("pitch", 1300))
     echo = float(np.clip(p.get("echo", 0.6), 0, 1))
@@ -1601,12 +1650,14 @@ def texture_drips(L, rng, p):
     spots = [(f0 * rng.uniform(0.6, 1.6), rng.uniform(0.4, 1.0)) for _ in range(5)]
     for _ in range(int(L / SR * rate)):
         f, a = spots[int(rng.integers(0, len(spots)))]
-        _wrap_add(out, int(rng.integers(0, L)), inst_drop(a * rng.uniform(0.6, 1.0), rng, {"pitch": f, "splash": 0.2}))
+        _wrap_add(out, int(rng.integers(0, L)), inst_drop(a * rng.uniform(0.6, 1.0), rng, {"pitch": f, "splash": 0.2, "wet": p.get("wet", 0)}))
     if echo > 0:  # 短い反響を何度か(循環なので継ぎ目をまたいでも途切れない)
         y = out.copy()
         for k, g in ((0.11, 0.45), (0.23, 0.3), (0.41, 0.18)):
             y += np.roll(out, int(k * SR * (1 + echo))) * g * echo
         out = y
+    if p.get("wet", 0):  # しぶきの頭だけが飛び出して全体が小さくならないように、頭を丸める
+        out = np.tanh(out / (np.max(np.abs(out)) + 1e-9) * 2.5)
     return out
 
 
@@ -1672,16 +1723,38 @@ def mono_lows(st, cutoff=150):
     return out
 
 
+def texture_linked(tx):
+    """左右で同じ動きをする環境音か。波は1つ1つが大きな出来事なので、既定で左右をそろえる"""
+    return tx.get("stereo", "linked" if tx.get("type") == "waves" else "spread") == "linked"
+
+
+def _linked_sides(high, width):
+    """強弱の動きは左右そろえたまま、細かい中身だけを変えて広げる(短い拡散の差分を左右に逆向きに足す)"""
+    n = len(high)
+    m = min(int(0.03 * SR), n)
+    ir = np.random.default_rng(7).normal(0, 1, m) * np.exp(-np.arange(m) / (0.008 * SR))
+    ir /= np.sqrt(np.sum(ir ** 2)) + 1e-12
+    side = sfft.irfft(sfft.rfft(high) * sfft.rfft(ir, n), n)
+    a = np.clip(width, 0, 1) * np.pi / 5
+    return high * np.cos(a) + side * np.sin(a), high * np.cos(a) - side * np.sin(a)
+
+
 def texture_stereo(x, tx):
     """環境音をステレオにする。
     pan(-1左〜1右)で位置、width(0〜1)で広がり。低音(150Hz以下)は常に中央。
-    pan を書かなければ、中央で左右いっぱいに広がる(width 1)。"""
+    pan を書かなければ、中央で左右いっぱいに広がる(width 1)。
+    stereo が spread なら右に離れた時刻の音を使い、linked なら左右の強弱をそろえる(texture_linked)。"""
     n = len(x)
     width = tx.get("width", 1.0 if "pan" not in tx else 0.3)
     low = circ_filter(x, hi=150)
     high = x - low
     gl, gr = (np.array(pan_gains(tx["pan"])) * np.sqrt(2)) if "pan" in tx else (1.0, 1.0)
     out = np.empty((n, 2))  # 長い曲でもコピーを増やさないよう、左右を直接書き込む
+    if texture_linked(tx):
+        left, right = _linked_sides(high, width)
+        out[:, 0] = low + left * gl
+        out[:, 1] = low + right * gr
+        return out
     out[:, 0] = low + high * gl
     out[:, 1] = np.roll(high, n // 3)
     out[:, 1] *= width
@@ -1977,7 +2050,7 @@ def render_sfx(spec):
         if f:
             e[:f] = np.linspace(0, 1, f)
             e[-f:] = np.linspace(1, 0, f)
-        if "pan" in tx or "width" in tx:
+        if "pan" in tx or "width" in tx or texture_linked(tx):
             st = texture_stereo(x, tx)
             master[s:s + ln, 0] += st[:, 0] * e
             master[s:s + ln, 1] += st[:, 1] * e

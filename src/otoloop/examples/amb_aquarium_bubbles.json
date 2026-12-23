@@ -15,9 +15,11 @@
       "width": 0.5,
       "reverb": 0.15,
       "params": {
-        "rate": 12,
-        "size": 0.45,
-        "pump": 0.5
+        "rate": 16,
+        "size": 0.3,
+        "pump": 0.2,
+        "decay": 0.6,
+        "pop": 0.8
       }
     },
     {
