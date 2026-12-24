@@ -2,10 +2,17 @@ name: pages
 
 # 試聴カタログ(tools/catalog.py)を作って GitHub Pages に公開する。
 # 先に Settings → Pages の Source を「GitHub Actions」にしておく。
-# リリースを公開したときと、Actions 画面から手で動かしたとき(Run workflow)に走る。
+# main に見本・音源・カタログの変更が入ったときと、Actions 画面から手で動かしたとき(Run workflow)に走る。
+# リリース(タグ)からは動かさない: github-pages 環境は既定で main からしか公開できないため。
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - "src/otoloop/**"
+      - "tools/catalog.py"
+      - "tools/make_release.py"
+      - "tools/extras.json"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
